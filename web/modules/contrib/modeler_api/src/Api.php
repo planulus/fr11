@@ -781,7 +781,7 @@ class Api {
     // Track successor counts per component for successor constraints.
     // Key: component type, Value: array of successor counts per component.
     $successorCountsByType = [];
-    foreach ($modeler->readComponents() as $component) {
+    foreach ($this->sortByStoredOrder($owner, $model, $modeler->readComponents()) as $component) {
       if ($color = $component->getColor()) {
         $colors[$component->getId()] = $color;
       }
@@ -842,6 +842,48 @@ class Api {
     }
     $this->errors = array_unique($this->errors);
     return NULL;
+  }
+
+  /**
+   * Sorts components into the order in which the stored model keeps them.
+   *
+   * A modeler may return the components in any order, for example in the
+   * order of its layout. Without sorting, saving an unchanged model would
+   * reorder the components in its config. Swimlanes come first, in their
+   * stored order, followed by the components the model owner reports. The
+   * components the stored model does not know follow all known ones, in the
+   * order of the modeler.
+   *
+   * @param \Drupal\modeler_api\Plugin\ModelerApiModelOwner\ModelOwnerInterface $owner
+   *   The model owner.
+   * @param \Drupal\Core\Config\Entity\ConfigEntityInterface $model
+   *   The model, with its stored version as the original entity, if it exists.
+   * @param \Drupal\modeler_api\Component[] $components
+   *   The components, in the order of the modeler.
+   *
+   * @return \Drupal\modeler_api\Component[]
+   *   The sorted components.
+   */
+  protected function sortByStoredOrder(ModelOwnerInterface $owner, ConfigEntityInterface $model, array $components): array {
+    $original = $model->getOriginal();
+    if ($original === NULL) {
+      return $components;
+    }
+    // The order is built here rather than taken from getUsedComponents(),
+    // which prepends the swimlanes in reverse order.
+    $order = [];
+    foreach (array_keys($owner->getSwimlanes($original)) as $id) {
+      $order[self::COMPONENT_TYPE_SWIMLANE . ':' . $id] ??= count($order);
+    }
+    foreach ($owner->usedComponents($original) as $component) {
+      $order[$component->getType() . ':' . $component->getId()] ??= count($order);
+    }
+    $unknown = count($order);
+    $position = static fn (Component $component): int => $order[$component->getType() . ':' . $component->getId()] ?? $unknown;
+    // The sort is stable, so components with the same position keep the
+    // order of the modeler.
+    usort($components, static fn (Component $a, Component $b): int => $position($a) <=> $position($b));
+    return $components;
   }
 
   /**

@@ -1,0 +1,198 @@
+{
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "id": "http://localhost/schemata/eca?_format=schema_json&_describes=json",
+    "type": "object",
+    "title": "ECA Model Schema",
+    "description": "The schema describing the properties of an ECA model.",
+    "properties": {
+        "model_id": {
+            "type": "string",
+            "title": "ID"
+        },
+        "label": {
+            "type": "string",
+            "title": "Label"
+        },
+        "version": {
+            "type": "string",
+            "title": "Version"
+        },
+        "documentation": {
+            "type": "string",
+            "title": "documentation"
+        },
+        "events": {
+            "type": "array",
+            "title": "Events",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "element_id": {
+                        "type": "string",
+                        "title": "ID of the element"
+                    },
+                    "plugin_id": {
+                        "type": "string",
+                        "title": "Plugin ID"
+                    },
+                    "label": {
+                        "type": "string",
+                        "title": "Label"
+                    },
+                    "configuration": {
+                        "type": "any"
+                    },
+                    "successors": {
+                        "type": "array",
+                        "title": "Successors",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "element_id": {
+                                    "type": "string",
+                                    "title": "The ID of an existing action or gateway."
+                                },
+                                "condition": {
+                                    "type": "string",
+                                    "title": "The ID of an existing condition."
+                                }
+                            },
+                            "required": [
+                                "element_id"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "element_id",
+                    "plugin_id",
+                    "label"
+                ]
+            },
+            "minItems": 1
+        },
+        "conditions": {
+            "type": "array",
+            "title": "Conditions",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "element_id": {
+                        "type": "string",
+                        "title": "ID of the element"
+                    },
+                    "plugin_id": {
+                        "type": "string",
+                        "title": "Plugin ID"
+                    },
+                    "configuration": {
+                        "type": "any"
+                    }
+                },
+                "required": [
+                    "element_id",
+                    "plugin_id"
+                ]
+            }
+        },
+        "gateways": {
+            "type": "array",
+            "title": "Gateways",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "gateway_id": {
+                        "type": "string",
+                        "title": "ID of the element"
+                    },
+                    "type": {
+                        "type": "integer",
+                        "title": "Type",
+                        "enum": [
+                            0
+                        ]
+                    },
+                    "successors": {
+                        "type": "array",
+                        "title": "Successors",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "element_id": {
+                                    "type": "string",
+                                    "title": "The ID of an existing action or gateway."
+                                },
+                                "condition": {
+                                    "type": "string",
+                                    "title": "The ID of an existing condition."
+                                }
+                            },
+                            "required": [
+                                "element_id"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "gateway_id"
+                ]
+            }
+        },
+        "actions": {
+            "type": "array",
+            "title": "Actions",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "element_id": {
+                        "type": "string",
+                        "title": "ID of the element"
+                    },
+                    "plugin_id": {
+                        "type": "string",
+                        "title": "Plugin ID"
+                    },
+                    "label": {
+                        "type": "string",
+                        "title": "Label"
+                    },
+                    "configuration": {
+                        "type": "any"
+                    },
+                    "successors": {
+                        "type": "array",
+                        "title": "Successors",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "element_id": {
+                                    "type": "string",
+                                    "title": "The ID of an existing action or gateway."
+                                },
+                                "condition": {
+                                    "type": "string",
+                                    "title": "The ID of an existing condition."
+                                }
+                            },
+                            "required": [
+                                "element_id"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "element_id",
+                    "plugin_id",
+                    "label"
+                ]
+            },
+            "minItems": 1
+        }
+    },
+    "required": [
+        "model_id",
+        "label",
+        "events",
+        "actions"
+    ]
+}

@@ -15,7 +15,7 @@ config_devel:
   - node.type.type_1
   - node.type.type_2
 
-# Information added by Drupal.org packaging script on 2026-09-14
-version: '3.1.8'
+# Information added by Drupal.org packaging script on 2026-11-07
+version: '3.1.11'
 project: 'eca'
-datestamp: 1789376915
+datestamp: 1794047094

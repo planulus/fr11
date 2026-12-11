@@ -279,6 +279,19 @@ action.configuration.eca_form_field_get_default_value:
       constraints:
         NotBlank: []
 
+action.configuration.eca_form_field_get_files:
+  type: mapping
+  label: 'Configuration for the "Form Field Get Files" action'
+  mapping:
+    token_name:
+      type: eca.token_name.required
+      label: 'Name of token'
+    field_name:
+      type: string
+      label: 'Field name'
+      constraints:
+        NotBlank: []
+
 action.configuration.eca_form_field_get_options:
   type: mapping
   label: 'Configuration for the "Form Field Get Options" action'

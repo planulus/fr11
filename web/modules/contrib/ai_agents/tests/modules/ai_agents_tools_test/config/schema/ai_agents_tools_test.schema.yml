@@ -1,0 +1,7 @@
+ai_agents.ai_agent_override.*.third_party.ai_agents_tools_test:
+  type: mapping
+  label: 'AI Agents Tools Test settings of an agent override'
+  mapping:
+    example:
+      type: boolean
+      label: 'Example'

@@ -1,0 +1,93 @@
+{
+  "model_id": "create_article_on_new_page",
+  "label": "Create Article on New Page",
+  "version": "v1",
+  "events": [
+    {
+      "element_id": "start_event",
+      "plugin_id": "content_entity:insert",
+      "label": "New Page Published",
+      "configuration": {
+        "type": "node page"
+      },
+      "successors": [
+        {
+          "element_id": "extract_page_title"
+        }
+      ]
+    }
+  ],
+  "conditions": [
+    {
+      "element_id": "check_title_for_ai",
+      "plugin_id": "eca_entity_field_value",
+      "label": "Check Title for AI",
+      "configuration": {
+        "field_name": "title",
+        "expected_value": "AI",
+        "operator": "contains",
+        "type": "value",
+        "case": false,
+        "negate": false,
+        "entity": "entity"
+      }
+    }
+  ],
+  "gateways": [
+    {
+      "gateway_id": "title_check_gateway",
+      "type": 0,
+      "successors": [
+        {
+          "element_id": "create_article_unpublished",
+          "condition": "check_title_for_ai"
+        },
+        {
+          "element_id": "create_article_published"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "element_id": "extract_page_title",
+      "plugin_id": "eca_get_field_value",
+      "label": "Extract Page Title",
+      "configuration": {
+        "field_name": "title",
+        "token_name": "page_title"
+      },
+      "successors": [
+        {
+          "element_id": "title_check_gateway"
+        }
+      ]
+    },
+    {
+      "element_id": "create_article_unpublished",
+      "plugin_id": "eca_new_entity",
+      "label": "Create Unpublished Article",
+      "configuration": {
+        "token_name": "new_article",
+        "type": "node article",
+        "langcode": "en",
+        "label": "Article about - {page_title}",
+        "published": false,
+        "owner": "{{session_user.uid}}"
+      }
+    },
+    {
+      "element_id": "create_article_published",
+      "plugin_id": "eca_new_entity",
+      "label": "Create Published Article",
+      "configuration": {
+        "token_name": "new_article",
+        "type": "node article",
+        "langcode": "en",
+        "label": "Article about - {page_title}",
+        "published": true,
+        "owner": "{{session_user.uid}}"
+      }
+    }
+  ]
+}

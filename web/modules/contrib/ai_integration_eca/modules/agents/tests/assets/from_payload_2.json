@@ -1,0 +1,76 @@
+{
+  "model_id": "process_1",
+  "label": "Create Article on Page Publish",
+  "actions": [
+    {
+      "element_id": "action_2",
+      "plugin_id": "eca_token_set_value",
+      "label": "Set Page Title Token",
+      "configuration": {
+        "token_name": "page_title",
+        "token_value": "[entity:title]",
+        "use_yaml": false
+      },
+      "successors": [
+        {
+          "element_id": "action_3"
+        }
+      ]
+    },
+    {
+      "element_id": "action_3",
+      "plugin_id": "eca_token_load_user_current",
+      "label": "Load Author Info",
+      "configuration": {
+        "token_name": "author_info"
+      },
+      "successors": [
+        {
+          "element_id": "action_4"
+        }
+      ]
+    },
+    {
+      "element_id": "action_4",
+      "plugin_id": "eca_new_entity",
+      "label": "Create New Article",
+      "configuration": {
+        "token_name": "new_article",
+        "type": "node article",
+        "langcode": "en",
+        "label": "New Article - [page_title]",
+        "published": true,
+        "owner": "[author_info:uid]"
+      },
+      "successors": [
+        {
+          "element_id": "action_5"
+        }
+      ]
+    },
+    {
+      "element_id": "action_5",
+      "plugin_id": "eca_set_field_value",
+      "label": "Set Article Body",
+      "configuration": {
+        "field_name": "body.value",
+        "field_value": "New article based on page '[page_title]'. Authored by [author_info:name]. Static text: Example static content.",
+        "method": "set:force_clear",
+        "strip_tags": false,
+        "trim": true,
+        "save_entity": true
+      },
+      "successors": [
+        {
+          "element_id": "action_6"
+        }
+      ]
+    },
+    {
+      "element_id": "action_6",
+      "plugin_id": "eca_save_entity",
+      "label": "Save Article",
+      "successors": []
+    }
+  ]
+}

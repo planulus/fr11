@@ -1,0 +1,285 @@
+{
+    "model_id": "eca_test_0001",
+    "label": "undefined",
+    "version": null,
+    "documentation": null,
+    "events": [
+        {
+            "element_id": "Event_011cx7s",
+            "plugin_id": "content_entity:insert",
+            "label": "Insert node",
+            "configuration": {
+                "type": "node _all"
+            },
+            "successors": [
+                {
+                    "element_id": "Activity_1rlgsjy",
+                    "condition": ""
+                }
+            ]
+        },
+        {
+            "element_id": "Event_1cfd8ek",
+            "plugin_id": "content_entity:update",
+            "label": "Update node",
+            "configuration": {
+                "type": "node _all"
+            },
+            "successors": [
+                {
+                    "element_id": "Activity_1rlgsjy",
+                    "condition": ""
+                },
+                {
+                    "element_id": "Activity_1cxcwjm",
+                    "condition": ""
+                }
+            ]
+        }
+    ],
+    "conditions": [
+        {
+            "element_id": "Flow_0iztkfs",
+            "plugin_id": "eca_entity_type_bundle",
+            "configuration": {
+                "negate": false,
+                "type": "node type_1",
+                "entity": ""
+            }
+        },
+        {
+            "element_id": "Flow_1jqykgu",
+            "plugin_id": "eca_entity_type_bundle",
+            "configuration": {
+                "negate": false,
+                "type": "node type_2",
+                "entity": ""
+            }
+        },
+        {
+            "element_id": "Flow_0i81v8o",
+            "plugin_id": "eca_entity_field_value",
+            "configuration": {
+                "case": false,
+                "expected_value": "[entity:nid]",
+                "field_name": "field_other_node",
+                "operator": "equal",
+                "type": "value",
+                "negate": true,
+                "entity": "refentity"
+            }
+        },
+        {
+            "element_id": "Flow_1tgic5x",
+            "plugin_id": "eca_entity_field_value_empty",
+            "configuration": {
+                "field_name": "field_other_node",
+                "negate": true,
+                "entity": ""
+            }
+        },
+        {
+            "element_id": "Flow_0rgzuve",
+            "plugin_id": "eca_entity_field_value_empty",
+            "configuration": {
+                "negate": false,
+                "field_name": "field_other_node",
+                "entity": ""
+            }
+        },
+        {
+            "element_id": "Flow_0c3s897",
+            "plugin_id": "eca_entity_field_value_empty",
+            "configuration": {
+                "field_name": "field_other_node",
+                "negate": true,
+                "entity": "originalentity"
+            }
+        }
+    ],
+    "gateways": [
+        {
+            "gateway_id": "Gateway_1xl2rvc",
+            "type": 0,
+            "successors": [
+                {
+                    "element_id": "Activity_0k6im8f",
+                    "condition": ""
+                },
+                {
+                    "element_id": "Activity_1oj601y",
+                    "condition": ""
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "element_id": "Activity_1rlgsjy",
+            "plugin_id": "eca_token_load_entity",
+            "label": "Load original entity",
+            "configuration": {
+                "token_name": "originalentity",
+                "from": "current",
+                "entity_type": "_none",
+                "entity_id": "",
+                "revision_id": "",
+                "properties": "",
+                "langcode": "_interface",
+                "latest_revision": false,
+                "unchanged": true,
+                "object": ""
+            },
+            "successors": [
+                {
+                    "element_id": "Activity_0r1gs9s",
+                    "condition": "Flow_0iztkfs"
+                },
+                {
+                    "element_id": "Activity_0r1gs9s",
+                    "condition": "Flow_1jqykgu"
+                }
+            ]
+        },
+        {
+            "element_id": "Activity_0h8b7vh",
+            "plugin_id": "eca_token_load_entity_ref",
+            "label": "Load referenced node",
+            "configuration": {
+                "field_name_entity_ref": "field_other_node",
+                "token_name": "refentity",
+                "from": "current",
+                "entity_type": "_none",
+                "entity_id": "",
+                "revision_id": "",
+                "properties": "",
+                "langcode": "_interface",
+                "latest_revision": false,
+                "unchanged": false,
+                "object": ""
+            },
+            "successors": [
+                {
+                    "element_id": "Gateway_1xl2rvc",
+                    "condition": "Flow_0i81v8o"
+                }
+            ]
+        },
+        {
+            "element_id": "Activity_0k6im8f",
+            "plugin_id": "eca_set_field_value",
+            "label": "Set Cross Ref",
+            "configuration": {
+                "field_name": "field_other_node",
+                "field_value": "[entity:nid]",
+                "method": "set:clear",
+                "strip_tags": false,
+                "trim": false,
+                "save_entity": true,
+                "object": "refentity"
+            },
+            "successors": []
+        },
+        {
+            "element_id": "Activity_0r1gs9s",
+            "plugin_id": "eca_void_and_condition",
+            "label": "void",
+            "configuration": [],
+            "successors": [
+                {
+                    "element_id": "Activity_0h8b7vh",
+                    "condition": "Flow_1tgic5x"
+                },
+                {
+                    "element_id": "Activity_1ch3wrr",
+                    "condition": "Flow_0rgzuve"
+                }
+            ]
+        },
+        {
+            "element_id": "Activity_1oj601y",
+            "plugin_id": "action_message_action",
+            "label": "Msg",
+            "configuration": {
+                "message": "Node [entity:title] references [refentity:title]",
+                "replace_tokens": true
+            },
+            "successors": []
+        },
+        {
+            "element_id": "Activity_1cxcwjm",
+            "plugin_id": "action_message_action",
+            "label": "Msg",
+            "configuration": {
+                "message": "Node [entity:title] got updated",
+                "replace_tokens": true
+            },
+            "successors": []
+        },
+        {
+            "element_id": "Activity_1w7m4sk",
+            "plugin_id": "eca_token_load_entity_ref",
+            "label": "Load referenced node",
+            "configuration": {
+                "field_name_entity_ref": "field_other_node",
+                "token_name": "originalentityref",
+                "from": "current",
+                "entity_type": "_none",
+                "entity_id": "",
+                "revision_id": "",
+                "properties": "",
+                "langcode": "_interface",
+                "latest_revision": false,
+                "unchanged": false,
+                "object": "originalentity"
+            },
+            "successors": [
+                {
+                    "element_id": "Activity_1bfoheo",
+                    "condition": ""
+                },
+                {
+                    "element_id": "Activity_077d2t8",
+                    "condition": ""
+                }
+            ]
+        },
+        {
+            "element_id": "Activity_1ch3wrr",
+            "plugin_id": "eca_void_and_condition",
+            "label": "void",
+            "configuration": [],
+            "successors": [
+                {
+                    "element_id": "Activity_1w7m4sk",
+                    "condition": "Flow_0c3s897"
+                }
+            ]
+        },
+        {
+            "element_id": "Activity_1bfoheo",
+            "plugin_id": "eca_set_field_value",
+            "label": "Empty Cross Ref",
+            "configuration": {
+                "field_name": "field_other_node",
+                "field_value": "",
+                "method": "set:clear",
+                "strip_tags": false,
+                "trim": false,
+                "save_entity": true,
+                "object": "originalentityref"
+            },
+            "successors": []
+        },
+        {
+            "element_id": "Activity_077d2t8",
+            "plugin_id": "action_message_action",
+            "label": "Msg",
+            "configuration": {
+                "message": "The title of the referenced node is [originalentity:field_other_node:entity:title].",
+                "replace_tokens": true
+            },
+            "successors": []
+        }
+    ]
+}

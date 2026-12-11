@@ -11,6 +11,9 @@ ai_search.index.*:
     exclude_chunk_from_metadata:
       type: boolean
       label: 'Exclude the content chunk from the metadata'
+    exclude_title:
+      type: boolean
+      label: 'Exclude the title from the metadata'
     indexing_options:
       type: sequence
       label: 'Indexing Options'
@@ -27,3 +30,12 @@ ai_search.index.*:
           max:
             type: integer
             label: 'Maximum length'
+    results_cache_mode:
+      type: string
+      label: 'How cached search results are shared between users'
+      constraints:
+        Choice:
+          - none
+          - per_user
+          - per_role
+          - shared

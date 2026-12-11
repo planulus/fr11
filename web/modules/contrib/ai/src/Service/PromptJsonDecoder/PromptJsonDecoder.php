@@ -31,9 +31,25 @@ class PromptJsonDecoder implements PromptJsonDecoderInterface {
   public function decode(ChatMessage|StreamedChatMessageIteratorInterface $payload, $chunks_to_test = 10): array|ChatMessage|StreamedChatMessageIteratorInterface {
     // If its a normal ChatOutput, we can decode it directly.
     if ($payload instanceof ChatMessage) {
-      // Return the data or if its null, the same payload.
-      $data = $this->decodePayload($payload->getText());
-      return $data ?? $payload;
+      $text = $payload->getText();
+      // A bare empty list is a valid "nothing found" answer.
+      if (trim($text) === '[]') {
+        return [];
+      }
+      // Mirror decodeStreamingMessage()'s safety check: only attempt to
+      // extract JSON if the text contains something that actually looks
+      // like the start of a JSON payload. Without this, decodePayload()'s
+      // substring search happily "decodes" the first balanced-bracket
+      // fragment it finds in otherwise plain prose (for example a reply
+      // that merely mentions "[]" in passing), discarding the real message.
+      foreach ($this->jsonStart as $start) {
+        if (str_contains($text, $start)) {
+          // Return the data or if its null, the same payload.
+          $data = $this->decodePayload($text);
+          return $data ?? $payload;
+        }
+      }
+      return $payload;
     }
     else {
       // If its streaming, we need another test first.
@@ -76,6 +92,11 @@ class PromptJsonDecoder implements PromptJsonDecoderInterface {
       $i++;
     }
 
+    // A bare empty list, matched as a whole for the same reason as in decode().
+    if (!$could_be_json && trim($full) === '[]') {
+      return [];
+    }
+
     // If its a candidate, we decode it.
     if ($could_be_json) {
       // Lets run the whole thing.
@@ -84,7 +105,7 @@ class PromptJsonDecoder implements PromptJsonDecoderInterface {
       }
       $data = $this->decodePayload($full);
       // If we could decode it, we return the JSON data.
-      if ($data) {
+      if ($data !== NULL) {
         return $data;
       }
     }

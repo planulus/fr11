@@ -1,0 +1,314 @@
+<?php
+
+/**
+ * @file
+ * DXPR Theme settings.
+ */
+
+use Drupal\media\Entity\Media;
+use Drupal\node\Entity\NodeType;
+
+/**
+ * Implements hook_form_FORM_ID_alter().
+ */
+function dxpr_theme_form_system_theme_settings_alter(&$form, &$form_state, $form_id = NULL) {
+  global $base_path;
+  // @code
+  // A bug in D7 and D8 causes the theme to load twice.
+  // Only the second time $form
+  // will contain the color module data. So we ignore the first
+  // @see https://www.drupal.org/project/drupal/issues/943212#comment-12102383
+  // form_id is only present the second time around.
+  if (!isset($form_id)) {
+    return;
+  }
+
+  $build_info = $form_state->getBuildInfo();
+  $subject_theme = $build_info['args'][0];
+  $dxpr_theme_theme_path = \Drupal::service('extension.list.theme')->getPath('dxpr_theme') . '/';
+
+  $form['dxpr_theme_settings_header'] = [
+    '#type' => 'inline_template',
+    '#template' => '
+      <div class="form-header">
+        <h2>{{ image|raw }}</h2>
+        <div class="no-preview-info small">
+          <span class="no-preview">&nbsp;</span>{{ preview_text }}
+        </div>
+      </div>
+    ',
+    '#context' => [
+      'image' => '<img width="40" height="15" src="' . $base_path . $dxpr_theme_theme_path . 'images/dxpr-logo-dark.svg" />',
+      'preview_text' => ' = ' . t('No preview. Save to view changes.'),
+    ],
+    '#weight' => -100,
+  ];
+
+  $form['dxpr_theme_settings'] = [
+    // SETTING TYPE TO DETAILS OR VERTICAL_TABS
+    // STOPS RENDERING OF ALL ELEMENTS INSIDE.
+    '#type' => 'vertical_tabs',
+    '#weight' => -20,
+  ];
+
+  if (!empty($form['update'])) {
+    $form['update']['#group'] = 'global';
+  }
+
+  $form['core_theme_settings_header'] = [
+    '#type' => 'inline_template',
+    '#template' => '
+      <div class="form-header">
+        <h2>{{ title }}</h2>
+      </div>
+    ',
+    '#context' => [
+      'title' => t('Core theme settings'),
+    ],
+    '#weight' => -10,
+  ];
+
+  $form['core_theme_settings'] = [
+    '#type' => 'vertical_tabs',
+    '#weight' => 0,
+    '#attributes' => [
+      'class' => [
+        'core-theme-settings',
+      ],
+    ],
+  ];
+  $form['theme_settings']['#group'] = 'core_theme_settings';
+  $form['logo']['#group'] = 'core_theme_settings';
+  $form['favicon']['#group'] = 'core_theme_settings';
+
+  // Web Icons group.
+  $form['web_icons'] = [
+    '#type' => 'details',
+    '#title' => t('Web/App Icons'),
+    '#description' => t('Configure icons for mobile devices and progressive web apps.'),
+    '#group' => 'core_theme_settings',
+  ];
+
+  // Single web icons upload.
+  $form['web_icons_upload'] = [
+    '#type' => 'media_library',
+    '#title' => t('Web Icons'),
+    '#description' => t('Upload an icon that will be automatically resized for iOS, Android, and PWA use. Recommended minimum size: 512x512 pixels.'),
+    '#allowed_bundles' => ['image'],
+    '#default_value' => theme_get_setting('web_icons_upload'),
+    '#cardinality' => 1,
+    '#group' => 'web_icons',
+  ];
+  unset($form['body_details']);
+  unset($form['nav_details']);
+  unset($form['footer_details']);
+  unset($form['subtheme']);
+  unset($form['styleguide']);
+  unset($form['text_formats']);
+
+  /**
+   * DXPR Theme cache builder
+   * Cannot run as submit function because  it will set outdated values by
+   * using theme_get_setting to retrieve settings from database before the db is
+   * updated. Cannot put cache builder in form scope and use $form_state because
+   * it also needs to initialize default settings by reading the .info file.
+   * By calling the cache builder here it will run twice: once before the
+   * settings are saved and once after the redirect with the updated settings.
+   * @todo come up with a less 'icky' solution
+   */
+  require_once \Drupal::service('extension.list.theme')->getPath('dxpr_theme') . '/dxpr_theme_callbacks.inc';
+
+  $dxpr_theme_css_file = _dxpr_theme_css_cache_file($subject_theme);
+  if (!file_exists($dxpr_theme_css_file)) {
+    dxpr_theme_css_cache_build($subject_theme);
+  }
+
+  // Create body wrapper and load styleguide.
+  $styleguide_url = base_path() . \Drupal::service('extension.list.theme')->getPath('dxpr_theme') . '/resources/styleguide.html';
+
+  // Add styleguide URL to Drupal settings for JavaScript to use.
+  $form['#attached']['drupalSettings']['dxpr_theme']['styleguide_url'] = $styleguide_url;
+
+  foreach (\Drupal::service('file_system')->scanDirectory(\Drupal::service('extension.list.theme')->getPath('dxpr_theme') . '/features', '/settings.inc/i') as $file) {
+    require_once $file->uri;
+    $function_name = basename($file->filename, '.inc');
+    $function_name = str_replace('-', '_', $function_name);
+    if (function_exists($function_name)) {
+      $function_name($form, $subject_theme);
+    }
+  }
+  $form['#attached']['library'][] = 'dxpr_theme/admin.themesettings';
+
+  array_unshift($form['#submit'], 'dxpr_theme_form_system_theme_settings_submit');
+  array_unshift($form['#validate'], 'dxpr_theme_form_system_theme_settings_validate');
+
+  $form['#submit'][] = 'dxpr_theme_form_system_theme_settings_after_submit';
+}
+
+/**
+ * Validate callback for theme settings form.
+ *
+ * @see \Drupal\system\Form\ThemeSettingsForm::validateForm()
+ */
+function dxpr_theme_form_system_theme_settings_validate(&$form, &$form_state) {
+  if (\Drupal::moduleHandler()->moduleExists('media')) {
+    // If the user provided a path for a logo or background image file,
+    // make sure a file exists at that path.
+    if ($form_state->getValue('page_title_image_path')) {
+      $path = _dxpr_theme_validate_path($form_state->getValue('page_title_image_path'));
+      if (!$path) {
+        $form_state->setErrorByName('page_title_image_path', t('The custom logo path is invalid.'));
+      }
+    }
+    if ($form_state->getValue('background_image_path')) {
+      $path = _dxpr_theme_validate_path($form_state->getValue('background_image_path'));
+      if (!$path) {
+        $form_state->setErrorByName('background_image_path', t('The custom background image path is invalid.'));
+      }
+    }
+  }
+
+  // Handle custom color validation.
+  // Only accepts valid hex color values.
+  foreach ($form_state->getValues() as $key => $value) {
+    if (strpos($key, 'color_palette_') === 0) {
+      if (!preg_match('/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/', $value)) {
+        $color_names = _dxpr_theme_get_color_names();
+        $form_state->setErrorByName($key, t('The %name field contains an invalid color value.', [
+          '%name' => $color_names[str_replace('color_palette_', '', $key)] ?? t('Unknown'),
+        ]));
+      }
+    }
+  }
+}
+
+/**
+ * Submit callback for theme settings form.
+ *
+ * @see \Drupal\system\Form\ThemeSettingsForm::submitForm()
+ */
+function dxpr_theme_form_system_theme_settings_submit(&$form, &$form_state) {
+  // Store the file URI of the media item selected for each image. A media item
+  // that was deleted, or that has no image field, leaves the path as it is.
+  foreach (['page_title_image', 'background_image'] as $name) {
+    $value = $form_state->getValue($name);
+    if (empty($value)) {
+      continue;
+    }
+    $media = Media::load($value);
+    $file = $media && $media->hasField('field_media_image') ? $media->get('field_media_image')->entity : NULL;
+    if ($file) {
+      $form_state->setValue($name . '_path', $file->getFileUri());
+    }
+    else {
+      \Drupal::messenger()->addWarning(t('The selected media item is no longer available or has no image, so its image path was not changed.'));
+    }
+  }
+
+  // If the user entered a path relative to the system files directory for
+  // a logo or favicon, store a public:// URI so the theme system can handle it.
+  if (!empty($form_state->getValue('page_title_image_path'))) {
+    $path = _dxpr_theme_validate_path($form_state->getValue('page_title_image_path'));
+    $form_state->setValue('page_title_image_path', $path);
+  }
+  if (!empty($form_state->getValue('background_image_path'))) {
+    $path = _dxpr_theme_validate_path($form_state->getValue('background_image_path'));
+    $form_state->setValue('background_image_path', $path);
+  }
+
+  // "Revert to saved" is a client-side helper option; never store it.
+  if ($form_state->getValue('color_scheme') === 'current') {
+    $form_state->setValue('color_scheme', 'custom');
+  }
+
+  // Handle color palette values.
+  $color_palette = [];
+  foreach ($form_state->getValues() as $key => $value) {
+    if (strpos($key, 'color_palette_') === 0) {
+      $hex = preg_match('/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/', $value) ? $value : '';
+      $color_palette[str_replace('color_palette_', '', $key)] = $hex;
+    }
+  }
+
+  $form_state->setValue('color_palette', serialize($color_palette));
+}
+
+/**
+ * Get available node bundles.
+ *
+ * @return array
+ *   Available node bundles.
+ */
+function _dxpr_theme_node_types_options() {
+  $types = [];
+  foreach (NodeType::loadMultiple() as $key => $value) {
+    $types[$key] = $value->get('name');
+  }
+  return $types;
+}
+
+/**
+ * Helper function for the system_theme_settings form.
+ *
+ * Attempts to validate normal system paths, paths relative to the public files
+ * directory, or stream wrapper URIs. If the given path is any of the above,
+ * returns a valid path or URI that the theme system can display.
+ *
+ * @param string $path
+ *   A path relative to the Drupal root or to the public files directory, or
+ *   a stream wrapper URI.
+ *
+ * @return mixed
+ *   A valid path that can be displayed through the theme system, or FALSE if
+ *   the path could not be validated.
+ *
+ * @see \Drupal\system\Form\ThemeSettingsForm::validatePath()
+ */
+function _dxpr_theme_validate_path($path) {
+  // Absolute local file paths are invalid.
+  if (\Drupal::service('file_system')->realpath($path) == $path) {
+    return FALSE;
+  }
+  // A path relative to the Drupal root or a fully qualified URI is valid.
+  if (is_file($path)) {
+    return $path;
+  }
+  // Prepend 'public://' for relative file paths within public filesystem.
+  if (\Drupal::service('stream_wrapper_manager')->getScheme($path) === FALSE) {
+    $path = 'public://' . $path;
+  }
+  if (is_file($path)) {
+    return $path;
+  }
+  return FALSE;
+}
+
+/**
+ * Submit callback for theme settings form.
+ *
+ * This is the last handler in the submit queue.
+ *
+ * @see \Drupal\system\Form\ThemeSettingsForm::submitForm()
+ */
+function dxpr_theme_form_system_theme_settings_after_submit(&$form, &$form_state) {
+  require_once \Drupal::service('extension.list.theme')->getPath('dxpr_theme') . '/dxpr_theme_callbacks.inc';
+
+  $build_info = $form_state->getBuildInfo();
+  $subject_theme = $build_info['args'][0];
+  // It is needed to clear the theme cache.
+  $theme_cache =&drupal_static('theme_get_setting', []);
+  $theme_cache = [];
+  dxpr_theme_css_cache_build($subject_theme);
+
+  // Delete cached web icon files so they regenerate with updated settings.
+  $file_system = \Drupal::service('file_system');
+  $public_path = $file_system->realpath('public://');
+  $manifest_path = $public_path . '/manifest.webmanifest';
+  $icons_cache_path = $public_path . '/dxpr_theme/web_icons_cache.json';
+  if (file_exists($manifest_path)) {
+    $file_system->delete($manifest_path);
+  }
+  if (file_exists($icons_cache_path)) {
+    $file_system->delete($icons_cache_path);
+  }
+}

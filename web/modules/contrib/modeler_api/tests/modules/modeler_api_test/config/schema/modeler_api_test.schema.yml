@@ -19,3 +19,16 @@ modeler_api_test.model.*:
     label:
       type: label
       label: Label
+    components:
+      type: sequence
+      label: Components
+      sequence:
+        type: mapping
+        label: Component
+        mapping:
+          id:
+            type: string
+            label: ID
+          type:
+            type: integer
+            label: Type

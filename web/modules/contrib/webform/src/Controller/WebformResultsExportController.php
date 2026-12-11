@@ -13,6 +13,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Controller routines for webform submission export.
@@ -68,6 +69,9 @@ class WebformResultsExportController extends ControllerBase implements Container
     $query = $request->query->all();
     unset($query['destination']);
     if (isset($query['filename'])) {
+      if (!$this->isValidExportFilename($query['filename'])) {
+        throw new NotFoundHttpException();
+      }
       $build = $this->formBuilder()->getForm('Drupal\webform\Form\WebformResultsExportForm');
 
       // Redirect to file export.
@@ -93,15 +97,24 @@ class WebformResultsExportController extends ControllerBase implements Container
     }
     elseif ($query && empty($query['ajax_form']) && isset($query['download'])) {
       $default_options = $this->submissionExporter->getDefaultExportOptions();
+      // Convert comma-separated URL values for options that expect arrays.
       foreach ($query as $key => $value) {
         if (isset($default_options[$key]) && is_array($default_options[$key]) && is_string($value)) {
           $query[$key] = explode(',', $value);
         }
       }
       if (!empty($query['excluded_columns'])) {
+        // Excluded columns are keyed by their own column names.
         $query['excluded_columns'] = array_combine($query['excluded_columns'], $query['excluded_columns']);
       }
+      // Browser exports must check access, even if the URL requests otherwise.
+      // Drush sets its own options without passing through this controller.
+      $query['access_check'] = TRUE;
+      // This option can bypass referenced-entity view access during rendering.
+      unset($query['webform_entity_reference_view']);
+      // Keep normalized URL values and fill in any missing defaults.
       $export_options = $query + $default_options;
+
       $this->submissionExporter->setExporter($export_options);
       if ($this->submissionExporter->isBatch()) {
         static::batchSet($webform, $source_entity, $export_options);
@@ -135,6 +148,9 @@ class WebformResultsExportController extends ControllerBase implements Container
     $this->submissionExporter->setWebform($webform);
     $this->submissionExporter->setSourceEntity($source_entity);
 
+    if (!$this->isValidExportFilename($filename)) {
+      throw new NotFoundHttpException();
+    }
     $file_path = $this->submissionExporter->getFileTempDirectory() . '/' . $filename;
     if (!file_exists($file_path)) {
       $t_args = [
@@ -148,6 +164,19 @@ class WebformResultsExportController extends ControllerBase implements Container
     else {
       return $this->downloadFile($file_path);
     }
+  }
+
+  /**
+   * Checks that the filename belongs to this export and has no path components.
+   */
+  protected function isValidExportFilename(mixed $filename): bool {
+    if (!is_string($filename) || str_contains($filename, '/') || str_contains($filename, '\\')) {
+      return FALSE;
+    }
+
+    $base_file_name = $this->submissionExporter->setExporter()->getBaseFileName();
+    $base_file_name_pattern = '#^' . preg_quote($base_file_name, '#') . '\.(tar\.gz|[a-z0-9]+)\z#';
+    return (bool) preg_match($base_file_name_pattern, $filename);
   }
 
   /**

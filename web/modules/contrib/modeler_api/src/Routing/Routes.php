@@ -169,6 +169,7 @@ final class Routes implements ContainerInjectionInterface {
         '/' . $basePath . '/{' . $type . '}/edit',
         [
           '_controller' => 'Drupal\modeler_api\Controller\ModelerApi::edit',
+          '_title_callback' => '\Drupal\Core\Entity\Controller\EntityController::editTitle',
           'model' => '',
         ],
         ['_permission' => ModelerApiPermissions::getPermissionKey('edit', $ownerId)],
@@ -181,6 +182,7 @@ final class Routes implements ContainerInjectionInterface {
         '/' . $basePath . '/{' . $type . '}',
         [
           '_controller' => 'Drupal\modeler_api\Controller\ModelerApi::view',
+          '_title_callback' => '\Drupal\Core\Entity\Controller\EntityController::title',
           'model' => '',
         ],
         ['_permission' => ModelerApiPermissions::getPermissionKey('view', $ownerId)],
@@ -282,6 +284,7 @@ final class Routes implements ContainerInjectionInterface {
           '/' . $basePath . '/{' . $type . '}/edit_with/' . $modelerId,
           [
             '_controller' => 'Drupal\modeler_api\Controller\ModelerApi::edit',
+            '_title_callback' => '\Drupal\Core\Entity\Controller\EntityController::editTitle',
             'model' => '',
             'modelerId' => $modelerId,
           ],
@@ -297,6 +300,7 @@ final class Routes implements ContainerInjectionInterface {
           '/' . $basePath . '/{' . $type . '}/view_with/' . $modelerId,
           [
             '_controller' => 'Drupal\modeler_api\Controller\ModelerApi::view',
+            '_title_callback' => '\Drupal\Core\Entity\Controller\EntityController::title',
             'model' => '',
             'modelerId' => $modelerId,
           ],

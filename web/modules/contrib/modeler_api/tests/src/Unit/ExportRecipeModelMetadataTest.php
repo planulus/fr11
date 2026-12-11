@@ -73,6 +73,11 @@ class ExportRecipeModelMetadataTest extends UnitTestCase {
   private array $modulePaths = [];
 
   /**
+   * Sibling recipe directories created by a test.
+   */
+  private array $recipeDirectories = [];
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -120,6 +125,14 @@ class ExportRecipeModelMetadataTest extends UnitTestCase {
    * {@inheritdoc}
    */
   protected function tearDown(): void {
+    foreach ($this->recipeDirectories as $directory) {
+      foreach (glob($directory . '/*') ?: [] as $file) {
+        if (is_file($file)) {
+          unlink($file);
+        }
+      }
+      rmdir($directory);
+    }
     foreach ([$this->destination . '/config', $this->destination] as $directory) {
       if (!is_dir($directory)) {
         continue;
@@ -243,6 +256,70 @@ class ExportRecipeModelMetadataTest extends UnitTestCase {
     $this->export();
 
     $this->assertArrayNotHasKey('recipes', $this->recipe());
+  }
+
+  /**
+   * Tests that local included recipes contribute their package requirement.
+   */
+  public function testIncludedRecipePackagesAreRequired(): void {
+    $validRecipe = $this->givenSiblingRecipe(
+      'valid',
+      json_encode(['name' => 'drupal/local-recipe'], JSON_THROW_ON_ERROR),
+    );
+    $slashRecipe = $this->givenSiblingRecipe(
+      'slash',
+      json_encode(['name' => 'drupal/slash-recipe'], JSON_THROW_ON_ERROR),
+    );
+    $malformedRecipe = $this->givenSiblingRecipe('malformed', '{not json');
+    $namelessRecipe = $this->givenSiblingRecipe(
+      'nameless',
+      json_encode(['type' => 'drupal-recipe'], JSON_THROW_ON_ERROR),
+    );
+    $missingRecipe = $this->siblingRecipeName('missing');
+    $this->expressed['recipes'] = [
+      $validRecipe,
+      './' . $slashRecipe,
+      $missingRecipe,
+      $malformedRecipe,
+      $namelessRecipe,
+    ];
+
+    $this->export();
+
+    $this->assertSame([
+      'drupal/local-recipe' => '*',
+    ], $this->composer()['require']);
+    $this->assertSame($this->expressed['recipes'], $this->recipe()['recipes']);
+  }
+
+  /**
+   * Tests that re-export refreshes included recipe requirements.
+   */
+  public function testIncludedRecipeRequirementsRefreshOnReExport(): void {
+    $recipe = $this->givenSiblingRecipe(
+      'replacement',
+      json_encode(['name' => 'drupal/replacement-recipe'], JSON_THROW_ON_ERROR),
+    );
+    $this->givenExistingComposer([
+      'name' => 'old/package',
+      'description' => 'Curated package description',
+      'require' => [
+        'drupal/eca' => '*',
+        'drupal/stale-recipe' => '*',
+      ],
+      'extra' => ['installer-name' => 'curated-name'],
+    ]);
+    $this->expressed['recipes'] = [$recipe];
+
+    $this->export(computedModules: ['eca']);
+
+    $composer = $this->composer();
+    $this->assertSame([
+      'drupal/eca' => '*',
+      'drupal/replacement-recipe' => '*',
+    ], $composer['require']);
+    $this->assertSame('Curated package description', $composer['description']);
+    $this->assertSame(['installer-name' => 'curated-name'], $composer['extra']);
   }
 
   /**
@@ -701,6 +778,28 @@ class ExportRecipeModelMetadataTest extends UnitTestCase {
 
     $this->assertSame(['eca_tv_demo'], $this->recipe()['install']);
     $this->assertSame(['drupal/eca_tv_demo' => '*'], $this->composer()['require']);
+  }
+
+  /**
+   * Builds a unique sibling recipe directory name.
+   */
+  private function siblingRecipeName(string $suffix): string {
+    return basename($this->destination) . '_' . $suffix;
+  }
+
+  /**
+   * Writes a composer manifest for a sibling recipe.
+   *
+   * @return string
+   *   The recipe name relative to the export destination's parent.
+   */
+  private function givenSiblingRecipe(string $suffix, string $composer): string {
+    $name = $this->siblingRecipeName($suffix);
+    $directory = dirname($this->destination) . '/' . $name;
+    mkdir($directory, 0777, TRUE);
+    file_put_contents($directory . '/composer.json', $composer);
+    $this->recipeDirectories[] = $directory;
+    return $name;
   }
 
   /**

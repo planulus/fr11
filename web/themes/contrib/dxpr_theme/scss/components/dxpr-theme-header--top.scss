@@ -1,0 +1,384 @@
+@import "../includes/variables";
+
+.body--dxpr-theme-nav-desktop {
+  .navbar-toggler {
+    display: none;
+  }
+
+  .dxpr-theme-header--top {
+    width: 100%;
+
+    .dxpr-theme-main-menu {
+      height: var(--dxt-setting-header-top-height);
+      position: relative;
+
+      > div, section, ul.nav {
+        height: var(--dxt-setting-header-top-height);
+      }
+
+      .nav-link {
+        font-size: var(--dxt-setting-nav-font-size);
+      }
+
+      .nav > li > a,
+      .nav > li > span.nav-link {
+        align-items: center;
+        display: flex;
+        height: var(--dxt-setting-header-top-height);
+        line-height: var(--dxt-setting-header-top-height);
+        padding-left: var(--dxt-setting-menu-link-spacing, 10px);
+        padding-right: var(--dxt-setting-menu-link-spacing, 10px);
+      }
+
+      .nav > li > .bs-dropdown-wrapper {
+        height: var(--dxt-setting-header-top-height);
+      }
+
+      .nav > li > .bs-dropdown-wrapper > a {
+        align-items: center;
+        display: flex;
+        height: var(--dxt-setting-header-top-height);
+        line-height: var(--dxt-setting-header-top-height);
+        padding-left: var(--dxt-setting-menu-link-spacing, 10px);
+        padding-right: var(--dxt-setting-menu-link-spacing, 10px);
+      }
+    }
+
+    #logo {
+      display: inline;
+      height: var(--dxt-setting-logo-height);
+      max-height: 100%;
+    }
+
+    &.dxpr-theme-header--fixed {
+      left: 0;
+      margin: 0;
+      position: fixed;
+      right: 0;
+      top: var(--drupal-displace-offset-top, 0);
+    }
+
+    &.dxpr-theme-header--fixed,
+    &.affix {
+      box-shadow: 0 3px 10px 0 rgb(50 50 50 / 5%);
+    }
+
+    &.dxpr-theme-header--overlay {
+      left: 0;
+      position: absolute;
+      right: 0;
+
+      // Anonymous users: displacement is "" so avoid calc(); use 30px only.
+      top: 30px;
+
+      &.dxpr-theme-header--fixed {
+        position: fixed;
+      }
+
+      &.dxpr-theme-header--sticky {
+        transition: opacity 600ms, background-color 600ms;
+      }
+
+      &.affix {
+        top: var(--drupal-displace-offset-top, 0);
+      }
+    }
+
+    &.affix {
+      left: 0;
+      margin: 0;
+      opacity: 1;
+      position: fixed;
+      top: var(--drupal-displace-offset-top, 0);
+
+      .navbar-header {
+        padding-bottom: 0;
+        padding-top: 0;
+      }
+
+      .navbar-brand {
+        font-size: $font-size-large;
+      }
+
+      .nav > li > .bs-dropdown-wrapper > *,
+      .nav > li > a,
+      .nav > li > span,
+      .wrap-branding,
+      .block-dxpr-theme-helper  {
+        align-items: center;
+        display: flex;
+        height: var(--dxt-setting-header-top-height-scroll);
+        line-height: var(--dxt-setting-header-top-height-scroll);
+      }
+
+      .dxpr-theme-main-menu {
+        height: var(--dxt-setting-header-top-height-scroll);
+
+        > div, section, ul.nav {
+          height: var(--dxt-setting-header-top-height-scroll);
+        }
+      }
+
+      .nav-child-fixed-width {
+        top: var(--dxt-setting-header-top-height-scroll);
+      }
+    }
+
+    .navbar-header {
+      display: table;
+      float: left;
+      position: relative;
+      z-index: 405;
+    }
+
+    .wrap-branding {
+      align-items: center;
+      display: flex;
+      flex-flow: row nowrap;
+
+      .logo,
+      .navbar-brand {
+        align-items: center;
+        display: flex;
+        flex-shrink: 0;
+        height: 100%;
+        padding-right: 15px;
+      }
+    }
+
+    .navbar-collapse {
+      display: inline-block;
+    }
+
+    &.dxpr-theme-header--logo-center-menu-left,
+    &.dxpr-theme-header--logo-center-menu-right {
+      .navbar-header {
+        left: 50%;
+        position: absolute;
+      }
+
+      .wrap-branding {
+        margin-left: -50%;
+
+        .logo {
+          padding-left: 10px;
+          padding-right: 10px;
+        }
+      }
+    }
+
+    &.dxpr-theme-header--logo-left-menu-left,
+    &.dxpr-theme-header--logo-center-menu-left {
+      .nav,
+      .block,
+      .navbar-nav {
+        float: left;
+      }
+    }
+
+    &.dxpr-theme-header--logo-right-menu-left {
+      .nav,
+      .block,
+      .navbar-nav {
+        float: left;
+      }
+
+      .navbar-header,
+      .wrap-branding {
+        float: right;
+      }
+    }
+
+    &.dxpr-theme-header--centered {
+      text-align: center;
+
+      .region-navigation {
+        text-align: center;
+      }
+
+      .navbar-brand {
+        clear: both;
+        margin: 0 auto;
+        text-align: center;
+      }
+
+      .navbar-header,
+      .block,
+      .navbar-nav {
+        clear: both;
+        display: inline-block;
+        float: none;
+        margin: 0 auto;
+        text-align:center;
+        vertical-align: top;
+      }
+
+      #dxpr-theme-main-menu {
+        clear: both;
+        display: block;
+        text-align: center;
+      }
+
+      .navbar-nav {
+        display: flex;
+      }
+    }
+
+    &.dxpr-theme-header--centered-inline {
+      text-align: center;
+
+      .block,
+      .navbar-header,
+      #dxpr-theme-main-menu,
+      nav {
+        display: inline-block;
+        float: none;
+        vertical-align: top;
+      }
+    }
+
+    .block,
+    .navbar-nav {
+      float: right;
+    }
+
+    .dropdown {
+      span:not(.dropdown-toggle) {
+        padding: 0 15px;
+        pointer-events: none;
+      }
+    }
+
+    .block-system-menu-blockmain {
+      position: static !important; // needed for full width dropdown menus
+    }
+
+    .block-system-menu-blockmain .dropdown-menu:not(.dropdown-full-width .dropdown-menu) {
+      // @todo remove this when safari fixes their bug
+      // transform CSS forces a redraw of the element and this fixes a safari-only
+      // problem with box-shadow/border remaining visible with the menu @ display:none
+      transform: translateZ(0);
+
+      li {
+        min-width: var(--dxt-setting-dropdown-width);
+        width: var(--dxt-setting-dropdown-width);
+      }
+
+      .dropdown-item,
+      .bs-dropdown-item-wrapper > .dropdown-item {
+        font-weight: inherit;
+        white-space: normal;
+        word-wrap: break-word;
+      }
+
+      .dropdown {
+        color: dxpr-color('headertext');
+
+        * {
+          color: dxpr-color('headertext');
+        }
+
+        li {
+          float: none;
+        }
+
+        > span {
+          color: dxpr-color('headertext');
+          display: block;
+          font-weight: normal;
+          line-height: unset;
+          padding: 10px 20px;
+        }
+      }
+
+      .bs-dropdown-item-wrapper {
+        padding-bottom: var(--bs-dropdown-item-padding-y);
+        padding-top: var(--bs-dropdown-item-padding-y);
+      }
+
+      .dropdown-item {
+        --bs-dropdown-indent-step: calc(var(--dxt-setting-nav-font-size) / 2);
+      }
+    }
+
+    ul.nav {
+      align-items: center;
+      display: flex;
+      flex-direction: row;
+      float: right;
+    }
+
+    .dxpr-theme-megamenu__heading {
+      font-size: 18px;
+      font-weight: 300;
+    }
+
+    // TB Mega Menu
+    .nav-child-fixed-width {
+      left: 0;
+      position: absolute;
+      right: 0;
+      top: 100px;
+    }
+
+    .block-dxpr-theme-helper,
+    .wrap-branding {
+      height: var(--dxt-setting-header-top-height);
+      line-height: var(--dxt-setting-header-top-height);
+    }
+  }
+
+}
+
+// Admin with toolbar: overlay top needs displacement (anonymous uses 30px in block above).
+.body--dxpr-theme-nav-desktop.toolbar-horizontal .dxpr-theme-header--top.dxpr-theme-header--overlay,
+.body--dxpr-theme-nav-desktop.toolbar-vertical .dxpr-theme-header--top.dxpr-theme-header--overlay,
+.body--dxpr-theme-nav-desktop.toolbar-fixed .dxpr-theme-header--top.dxpr-theme-header--overlay {
+  top: calc(var(--drupal-displace-offset-top) + 30px);
+}
+
+.body--dxpr-theme-header-overlay {
+  .wrap-messages {
+    position: fixed;
+    right: 30px;
+    top: 30px;
+    z-index: 9999;
+  }
+}
+
+// Gin vertical toolbar: adjust header for side toolbar.
+html.js .gin--vertical-toolbar {
+  .dxpr-theme-header--fixed,
+  .dxpr-theme-header--top.affix {
+    left: var(--gin-toolbar-x-offset, 256px);
+
+    // Gin toolbar has 1px bottom border that creates visual gap - overlap it.
+    top: calc(var(--drupal-displace-offset-top, 0) - 1px);
+    width: calc(100% - var(--gin-toolbar-x-offset, 256px));
+  }
+
+  // Reset body padding - Gin handles its own layout.
+  &.body--dxpr-theme-nav-desktop.body--dxpr-theme-header-fixed.body--dxpr-theme-header-not-overlay {
+    padding-top: 0 !important;
+  }
+}
+
+// Gin horizontal/classic toolbar: overlap 1px border (no sidebar offset needed).
+html.js .gin--horizontal-toolbar,
+html.js .gin--classic-toolbar,
+html.js .gin--core-navigation,
+html.js .gin--navigation-top-bar {
+  .dxpr-theme-header--fixed,
+  .dxpr-theme-header--top.affix {
+    top: calc(var(--drupal-displace-offset-top, 0) - 1px);
+  }
+}
+
+// Gin + Navigation module: displacement reports 60px but toolbar is 54px, needs 6px offset.
+html.js .gin--navigation {
+  .dxpr-theme-header--fixed,
+  .dxpr-theme-header--top.affix {
+    top: calc(var(--drupal-displace-offset-top, 0) - 6px);
+  }
+}
+

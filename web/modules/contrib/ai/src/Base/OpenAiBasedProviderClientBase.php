@@ -3,9 +3,12 @@
 namespace Drupal\ai\Base;
 
 use Drupal\ai\Exception\AiSetupFailureException;
+use Drupal\ai\OperationType\Embeddings\EmbeddingsCollectionInput;
+use Drupal\ai\OperationType\Embeddings\EmbeddingsCollectionInterface;
+use Drupal\ai\OperationType\Embeddings\EmbeddingsCollectionOutput;
 use Drupal\Component\Serialization\Json;
+use Drupal\Component\Utility\Bytes;
 use Drupal\Core\Config\ImmutableConfig;
-use Drupal\Core\File\FileExists;
 use Drupal\ai\Dto\TokenUsageDto;
 use Drupal\ai\Dto\ChatProviderLimitsDto;
 use Drupal\ai\Enum\AiProviderCapability;
@@ -39,6 +42,7 @@ use Drupal\ai\OperationType\TextToSpeech\TextToSpeechInterface;
 use Drupal\ai\OperationType\TextToSpeech\TextToSpeechOutput;
 use Drupal\ai\ProviderClient\OpenAiBasedProviderClientInterface;
 use Drupal\ai\Traits\OperationType\EmbeddingsTrait;
+use GuzzleHttp\Psr7\Stream;
 use OpenAI\Client;
 use OpenAI\Responses\Meta\MetaInformation;
 use Psr\Http\Client\ClientInterface;
@@ -52,6 +56,7 @@ abstract class OpenAiBasedProviderClientBase extends AiProviderClientBase implem
   ChatInterface,
   ModerationInterface,
   EmbeddingsInterface,
+  EmbeddingsCollectionInterface,
   TextToSpeechInterface,
   SpeechToTextInterface,
   TextToImageInterface {
@@ -106,7 +111,11 @@ abstract class OpenAiBasedProviderClientBase extends AiProviderClientBase implem
    * {@inheritdoc}
    */
   public function isUsable(?string $operation_type = NULL, array $capabilities = []): bool {
-    if (!$this->hasAuthentication() && !$this->getConfig()->get('api_key')) {
+    // A provider that requires authentication is not usable until it has
+    // either a configured Key reference or runtime authentication.
+    if ($this->hasAuthentication()
+      && empty($this->apiKey)
+      && !$this->getConfig()->get('api_key')) {
       return FALSE;
     }
     if ($operation_type) {
@@ -479,7 +488,11 @@ abstract class OpenAiBasedProviderClientBase extends AiProviderClientBase implem
         if ($mime_type === NULL) {
           throw new AiResponseErrorException('The API returned an image with an unsupported mime type.');
         }
-        $images[] = new ImageFile(base64_decode($image_content), 'image/png', 'generated.png');
+        // The payload is decoded once, above. Hand out those bytes together
+        // with the mime type that was just validated, so that the file is
+        // named and labelled as the format the API actually returned.
+        $file_ext = static::ALLOWED_IMAGE_MIME_TYPES[$mime_type];
+        $images[] = new ImageFile($image_content, $mime_type, 'generated.' . $file_ext);
       }
     }
 
@@ -528,16 +541,38 @@ abstract class OpenAiBasedProviderClientBase extends AiProviderClientBase implem
   public function speechToText(string|SpeechToTextInput $input, string $model_id, array $tags = []): SpeechToTextOutput {
     $this->loadClient();
 
+    $filename = 'audio';
     if ($input instanceof SpeechToTextInput) {
+      $filename = $input->getFile()->getFilename() ?: $filename;
       $input = $input->getBinary();
     }
+    // The API derives the audio format from the extension, so default to mp3
+    // when the filename has none.
+    if (pathinfo($filename, PATHINFO_EXTENSION) === '') {
+      $filename .= '.mp3';
+    }
 
-    $path = $this->fileSystem->saveData($input, 'temporary://speech_to_text.mp3', FileExists::Replace);
-    $input = fopen($path, 'r');
+    // The copy below duplicates the audio, so fail with a catchable exception
+    // instead of a fatal "allowed memory size exhausted" error. The limit is
+    // enforced against the real allocated size, so that is what is compared.
+    $memory_limit = (string) ini_get('memory_limit');
+    if ($memory_limit !== '-1' && strlen($input) > Bytes::toNumber($memory_limit) - memory_get_usage(TRUE)) {
+      throw new AiRequestErrorException('The audio file is too large to be processed in memory.');
+    }
+
+    // Keep the audio in memory, so it is never written to disk where other
+    // requests or local users could read it. php://temp is not used because
+    // it spills to a file on disk above 2 MB. The API derives the audio
+    // format from the uploaded filename, which the multipart builder only
+    // sends for non-php:// streams, so the filename is set as metadata.
+    $handle = fopen('php://memory', 'r+');
+    fwrite($handle, $input);
+    rewind($handle);
+    $file = new Stream($handle, ['metadata' => ['uri' => $filename]]);
 
     $payload = [
       'model' => $model_id,
-      'file' => $input,
+      'file' => $file,
     ] + $this->configuration;
 
     try {
@@ -548,11 +583,85 @@ abstract class OpenAiBasedProviderClientBase extends AiProviderClientBase implem
       throw $e;
     }
     finally {
-      if (is_resource($input)) {
-        fclose($input);
-      }
+      $file->close();
     }
     return new SpeechToTextOutput($response['text'], $response, []);
+  }
+
+  /**
+   * Moderate a collection of embeddings inputs before they are sent to the API.
+   *
+   * The default implementation is a no-op. Providers that offer moderation
+   * (e.g. OpenAI) override this to flag unsafe content, ideally in a single
+   * batched request rather than one call per input.
+   *
+   * @param array $prompts
+   *   The list of prompts about to be embedded.
+   * @param array $tags
+   *   The request tags (e.g. 'skip_moderation').
+   */
+  protected function moderateEmbeddingsCollectionInput(array $prompts, array $tags): void {}
+
+  /**
+   * Get multi embeddings.
+   *
+   * @param \Drupal\ai\OperationType\Embeddings\EmbeddingsCollectionInput $input
+   *   The multi embeddings input.
+   * @param string $model_id
+   *   The model to use.
+   * @param array $tags
+   *   The list of tags.
+   *
+   * @return \Drupal\ai\OperationType\Embeddings\EmbeddingsCollectionOutput
+   *   The embeddings collection output.
+   */
+  public function embeddingsCollection(EmbeddingsCollectionInput $input, string $model_id, array $tags = []): EmbeddingsCollectionOutput {
+    $this->loadClient();
+    // Let providers run moderation (or any other pre-processing) on the batch.
+    // The default implementation is a no-op.
+    $this->moderateEmbeddingsCollectionInput($input->getPrompts(), $tags);
+    $payload = [
+      'model' => $model_id,
+      'input' => $input->getPrompts(),
+    ] + $this->configuration;
+    $inputCount = $input->getPromptCount();
+    try {
+      $response = $this->client->embeddings()->create($payload)->toArray();
+    }
+    catch (\Throwable $e) {
+      $this->handleApiThrowable($e);
+      throw $e;
+    }
+
+    // Validate the response structure before processing.
+    if (!isset($response['data']) || !is_array($response['data'])) {
+      $errorMessage = $response['detail'] ?? $response['message'] ?? $response['error'] ?? 'Unknown error';
+      throw new \RuntimeException(sprintf(
+        'Embeddings request failed for %d input(s): %s',
+        $inputCount,
+        is_array($errorMessage) ? Json::encode($errorMessage) : $errorMessage
+      ));
+    }
+    $embeddings = [];
+    // OpenAI returns embeddings in 'data' array, indexed by 'index' field.
+    // Sort by index to ensure order matches input order.
+    $dataItems = $response['data'];
+    usort($dataItems, fn($a, $b) => ($a['index'] ?? 0) <=> ($b['index'] ?? 0));
+    foreach ($dataItems as $item) {
+      if (isset($item['embedding'])) {
+        $embeddings[] = $item['embedding'];
+      }
+    }
+
+    if (count($embeddings) !== $inputCount) {
+      throw new \RuntimeException(sprintf(
+        'Embeddings API returned %d embeddings for %d inputs',
+        count($embeddings),
+        $inputCount
+      ));
+    }
+
+    return new EmbeddingsCollectionOutput($embeddings, $response, []);
   }
 
   /**
@@ -576,6 +685,11 @@ abstract class OpenAiBasedProviderClientBase extends AiProviderClientBase implem
     catch (\Throwable $e) {
       $this->handleApiThrowable($e);
       throw $e;
+    }
+
+    // Single embedding response.
+    if (!isset($response['data'][0]['embedding'])) {
+      throw new \RuntimeException('Embeddings response missing embedding data');
     }
     return new EmbeddingsOutput($response['data'][0]['embedding'], $response, []);
   }

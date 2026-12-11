@@ -1,0 +1,13 @@
+name: 'AI ECA Interceptor Test'
+type: module
+description: 'Test fixtures for AI ECA Interceptor.'
+core_version_requirement: ^10.3 || ^11
+package: Testing
+dependencies:
+  - ai:ai
+  - ai_eca_interceptor:ai_eca_interceptor
+
+# Information added by Drupal.org packaging script on 2026-09-21
+version: '1.0.1'
+project: 'ai_integration_eca'
+datestamp: 1789980027

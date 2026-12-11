@@ -31,18 +31,6 @@ html.admin-toolbar-expanded {
   }
 }
 
-body.gin--navigation {
-  --admin-toolbar-sidebar-width: 4rem;
-}
-
-[data-admin-toolbar="expanded"] body.gin--navigation {
-  --admin-toolbar-sidebar-width: 16.5rem;
-
-  @media (--admin-toolbar-tablet) {
-    --admin-toolbar-sidebar-width: calc(16.5 * var(--admin-toolbar-rem));
-  }
-}
-
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) {
   --admin-toolbar-font-family: var(--admin-font-family);
   --admin-toolbar-color-white: var(--admin-color-bg-surface);
@@ -60,16 +48,11 @@ body.gin--navigation {
   &.admin-toolbar-control-bar {
     background: var(--admin-color-bg-surface-nested);
   }
-
-  /* Fix Control Bar hamburger button in dark mode. */
-  .admin-toolbar-control-bar__burger path {
-    stroke: currentColor;
-  }
 }
 
 /* Workspaces. */
 .toolbar-button--workspaces {
-  .gin--dark-mode & {
+  .dark-mode & {
     --toolbar-button-color: #222330;
     --toolbar-button-hover-color: var(--toolbar-button-color);
     --toolbar-button-focus-color: var(--toolbar-button-color);
@@ -77,7 +60,7 @@ body.gin--navigation {
 }
 
 .toolbar-button--workspaces--live {
-  .gin--dark-mode & {
+  .dark-mode & {
     --toolbar-button-bg: #32cea4;
     --toolbar-button-color: #222330;
     --toolbar-button-hover-color: var(--toolbar-button-color);

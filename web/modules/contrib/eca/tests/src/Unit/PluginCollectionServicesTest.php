@@ -2,8 +2,10 @@
 
 namespace Drupal\Tests\eca\Unit;
 
+use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Action\ActionInterface as CoreActionInterface;
 use Drupal\Core\Action\ActionManager;
+use Drupal\Core\Cache\MemoryCache\MemoryCache;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleExtensionList;
 use Drupal\Core\Language\LanguageManagerInterface;
@@ -46,13 +48,18 @@ class PluginCollectionServicesTest extends UnitTestCase {
   protected const string LOGGER_THROW_MESSAGE = 'Logging failed';
 
   /**
+   * The memory cache used by the services under test.
+   *
+   * @var \Drupal\Core\Cache\MemoryCache\MemoryCache
+   */
+  protected MemoryCache $cache;
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
     parent::setUp();
-    drupal_static_reset('eca_actions');
-    drupal_static_reset('eca_conditions');
-    drupal_static_reset('eca_events');
+    $this->cache = new MemoryCache($this->createStub(TimeInterface::class));
   }
 
   /**
@@ -70,12 +77,38 @@ class PluginCollectionServicesTest extends UnitTestCase {
       $this->createStub(LanguageManagerInterface::class),
       $this->createStub(TokenInterface::class),
       $this->createStub(ModuleExtensionList::class),
+      $this->cache,
     );
 
     $service->conditions();
     $service->conditions();
-    drupal_static_reset('eca_conditions');
+    $this->cache->delete('eca_conditions');
     $service->conditions();
+  }
+
+  /**
+   * Tests that the action collection cache can be reset.
+   */
+  public function testActionCollectionCacheCanBeReset(): void {
+    $decorated = $this->createMock(ActionManager::class);
+    $decorated->expects($this->exactly(2))
+      ->method('getDefinitions')
+      ->willReturn([]);
+    $manager = $this->createStub(Action::class);
+    $manager->method('getDecoratedActionManager')->willReturn($decorated);
+    $service = new Actions(
+      $manager,
+      $this->createStub(LoggerChannelInterface::class),
+      $this->createStub(EntityTypeManagerInterface::class),
+      $this->createStub(TokenInterface::class),
+      $this->createStub(ModuleExtensionList::class),
+      $this->cache,
+    );
+
+    $service->actions();
+    $service->actions();
+    $this->cache->delete('eca_actions');
+    $service->actions();
   }
 
   /**
@@ -90,11 +123,12 @@ class PluginCollectionServicesTest extends UnitTestCase {
       $manager,
       $this->createStub(LoggerChannelInterface::class),
       $this->createStub(ModuleExtensionList::class),
+      $this->cache,
     );
 
     $service->events();
     $service->events();
-    drupal_static_reset('eca_events');
+    $this->cache->delete('eca_events');
     $service->events();
   }
 
@@ -123,6 +157,7 @@ class PluginCollectionServicesTest extends UnitTestCase {
       $manager,
       $logger,
       $this->createStub(ModuleExtensionList::class),
+      $this->cache,
     );
 
     $this->assertSame([], $service->events());
@@ -142,6 +177,7 @@ class PluginCollectionServicesTest extends UnitTestCase {
       $manager,
       $this->createStub(LoggerChannelInterface::class),
       $this->createStub(ModuleExtensionList::class),
+      $this->cache,
     );
 
     $this->assertErrorHandlingIsReset($service, static function () use ($service): void {
@@ -166,6 +202,7 @@ class PluginCollectionServicesTest extends UnitTestCase {
       $this->createStub(LanguageManagerInterface::class),
       $this->createStub(TokenInterface::class),
       $this->createStub(ModuleExtensionList::class),
+      $this->cache,
     );
 
     $this->assertErrorHandlingIsReset($service, static function () use ($service): void {
@@ -197,6 +234,7 @@ class PluginCollectionServicesTest extends UnitTestCase {
       $this->createStub(EntityTypeManagerInterface::class),
       $this->createStub(TokenInterface::class),
       $this->createStub(ModuleExtensionList::class),
+      $this->cache,
     );
 
     $this->assertErrorHandlingIsReset($service, static function () use ($service): void {
@@ -227,6 +265,7 @@ class PluginCollectionServicesTest extends UnitTestCase {
       $manager,
       $this->createThrowingLogger(),
       $this->createStub(ModuleExtensionList::class),
+      $this->cache,
     );
 
     $this->assertCollectionRetriesAfterThrow('eca_events', static function () use ($service): void {
@@ -260,6 +299,7 @@ class PluginCollectionServicesTest extends UnitTestCase {
       $this->createStub(LanguageManagerInterface::class),
       $this->createStub(TokenInterface::class),
       $this->createStub(ModuleExtensionList::class),
+      $this->cache,
     );
 
     $this->assertCollectionRetriesAfterThrow('eca_conditions', static function () use ($service): void {
@@ -301,6 +341,7 @@ class PluginCollectionServicesTest extends UnitTestCase {
       $this->createStub(EntityTypeManagerInterface::class),
       $this->createStub(TokenInterface::class),
       $this->createStub(ModuleExtensionList::class),
+      $this->cache,
     );
 
     $this->assertCollectionRetriesAfterThrow('eca_actions', static function () use ($service): void {
@@ -329,27 +370,20 @@ class PluginCollectionServicesTest extends UnitTestCase {
   /**
    * Asserts that a throwing collection caches nothing and retries next time.
    *
-   * The collection services bind a reference to their static cache slot and
-   * used to populate it in place, so a throwable escaping the collection loop
-   * left the slot non-NULL, partially populated and never sorted. Every later
-   * call in the same request then found a populated cache, skipped
-   * re-collection and silently handed out an incomplete plugin list, which
-   * makes real plugins look like plugins that do not exist.
+   * A failed collection must not publish the locally collected plugins to the
+   * memory cache. The next caller must therefore enter the collection loop
+   * again rather than receiving an incomplete, unsorted list.
    *
-   * Collecting into a local array and publishing it only once sorting has
-   * returned makes the failure loud instead: the cache stays NULL, so the next
-   * caller either collects successfully or throws again. Both halves matter,
-   * which is why this asserts the second attempt really does re-enter the
-   * collection loop rather than merely returning something non-truncated.
-   *
-   * @param string $staticKey
-   *   The drupal_static() key of the collection cache.
+   * @param string $cacheId
+   *   The memory cache ID of the collection.
    * @param callable $collect
    *   A callable invoking the collection method that is expected to throw.
    */
-  protected function assertCollectionRetriesAfterThrow(string $staticKey, callable $collect): void {
-    $cache = &drupal_static($staticKey);
-    $this->assertNull($cache, 'The cache must start out empty, otherwise the test proves nothing.');
+  protected function assertCollectionRetriesAfterThrow(string $cacheId, callable $collect): void {
+    $this->assertFalse(
+      $this->cache->get($cacheId),
+      'The cache must start out empty, otherwise the test proves nothing.',
+    );
 
     for ($attempt = 1; $attempt <= 2; $attempt++) {
       try {
@@ -364,8 +398,8 @@ class PluginCollectionServicesTest extends UnitTestCase {
         );
       }
 
-      $this->assertNull(
-        $cache,
+      $this->assertFalse(
+        $this->cache->get($cacheId),
         sprintf('Attempt %d: a failed collection must not leave a partially populated cache behind.', $attempt),
       );
     }

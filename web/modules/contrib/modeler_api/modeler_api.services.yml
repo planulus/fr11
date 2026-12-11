@@ -108,3 +108,39 @@ services:
   Drupal\modeler_api\DependencyListBuilder: '@modeler_api.dependency_list_builder'
   Drupal\modeler_api\TemplateTokenListBuilder: '@modeler_api.template_token_list_builder'
   Drupal\modeler_api\TemplateTokenResolver: '@modeler_api.template_token_resolver'
+
+  Drupal\modeler_api\Command\UpdateCommand:
+    arguments:
+      - '@modeler_api.update'
+    tags:
+      - { name: console.command }
+
+  Drupal\modeler_api\Command\DisableCommand:
+    arguments:
+      - '@entity_type.manager'
+      - '@plugin.manager.modeler_api.model_owner'
+    tags:
+      - { name: console.command }
+
+  Drupal\modeler_api\Command\EnableCommand:
+    arguments:
+      - '@entity_type.manager'
+      - '@plugin.manager.modeler_api.model_owner'
+    tags:
+      - { name: console.command }
+
+  Drupal\modeler_api\Command\ExportCommand:
+    arguments:
+      - '@entity_type.manager'
+      - '@plugin.manager.modeler_api.model_owner'
+      - '@modeler_api.export.recipe'
+    tags:
+      - { name: console.command }
+
+  Drupal\modeler_api\Command\ExportGraphCommand:
+    arguments:
+      - '@entity_type.manager'
+      - '@plugin.manager.modeler_api.model_owner'
+      - '@modeler_api.service'
+    tags:
+      - { name: console.command }

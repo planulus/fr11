@@ -94,11 +94,11 @@ class EcaTokenSelectOptionSchemaTest extends KernelTestBase {
     parent::setUp();
     // Some action plugins read their default configuration while they are being
     // created, and are silently skipped when that configuration is missing. The
-    // list of actions is cached statically and installing the modules above
+    // list of actions is cached in memory and installing the modules above
     // already populated it, so it has to be rebuilt once the configuration is
     // in place. Without this, those plugins are missing from this test.
     $this->installConfig(['eca', 'user']);
-    drupal_static_reset('eca_actions');
+    $this->container->get('cache.memory')->delete('eca_actions');
   }
 
   /**

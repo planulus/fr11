@@ -70,7 +70,7 @@ class ListBuilder extends DraggableListBuilder {
     /** @var \Drupal\Core\Config\Entity\ConfigEntityInterface $model */
     $model = $entity;
 
-    $row['model'] = ['#markup' => $this->owner->getLabel($model)];
+    $row['model'] = ['#plain_text' => $this->owner->getLabel($model)];
     if ($this->showModeler()) {
       $row['modeler'] = ['#markup' => $this->owner->getModeler($model)->label()];
     }
@@ -81,7 +81,7 @@ class ListBuilder extends DraggableListBuilder {
         'class' => ['modeler-api-main-component-list'],
       ],
     ];
-    $row['version'] = ['#markup' => $this->owner->getVersion($model)];
+    $row['version'] = ['#plain_text' => $this->owner->getVersion($model)];
     if ($this->owner->supportsStatus()) {
       $row['status'] = [
         '#markup' => $this->owner->getStatus($model) ? $this->t('yes') : $this->t('no'),

@@ -1,0 +1,331 @@
+// DXPR Theme Header Mobile layout
+@import "../includes/variables";
+
+html.html--dxpr-theme-nav-mobile--open {
+  height: 100%;
+  overflow: hidden; // let's hope this new fix stop the body and menu toggle from scrolling without breaking stuff elsewehere
+  // Add z-index property for prevent error in toggle mobile menu.
+  .dxpr-theme-main-menu.menu--open {
+    z-index: 4060;
+  }
+
+  .dxpr-theme-header #dxpr-theme-menu-toggle {
+    z-index: 4100;
+  }
+}
+
+.body--dxpr-theme-nav-mobile {
+  // Mobile header is static by default, reset any desktop fixed header padding.
+  // Only reset when mobile fixed header is NOT enabled.
+  &.body--dxpr-theme-header-fixed.body--dxpr-theme-header-not-overlay:not(:has(#navbar.header-mobile-fixed)) {
+    padding-top: 0 !important;
+  }
+
+  .page-title-full-width-container {
+    padding-top: 0;
+  }
+
+  #logo {
+    display: inline;
+    height: var(--dxt-setting-logo-height);
+    max-height: 100%;
+  }
+
+  .dxpr-theme-header {
+    // Header > Mobile > Header Height; the container and navbar-header
+    // below use height: 100%, so the logo percentage resolves against it.
+    height: var(--dxt-setting-header-mobile-height);
+    position: static;
+
+    li {
+      clear: both;
+    }
+
+    .navbar-container {
+      display: block;
+      float: none;
+      height: 100%;
+
+      .navbar-header {
+        display: flex;
+        flex-wrap: nowrap;
+        height: 100%;
+
+        .region-navigation {
+          flex-grow: 1;
+        }
+
+        .logo {
+          align-items: center;
+          display: flex;
+          height: 100%;
+        }
+      }
+
+      .wrap-branding {
+        align-items: center;
+        display: flex;
+        flex-flow: row nowrap;
+
+        .logo,
+        .navbar-brand {
+          flex-shrink: 0;
+        }
+      }
+    }
+
+    .dxpr-theme-main-menu {
+      box-shadow: 0 5px 5px rgb(0 0 0 / 2%);
+      left: 0;
+      padding-left: calc(var(--dxt-setting-gutter-horizontal-mobile, 0) / 2);
+      padding-right: calc(var(--dxt-setting-gutter-horizontal-mobile, 0) / 2);
+      position: absolute;
+      width: 100%;
+      z-index: 100;
+
+      .nav-link {
+        font-size: var(--dxt-setting-nav-mobile-font-size);
+      }
+
+      ul, li {
+        width: 100%;
+      }
+
+      ul.nav,
+      ul.navbar-nav {
+        width: 100%;
+      }
+
+      ul.dropdown-menu {
+        position: static;
+
+        .dropdown-item,
+        .bs-dropdown-item-wrapper > .dropdown-item {
+          font-size: var(--dxt-setting-nav-mobile-font-size);
+          font-weight: inherit;
+          white-space: normal;
+          word-wrap: break-word;
+
+          --bs-dropdown-indent-step: calc(var(--dxt-setting-nav-font-size) / 2);
+        }
+      }
+    }
+
+    .navbar-toggler {
+      height: var(--dxt-setting-header-mobile-height);
+    }
+
+    .block-dxpr-theme-helper {
+      height: var(--dxt-setting-header-mobile-height);
+      line-height: var(--dxt-setting-header-mobile-height);
+    }
+
+    .navbar-left,.navbar-right {
+        float: none !important;
+    }
+
+    .wrap-toggle {
+      align-content: center;
+      flex: 1 1 auto;
+    }
+
+    #dxpr-theme-menu-toggle {
+      border: 0 none;
+      cursor: pointer;
+      float: right;
+      margin: 3px 0 0;
+      outline: none;
+      padding: 10px 32px 16px 0;
+      position: relative;
+      z-index: 410;
+
+      span,
+      span::before,
+      span::after {
+        backface-visibility: hidden;
+        background: dxpr-color('headertext');
+        border-radius: 1px;
+        content: '';
+        cursor: pointer;
+        display: block;
+        height: 4px;
+        position: absolute;
+        width: 100%;
+
+        @supports (animation-name: test) {
+          transition: all 0.3s;
+        }
+      }
+
+      span::before {
+        top: -8px;
+      }
+
+      span::after {
+        bottom: -8px;
+        }
+
+      &.two-dash {
+        span {
+          background-color: transparent;
+        }
+
+        span::before,
+        span::after {
+          @supports (animation-name: test) {
+            transition: transform .18s cubic-bezier(0.04, 0.04, 0.12, 0.96),
+            top .1s cubic-bezier(0.52, 0.16, 0.52, 0.84) .16s,
+            bottom .1s cubic-bezier(0.52, 0.16, 0.52, 0.84) .16s;
+          }
+        }
+
+        span::before {
+          top: -5px;
+        }
+
+        span::after {
+          bottom: -5px;
+        }
+
+        &.navbar-toggle--active {
+          span::before,
+          span::after {
+            bottom: 0;
+            top: 0;
+
+            @supports (animation-name: test) {
+              transition: transform .18s cubic-bezier(0.04, 0.04, 0.12, 0.96) .08s,
+              top .1s cubic-bezier(0.52, 0.16, 0.52, 0.84),
+              bottom .1s cubic-bezier(0.52, 0.16, 0.52, 0.84);
+            }
+          }
+        }
+      }
+
+      &.navbar-toggle--active span {
+        background-color: transparent;
+
+        &::before {
+          top: 0;
+          transform: rotate(45deg);
+        }
+
+        &::after {
+          top: 0;
+          transform: rotate(-45deg);
+        }
+      }
+    }
+
+    .navbar-collapse {
+        border-top: none;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+        clear: both;
+    }
+
+    .navbar-fixed-top {
+      border-width: 0 0 1px;
+      top: 0;
+    }
+
+    .navbar-collapse.collapse {
+      display: none!important;
+    }
+
+    .menu__level--current {
+      span {
+        padding: 7px 20px;
+      }
+    }
+
+    .nav {
+      float: none!important;
+      margin-bottom: 7.5px;
+      margin-top: 7.5px;
+      text-align: var(--dxt-setting-header-side-align);
+    }
+
+    .nav > li {
+      float: none;
+      text-align: var(--dxt-setting-header-side-align);
+    }
+
+    .dropdown-menu li {
+      text-align: var(--dxt-setting-header-side-align);
+    }
+
+    .nav > li > a {
+      padding-bottom: 10px;
+      padding-top: 10px;
+    }
+
+    .collapse.in {
+      display: block !important;
+    }
+  }
+
+  // Mobile fixed header positioning using displacement API.
+  #navbar.header-mobile-fixed {
+    box-sizing: border-box;
+    left: 0;
+    margin: 0;
+    position: fixed;
+    right: 0;
+    top: var(--drupal-displace-offset-top, 0);
+    z-index: 405;
+  }
+
+  // Gin toolbar has 1px bottom border that creates visual gap - overlap it.
+  // Applies to most Gin toolbar modes.
+  &.gin--vertical-toolbar #navbar.header-mobile-fixed,
+  &.gin--horizontal-toolbar #navbar.header-mobile-fixed,
+  &.gin--classic-toolbar #navbar.header-mobile-fixed,
+  &.gin--core-navigation #navbar.header-mobile-fixed {
+    top: calc(var(--drupal-displace-offset-top, 0) - 1px);
+  }
+
+  // Gin + Navigation module: displacement reports 60px but toolbar is 54px, needs 6px offset.
+  &.gin--navigation #navbar.header-mobile-fixed {
+    top: calc(var(--drupal-displace-offset-top, 0) - 6px);
+  }
+
+  // Body padding for mobile fixed header - content needs space for the fixed header.
+  // For anonymous/regular users: Drupal sets --drupal-displace-offset-top to empty string "",
+  // so calc() with it becomes invalid. Use the header height plus 16px of
+  // breathing room above the page title for these users.
+  &:has(#navbar.header-mobile-fixed):not(.toolbar-horizontal, .toolbar-vertical, .toolbar-fixed) {
+    padding-top: calc(var(--dxt-setting-header-mobile-height) + 16px) !important;
+  }
+
+  // For administrators with toolbar: use calc() with displacement offset.
+  &:has(#navbar.header-mobile-fixed).toolbar-horizontal,
+  &:has(#navbar.header-mobile-fixed).toolbar-vertical,
+  &:has(#navbar.header-mobile-fixed).toolbar-fixed {
+    padding-top: calc(var(--dxt-setting-header-mobile-height) + var(--drupal-displace-offset-top, 0)) !important;
+  }
+
+  // Gin vertical toolbar: only header height padding needed, Gin handles toolbar spacing.
+  &.gin--vertical-toolbar:has(#navbar.header-mobile-fixed) {
+    padding-top: var(--dxt-setting-header-mobile-height) !important;
+  }
+}
+
+// Mobile-Small styles
+@media screen and (width <= 768px) {
+  .action--open,
+  .action--close {
+    display: block;
+  }
+
+  .body--dxpr-theme-nav-mobile #dxpr-theme-main-menu,
+  .body--dxpr-theme-nav-mobile #dxpr-theme-main-menu ul,
+  .body--dxpr-theme-nav-mobile #dxpr-theme-main-menu li {
+    text-align: var(--dxt-setting-header-side-align);
+  }
+
+  .navbar-nav .nav-link.dropdown-toggle,
+  .navbar-nav .media-library-view--widget .view-header a.dropdown-toggle,
+  .media-library-view--widget .view-header .navbar-nav a.dropdown-toggle {
+    display: block;
+  }
+}

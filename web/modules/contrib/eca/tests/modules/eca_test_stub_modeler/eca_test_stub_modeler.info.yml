@@ -5,7 +5,7 @@ package: Testing
 dependencies:
   - drupal:modeler_api
 
-# Information added by Drupal.org packaging script on 2026-09-14
-version: '3.1.8'
+# Information added by Drupal.org packaging script on 2026-11-07
+version: '3.1.11'
 project: 'eca'
-datestamp: 1789376915
+datestamp: 1794047094

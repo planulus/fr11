@@ -238,7 +238,18 @@ class ExportRecipe {
     if ($recipes) {
       $expressed[] = 'recipes';
     }
-    $composer = $this->mergeComposer($existingComposer, $this->getComposer($entity->id(), $namespace, $summary, $dependencies['module']), $expressed);
+    $composer = $this->mergeComposer(
+      $existingComposer,
+      $this->getComposer(
+        $entity->id(),
+        $namespace,
+        $summary,
+        $dependencies['module'],
+        $recipes,
+        $destination,
+      ),
+      $expressed,
+    );
     $recipe = $this->mergeRecipe($existingRecipe, $this->getRecipe($name, $summary, $dependencies['module'], $actions, $imports, $recipes), $expressed);
     $this->fileSystem->saveData(json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) . PHP_EOL, $composerJson, FileExists::Replace);
     $this->fileSystem->saveData(Yaml::encode($recipe), $recipeYml, FileExists::Replace);
@@ -578,11 +589,22 @@ class ExportRecipe {
    *   The recipe description.
    * @param array $modules
    *   The list of required module names.
+   * @param array $recipes
+   *   The list of recipes to include.
+   * @param string $destination
+   *   The recipe export destination.
    *
-   * @return array<string, array<string,string>|string>
+   * @return array<string, array<string, string>|string>
    *   The content of the composer.json file as an array.
    */
-  protected function getComposer(string $id, string $namespace, string $description, array $modules = []): array {
+  protected function getComposer(
+    string $id,
+    string $namespace,
+    string $description,
+    array $modules = [],
+    array $recipes = [],
+    string $destination = self::DEFAULT_DESTINATION,
+  ): array {
     $composer = [
       'name' => $namespace . '/' . $id,
       'type' => 'drupal-recipe',
@@ -602,6 +624,28 @@ class ExportRecipe {
           }
           $composer['require']['drupal/' . $module] = '*';
         }
+      }
+    }
+    $recipeRoot = dirname($destination);
+    foreach ($recipes as $recipe) {
+      if (
+        !is_string($recipe) ||
+        $recipe === '' ||
+        str_contains($recipe, '/') ||
+        str_contains($recipe, '\\') ||
+        $recipe === '.' ||
+        $recipe === '..'
+      ) {
+        continue;
+      }
+      $manifest = $recipeRoot . '/' . $recipe . '/composer.json';
+      if (!is_file($manifest)) {
+        continue;
+      }
+      $data = json_decode((string) file_get_contents($manifest), TRUE);
+      $package = is_array($data) ? ($data['name'] ?? NULL) : NULL;
+      if (is_string($package) && $package !== '') {
+        $composer['require'][$package] = '*';
       }
     }
     return $composer;

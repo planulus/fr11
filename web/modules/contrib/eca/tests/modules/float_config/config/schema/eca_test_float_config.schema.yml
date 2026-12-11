@@ -14,3 +14,15 @@ action.configuration.eca_test_float_config_set:
     ratio:
       type: float
       label: 'Ratio'
+
+# The action cannot be instantiated, so this section is only altered when
+# hook_config_schema_info_alter() works from the plugin definition.
+#
+# @see \Drupal\eca\Hook\ConfigSchemaHooks::configSchemaInfoAlter()
+action.configuration.eca_test_float_config_uninstantiable:
+  type: mapping
+  label: 'Uninstantiable action'
+  mapping:
+    delay:
+      type: integer
+      label: 'Delay'

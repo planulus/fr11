@@ -129,7 +129,7 @@ class ModelerBaseDefaultModelConfigFormTest extends UnitTestCase {
    * Tests that the owner alters the grouped form.
    */
   public function testOwnerAltersTheGroupedForm(): void {
-    $owner = $this->owner(TRUE, TRUE);
+    $owner = $this->createConfiguredMock(ModelOwnerInterface::class, $this->ownerReturnValues(TRUE, TRUE));
     $owner->expects($this->once())
       ->method('modelConfigFormAlter')
       ->with($this->callback(static function (array $form): bool {
@@ -159,23 +159,38 @@ class ModelerBaseDefaultModelConfigFormTest extends UnitTestCase {
   }
 
   /**
-   * Builds a model owner mock.
+   * Builds a model owner stub.
    *
    * @param bool $supportsStatus
    *   Whether the owner supports the status field.
    * @param bool $supportsTemplate
    *   Whether the owner supports the template field.
    *
-   * @return \PHPUnit\Framework\MockObject\MockObject
-   *   The model owner mock.
+   * @return \Drupal\modeler_api\Plugin\ModelerApiModelOwner\ModelOwnerInterface
+   *   The model owner stub.
    */
-  private function owner(bool $supportsStatus, bool $supportsTemplate) {
-    $owner = $this->createMock(ModelOwnerInterface::class);
-    $owner->method('supportsStatus')->willReturn($supportsStatus);
-    $owner->method('supportsTemplate')->willReturn($supportsTemplate);
-    $owner->method('modelIdExistsCallback')->willReturn(['\\Drupal\\modeler_api\\Api', 'modelIdExists']);
-    $owner->method('enforceDefaultStorageMethod')->willReturn(FALSE);
-    return $owner;
+  private function owner(bool $supportsStatus, bool $supportsTemplate): ModelOwnerInterface {
+    return $this->createConfiguredStub(ModelOwnerInterface::class, $this->ownerReturnValues($supportsStatus, $supportsTemplate));
+  }
+
+  /**
+   * Gets the return values of the model owner methods the form calls.
+   *
+   * @param bool $supportsStatus
+   *   Whether the owner supports the status field.
+   * @param bool $supportsTemplate
+   *   Whether the owner supports the template field.
+   *
+   * @return array<string, mixed>
+   *   The return values, keyed by method name.
+   */
+  private function ownerReturnValues(bool $supportsStatus, bool $supportsTemplate): array {
+    return [
+      'supportsStatus' => $supportsStatus,
+      'supportsTemplate' => $supportsTemplate,
+      'modelIdExistsCallback' => ['\\Drupal\\modeler_api\\Api', 'modelIdExists'],
+      'enforceDefaultStorageMethod' => FALSE,
+    ];
   }
 
   /**

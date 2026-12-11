@@ -1,0 +1,180 @@
+{
+    "model_id": "eca_test_0002",
+    "label": "undefined",
+    "version": null,
+    "documentation": null,
+    "events": [
+        {
+            "element_id": "Event_0wm7ta0",
+            "plugin_id": "content_entity:presave",
+            "label": "Pre-save",
+            "configuration": {
+                "type": "node _all"
+            },
+            "successors": [
+                {
+                    "element_id": "Activity_1do22d1",
+                    "condition": ""
+                }
+            ]
+        },
+        {
+            "element_id": "Event_0sr0xl6",
+            "plugin_id": "content_entity:custom",
+            "label": "C1",
+            "configuration": {
+                "event_id": "C1"
+            },
+            "successors": [
+                {
+                    "element_id": "Activity_1sh3bdl",
+                    "condition": ""
+                }
+            ]
+        },
+        {
+            "element_id": "Event_1l6ov1l",
+            "plugin_id": "user:set_user",
+            "label": "Set current user",
+            "configuration": [],
+            "successors": [
+                {
+                    "element_id": "Activity_1p5hvp4",
+                    "condition": ""
+                }
+            ]
+        },
+        {
+            "element_id": "Event_0n1zpul",
+            "plugin_id": "eca_base:eca_custom",
+            "label": "Cplain",
+            "configuration": {
+                "event_id": ""
+            },
+            "successors": [
+                {
+                    "element_id": "Activity_1gguvde",
+                    "condition": ""
+                }
+            ]
+        }
+    ],
+    "conditions": [],
+    "gateways": [],
+    "actions": [
+        {
+            "element_id": "Activity_1do22d1",
+            "plugin_id": "action_message_action",
+            "label": "Msg",
+            "configuration": {
+                "replace_tokens": false,
+                "message": "Message 0: [entity:title]"
+            },
+            "successors": [
+                {
+                    "element_id": "Activity_03j3ob6",
+                    "condition": ""
+                },
+                {
+                    "element_id": "Activity_1k70gka",
+                    "condition": ""
+                },
+                {
+                    "element_id": "Activity_150pgta",
+                    "condition": ""
+                },
+                {
+                    "element_id": "Activity_00ca469",
+                    "condition": ""
+                }
+            ]
+        },
+        {
+            "element_id": "Activity_03j3ob6",
+            "plugin_id": "eca_trigger_content_entity_custom_event",
+            "label": "Trigger C1",
+            "configuration": {
+                "event_id": "C1",
+                "tokens": "",
+                "object": ""
+            },
+            "successors": []
+        },
+        {
+            "element_id": "Activity_1k70gka",
+            "plugin_id": "eca_trigger_content_entity_custom_event",
+            "label": "Trigger C2",
+            "configuration": {
+                "event_id": "C2",
+                "tokens": "",
+                "object": ""
+            },
+            "successors": []
+        },
+        {
+            "element_id": "Activity_150pgta",
+            "plugin_id": "eca_token_load_user_current",
+            "label": "Load current user",
+            "configuration": {
+                "token_name": "user"
+            },
+            "successors": [
+                {
+                    "element_id": "Activity_1acmymx",
+                    "condition": ""
+                }
+            ]
+        },
+        {
+            "element_id": "Activity_1acmymx",
+            "plugin_id": "eca_trigger_content_entity_custom_event",
+            "label": "Trigger C3",
+            "configuration": {
+                "event_id": "C3",
+                "tokens": "",
+                "object": "user"
+            },
+            "successors": []
+        },
+        {
+            "element_id": "Activity_1sh3bdl",
+            "plugin_id": "action_message_action",
+            "label": "Msg",
+            "configuration": {
+                "replace_tokens": false,
+                "message": "Message 1: [entity:title]"
+            },
+            "successors": []
+        },
+        {
+            "element_id": "Activity_1p5hvp4",
+            "plugin_id": "action_message_action",
+            "label": "Msg",
+            "configuration": {
+                "replace_tokens": false,
+                "message": "Message set current user: [entity:title]"
+            },
+            "successors": []
+        },
+        {
+            "element_id": "Activity_1gguvde",
+            "plugin_id": "action_message_action",
+            "label": "Msg",
+            "configuration": {
+                "replace_tokens": false,
+                "message": "Message without event: [entity:title]"
+            },
+            "successors": []
+        },
+        {
+            "element_id": "Activity_00ca469",
+            "plugin_id": "eca_trigger_custom_event",
+            "label": "Trigger Cplain",
+            "configuration": {
+                "event_id": "Cplain",
+                "tokens": ""
+            },
+            "successors": []
+        }
+    ]
+}

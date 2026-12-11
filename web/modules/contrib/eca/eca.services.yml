@@ -33,6 +33,12 @@ services:
 
   eca.dynamic_subscriber:
     class: Drupal\eca\EventSubscriber\DynamicSubscriber
+  eca.config_subscriber:
+    class: Drupal\eca\EventSubscriber\EcaConfigSubscriber
+    arguments:
+      - '@entity_type.manager'
+    tags:
+      - { name: event_subscriber }
 
   plugin.manager.eca.event:
     class: Drupal\eca\PluginManager\Event
@@ -46,7 +52,6 @@ services:
     class: Drupal\eca\PluginManager\Action
     calls:
       - [setDecoratedActionManager, ['@plugin.manager.eca.action.inner']]
-      - [setEntityTypeManager, ['@entity_type.manager']]
 
   eca.service.action:
     class: Drupal\eca\Service\Actions
@@ -56,6 +61,7 @@ services:
       - '@entity_type.manager'
       - '@eca.token_services'
       - '@extension.list.module'
+      - '@cache.memory'
   eca.service.condition:
     class: Drupal\eca\Service\Conditions
     arguments:
@@ -65,12 +71,14 @@ services:
       - '@language_manager'
       - '@eca.service.token'
       - '@extension.list.module'
+      - '@cache.memory'
   eca.service.event:
     class: Drupal\eca\Service\Events
     arguments:
       - '@plugin.manager.eca.event'
       - '@logger.channel.eca'
       - '@extension.list.module'
+      - '@cache.memory'
   eca.service.yaml_parser:
     class: Drupal\eca\Service\YamlParser
     arguments:
@@ -168,6 +176,7 @@ services:
   Drupal\Core\Logger\LoggerChannelInterface: '@logger.channel.eca'
   Drupal\eca\Event\TriggerEvent: '@eca.trigger_event'
   Drupal\eca\PluginManager\Action: '@plugin.manager.eca.action'
+  Drupal\eca\PluginManager\Condition: '@plugin.manager.eca.condition'
   Drupal\eca\Service\Actions: '@eca.service.action'
   Drupal\eca\Service\Conditions: '@eca.service.condition'
   Drupal\eca\Service\ContentEntityTypes: '@eca.service.content_entity_types'

@@ -7,7 +7,7 @@
 
 /**
  * @file
- * Claro styles for Tables.
+ * Default Admin styles for Tables.
  */
 
 table {
@@ -70,7 +70,7 @@ table {
   }
 
   tr.selected {
-    .gin--dark-mode & {
+    .dark-mode & {
       border-color: rgb(255, 255, 255, 0.2);
     }
 
@@ -96,7 +96,7 @@ table {
     }
   }
 
-  &.gin--sticky-table-header {
+  &.sticky-table-header {
     position: sticky;
     z-index: 97;
     visibility: hidden;
@@ -162,7 +162,6 @@ table th {
 }
 
 /* The actual sort link. */
-
 .sortable-heading {
   padding: var(--admin-space-xs) var(--admin-space-m);
 
@@ -314,11 +313,18 @@ td {
  * Target every .form-element input that parent is a form-item of a table cell.
  * This ignores the filter format select of the textarea editor.
  */
-
 td {
   & > .form-item {
     display: flex;
     align-items: center;
+  }
+
+  /**
+   * Compound form items (e.g. text fields with a text format selector) wrap
+   * their own nested form items, which must stack instead of sharing a row.
+   */
+  & > .form-item:has(> .form-item) {
+    display: block;
   }
 
   & > .form-item > .form-item__prefix {
@@ -333,10 +339,10 @@ td {
 
   & > .form-item > .form-element,
   & > .ajax-new-content > .form-item > .form-element,
-  & > .form-item > .claro-autocomplete,
-  & > .form-item > .claro-autocomplete > .form-element,
-  & > .ajax-new-content > .form-item > .claro-autocomplete,
-  & > .ajax-new-content > .form-item > .claro-autocomplete > .form-element {
+  & > .form-item > .admin-autocomplete,
+  & > .form-item > .admin-autocomplete > .form-element,
+  & > .ajax-new-content > .form-item > .admin-autocomplete,
+  & > .ajax-new-content > .form-item > .admin-autocomplete > .form-element {
     width: 100%;
   }
 
@@ -347,14 +353,25 @@ td {
   }
 }
 
-/* Win over table-file-multiple-widget. */
+/**
+ * Multi-value link fields.
+ *
+ * Table-cell form items do not wrap, so the URI description is squeezed
+ * onto the URL field's row. Allow wrapping on this widget only.
+ */
+.field--type-link .field-multiple-table {
+  td > .form-item,
+  td > .ajax-new-content > .form-item {
+    flex-wrap: wrap;
+  }
+}
 
+/* Win over table-file-multiple-widget. */
 th.is-disabled.is-disabled {
   color: var(--admin-color-text-disabled);
 }
 
 /* Force browsers to calculate the width of a 'select all' <th> element. */
-
 th.select-all {
   width: 1px;
 }
@@ -362,7 +379,6 @@ th.select-all {
 /**
  * Captions.
  */
-
 .caption {
   margin-block-end: 1.25rem;
   /* 20px */
@@ -387,7 +403,6 @@ tfoot {
 /**
  * Responsive table cells.
  */
-
 th.priority-low,
 th.priority-medium,
 td.priority-low,
@@ -409,7 +424,7 @@ td.priority-medium {
   }
 }
 
-.gin-table-scroll-wrapper {
+.table-scroll-wrapper {
   clear: both;
   overflow-x: auto;
   overflow-y: hidden;
@@ -417,7 +432,7 @@ td.priority-medium {
   margin-block-start: calc(var(--admin-space-xs) * -1);
 }
 
-.gin-horizontal-scroll-shadow {
+.horizontal-scroll-shadow {
   background-color: var(--admin-color-bg-surface);
   background-image: linear-gradient(to right, var(--admin-color-bg-surface), var(--admin-color-bg-surface)), linear-gradient(to right, var(--admin-color-bg-surface), var(--admin-color-bg-surface)), linear-gradient(to right, rgb(0, 0, 0, 0.125), rgb(255, 255, 255, 0)), linear-gradient(to left, rgb(0, 0, 0, 0.125), rgb(255, 255, 255, 0));
   background-repeat: no-repeat;
@@ -535,7 +550,7 @@ td.priority-medium {
   }
 }
 
-.gin-layer-wrapper .views-table {
+.layer-wrapper .views-table {
   margin-block-start: 0;
 }
 

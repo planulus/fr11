@@ -157,6 +157,34 @@ class HtmxActionsTest extends KernelTestBase {
   }
 
   /**
+   * Tests that tokens in the "vals" of "eca_htmx_element" are replaced once.
+   *
+   * @see https://git.drupalcode.org/project/eca/-/work_items/3590474
+   */
+  public function testElementValsTokensReplacedOnce(): void {
+    $this->tokenService->addTokenData('color', 'red');
+    $this->tokenService->addTokenData('nested', '[color]');
+
+    /** @var \Drupal\eca_htmx\Plugin\Action\HtmxElement $action */
+    $action = $this->actionManager->createInstance('eca_htmx_element', [
+      'method' => 'post',
+      'url' => '/eca/htmx/save',
+      'vals' => "color: \"[color]\"\nbackground: \"[nested]\"",
+      'content' => 'Click me',
+      'wrapper_tag' => 'button',
+      'name' => 'my_button',
+    ]);
+
+    $build = [];
+    $event = new BasicRenderEvent($build);
+    $action->setEvent($event);
+    $action->execute();
+    $attributes = $event->getRenderArray()['my_button']['#attributes'];
+
+    $this->assertSame(['color' => 'red', 'background' => '[color]'], json_decode((string) $attributes['data-hx-vals'], TRUE));
+  }
+
+  /**
    * Tests the action plugin "eca_htmx_set_route".
    */
   public function testSetRoute(): void {
@@ -305,6 +333,28 @@ class HtmxActionsTest extends KernelTestBase {
     $this->assertSame('#fragment', $data['select']);
     $this->assertSame(['foo' => 'bar'], $data['values']);
     $this->assertSame(['X-Custom' => 'custom-value'], $data['headers']);
+  }
+
+  /**
+   * Tests that tokens in location values and headers are replaced once.
+   *
+   * @see https://git.drupalcode.org/project/eca/-/work_items/3590474
+   */
+  public function testResponseHeaderLocationTokensReplacedOnce(): void {
+    $this->tokenService->addTokenData('color', 'red');
+    $this->tokenService->addTokenData('nested', '[color]');
+
+    $response = $this->executeResponseHeaderAction([
+      'header' => 'location',
+      'value' => '/node/1',
+      'location_source' => '#source',
+      'location_values' => "color: \"[color]\"\nbackground: \"[nested]\"",
+      'location_headers' => "X-Color: \"[color]\"\nX-Background: \"[nested]\"",
+    ]);
+    $data = json_decode($response->headers->get('HX-Location'), TRUE);
+
+    $this->assertSame(['color' => 'red', 'background' => '[color]'], $data['values']);
+    $this->assertSame(['X-Color' => 'red', 'X-Background' => '[color]'], $data['headers']);
   }
 
   /**

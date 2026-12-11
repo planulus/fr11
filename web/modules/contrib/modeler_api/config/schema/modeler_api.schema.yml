@@ -94,7 +94,7 @@ model_settings.third_party.modeler_api:
         label: 'Module name'
     tags:
       type: sequence
-      label: Changelog
+      label: Tags
       sequence:
         type: string
         label: Tag
@@ -143,3 +143,6 @@ model_settings.third_party.modeler_api:
           components:
             type: sequence
             label: Components
+            sequence:
+              type: string
+              label: 'Component ID'

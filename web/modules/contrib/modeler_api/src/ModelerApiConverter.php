@@ -13,7 +13,7 @@ class ModelerApiConverter implements ParamConverterInterface {
   /**
    * {@inheritdoc}
    */
-  public function convert($value, $definition, $name, array $defaults) {
+  public function convert($value, $definition, $name, array $defaults): mixed {
     if (isset($definition['type']) && isset($defaults[$definition['type']])) {
       return $defaults[$definition['type']];
     }

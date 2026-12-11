@@ -2,10 +2,11 @@
 
 namespace Drupal\Tests\webform\Functional\Handler;
 
-use Drupal\Tests\webform\Functional\WebformBrowserTestBase;
 use Drupal\file\Entity\File;
+use Drupal\Tests\webform\Functional\WebformBrowserTestBase;
 use Drupal\webform\Entity\Webform;
 use Drupal\webform\Entity\WebformSubmission;
+use Drupal\webform\WebformInterface;
 
 /**
  * Tests for remote post webform handler functionality.
@@ -42,14 +43,120 @@ class WebformHandlerRemotePostTest extends WebformBrowserTestBase {
 
     $assert_session = $this->assertSession();
 
+    /** @var \Drupal\webform\WebformInterface $webform */
+    $webform = Webform::load('test_handler_remote_post');
+    $completed_url = $webform->getHandler('remote_post')->getSetting('completed_url');
+    $custom_options = $webform->getHandler('remote_post')->getSetting('custom_options');
+
+    $webform_editor = $this->drupalCreateUser(['edit any webform']);
+    $remote_post_urls_administrator = $this->drupalCreateUser([
+      'edit any webform',
+      'administer webform remote post urls',
+    ]);
+
+    // Check that a webform editor cannot add a remote post handler.
+    $this->drupalLogin($webform_editor);
+    $this->drupalGet('/admin/structure/webform/manage/test_handler_remote_post/handlers/add');
+    $assert_session->responseNotContains('Remote HTTP Operations');
+
+    // Check that a webform editor cannot edit remote post URLs.
+    $this->drupalGet('/admin/structure/webform/manage/test_handler_remote_post/handlers/remote_post/edit');
+    $assert_session->fieldNotExists('settings[completed_url]');
+    $assert_session->fieldNotExists('settings[custom_options]');
+    $assert_session->fieldNotExists('settings[debug]');
+    $assert_session->responseContains($completed_url);
+    $assert_session->responseContains('You do not have permission to edit remote post URLs. Contact an administrator for access.');
+    $submit_xpath = $assert_session->buttonExists('Save')->getXpath();
+    $client = $this->getSession()->getDriver()->getClient();
+    $form = $client->getCrawler()->filterXPath($submit_xpath)->form();
+    $post = $form->getPhpValues();
+    $post['settings']['completed_url'] = 'https://example.com/forged';
+    $post['settings']['custom_options'] = 'proxy: https://example.com/forged';
+    $post['settings']['debug'] = 0;
+    $client->request($form->getMethod(), $form->getUri(), $post);
+    $this->container->get('entity_type.manager')->getStorage('webform')->resetCache(['test_handler_remote_post']);
+    $webform = Webform::load('test_handler_remote_post');
+    $this->assertSame($completed_url, $webform->getHandler('remote_post')->getSetting('completed_url'));
+    $this->assertSame($custom_options, $webform->getHandler('remote_post')->getSetting('custom_options'));
+    $this->assertTrue((bool) $webform->getHandler('remote_post')->getSetting('debug'));
+
+    // Editors can still save handlers containing previously stored options.
+    $webform->getHandler('remote_post')->setSetting('custom_options', 'proxy: stored');
+    $webform->save();
+    $this->drupalGet('/admin/structure/webform/manage/test_handler_remote_post/handlers/remote_post/edit');
+    $this->submitForm([], 'Save');
+    $this->container->get('entity_type.manager')->getStorage('webform')->resetCache(['test_handler_remote_post']);
+    $webform = Webform::load('test_handler_remote_post');
+    $this->assertSame('proxy: stored', $webform->getHandler('remote_post')->getSetting('custom_options'));
+    $webform->getHandler('remote_post')->setSetting('custom_options', $custom_options);
+    $webform->save();
+
+    // Check that a remote post URLs administrator can edit remote post URLs.
+    $this->drupalLogin($remote_post_urls_administrator);
+    $this->drupalGet('/admin/structure/webform/manage/test_handler_remote_post/handlers/add');
+    $assert_session->responseContains('Remote HTTP Operations');
+    $this->drupalGet('/admin/structure/webform/manage/test_handler_remote_post/handlers/remote_post/edit');
+    $assert_session->fieldExists('settings[completed_url]');
+    $assert_session->fieldExists('settings[custom_options]');
+    $assert_session->fieldExists('settings[debug]');
+    $assert_session->responseNotContains('You do not have permission to edit remote post URLs. Contact an administrator for access.');
+
+    // Check that supported options save and unsupported options do not.
+    foreach (["form_params:\n  extra: permitted", "json:\n  extra: permitted", 'stream: true'] as $supported_options) {
+      $this->submitForm(['settings[custom_options]' => $supported_options], 'Save');
+      $this->container->get('entity_type.manager')->getStorage('webform')->resetCache(['test_handler_remote_post']);
+      $webform = Webform::load('test_handler_remote_post');
+      $this->assertSame($supported_options, $webform->getHandler('remote_post')->getSetting('custom_options'));
+      $this->drupalGet('/admin/structure/webform/manage/test_handler_remote_post/handlers/remote_post/edit');
+    }
+    $valid_custom_options = $webform->getHandler('remote_post')->getSetting('custom_options');
+
+    foreach (['sink', 'save_to', 'proxy', 'curl', 'handler', 'stream_context', 'debug', 'on_headers', 'on_stats', 'on_trailers', 'progress', 'unsupported_option'] as $option) {
+      $this->drupalGet('/admin/structure/webform/manage/test_handler_remote_post/handlers/remote_post/edit');
+      $this->submitForm(['settings[custom_options]' => "$option: rejected"], 'Save');
+      $assert_session->pageTextContains('Unsupported custom options:');
+      $assert_session->pageTextContains($option);
+      $this->container->get('entity_type.manager')->getStorage('webform')->resetCache(['test_handler_remote_post']);
+      $webform = Webform::load('test_handler_remote_post');
+      $this->assertSame($valid_custom_options, $webform->getHandler('remote_post')->getSetting('custom_options'));
+    }
+
+    $this->drupalGet('/admin/structure/webform/manage/test_handler_remote_post/handlers/remote_post/edit');
+    $this->submitForm(['settings[custom_options]' => "allow_redirects:\n  max: 2\n  on_redirect: rejected"], 'Save');
+    $assert_session->pageTextContains('Unsupported custom options: allow_redirects.on_redirect.');
+    $this->container->get('entity_type.manager')->getStorage('webform')->resetCache(['test_handler_remote_post']);
+    $webform = Webform::load('test_handler_remote_post');
+    $this->assertSame($valid_custom_options, $webform->getHandler('remote_post')->getSetting('custom_options'));
+
+    // An error in another field must not skip custom options validation.
+    $this->drupalGet('/admin/structure/webform/manage/test_handler_remote_post/handlers/remote_post/edit');
+    $this->submitForm([
+      'settings[custom_data]' => 'invalid: [',
+      'settings[custom_options]' => 'proxy: rejected',
+    ], 'Save');
+    $assert_session->pageTextContains('Custom data is not valid.');
+    $assert_session->pageTextContains('Unsupported custom options: proxy.');
+
+    $webform->getHandler('remote_post')->setSetting('custom_options', $custom_options);
+    $webform->save();
+
     $this->drupalLogin($this->rootUser);
+
+    // Check that a webform administrator can edit remote post URLs.
+    $this->drupalGet('/admin/structure/webform/manage/test_handler_remote_post/handlers/remote_post/edit');
+    $assert_session->fieldExists('settings[completed_url]');
+    $assert_session->fieldExists('settings[custom_options]');
+    $assert_session->responseNotContains('You do not have permission to edit remote post URLs. Contact an administrator for access.');
 
     /* ********************************************************************** */
     // POST.
     /* ********************************************************************** */
 
-    /** @var \Drupal\webform\WebformInterface $webform */
     $webform = Webform::load('test_handler_remote_post');
+
+    // Previously stored options must be filtered before reaching the client.
+    $webform->getHandler('remote_post')->setSetting('custom_options', $custom_options . "\nsink: blocked-sink\nsave_to: blocked-save-to\nproxy: blocked-proxy\ncurl: blocked-curl\nhandler: blocked-handler\nstream_context: blocked-stream-context\ndebug: blocked-debug\non_headers: blocked-on-headers\non_stats: blocked-on-stats\non_trailers: blocked-on-trailers\nprogress: blocked-progress\nallow_redirects:\n  max: 2\n  on_redirect: blocked-on-redirect\n");
+    $webform->save();
 
     // Check 'completed' operation.
     $sid = $this->postSubmission($webform);
@@ -62,13 +169,13 @@ message: &#039;Processed completed request.&#039;
 options:
   headers:
     Accept-Language: en
-    custom_header: &#039;true&#039;
-  form_params:
-    custom_completed: true
-    custom_data: true
-    response_type: &#039;200&#039;
-    first_name: John
-    last_name: Smith");
+    custom_header: &#039;true&#039;");
+    $assert_session->responseContains("allow_redirects:\n    max: 2");
+    foreach (['blocked-sink', 'blocked-save-to', 'blocked-proxy', 'blocked-curl', 'blocked-handler', 'blocked-stream-context', 'blocked-debug', 'blocked-on-headers', 'blocked-on-stats', 'blocked-on-trailers', 'blocked-progress', 'blocked-on-redirect'] as $blocked_value) {
+      $assert_session->responseNotContains($blocked_value);
+    }
+    $webform->getHandler('remote_post')->setSetting('custom_options', $custom_options);
+    $webform->save();
 
     $assert_session->responseContains("form_params:
   custom_completed: true
@@ -165,6 +272,50 @@ options:
     $this->postSubmission($webform, ['response_type' => 200]);
     $assert_session->responseContains('This is a custom 200 success message.');
     $assert_session->responseContains('Processed completed request.');
+
+    $handler = $webform->getHandler('remote_post');
+    $messages = $handler->getSetting('messages');
+    foreach ($messages as &$message) {
+      if ((int) $message['code'] === 200) {
+        $message['message'] = 'This is a response token [webform:handler:remote_post:unsafe_markup]';
+      }
+    }
+    unset($message);
+    $handler
+      ->setSetting('completed_custom_data', "custom_completed: true\nunsafe_markup: '<em>Allowed handler response markup</em><img src=x onerror=unsafeHandlerResponse()>'")
+      ->setSetting('messages', $messages);
+    $webform->save();
+
+    /** @var \Drupal\webform\WebformTokenManagerInterface $token_manager */
+    $token_manager = \Drupal::service('webform.token_manager');
+    $token_data = [
+      'webform_handler' => [
+        'remote_post' => [
+          'unsafe_markup' => '<em>Allowed handler response markup</em><img src=x onerror=unsafeHandlerResponse()>',
+        ],
+      ],
+    ];
+
+    // Check that unsafe remote post response token markup is filtered directly.
+    $token_result = $token_manager->replaceNoRenderContext('[webform:handler:remote_post:unsafe_markup]', $webform, $token_data);
+    $this->assertStringContainsString('<em>Allowed handler response markup</em>', (string) $token_result);
+    $this->assertStringNotContainsString('onerror=unsafeHandlerResponse()', (string) $token_result);
+
+    // Check that unsafe remote post response token markup is filtered.
+    $this->postSubmission($webform, ['response_type' => 200]);
+    $assert_session->responseContains('This is a response token <em>Allowed handler response markup</em>');
+    $assert_session->responseNotContains('This is a response token <em>Allowed handler response markup</em><img src="x" onerror=unsafeHandlerResponse()>');
+
+    foreach ($messages as &$message) {
+      if ((int) $message['code'] === 200) {
+        $message['message'] = 'This is a custom 200 success message.';
+      }
+    }
+    unset($message);
+    $webform->getHandler('remote_post')
+      ->setSetting('completed_custom_data', "custom_completed: true")
+      ->setSetting('messages', $messages);
+    $webform->save();
 
     // Check 500 Internal Server Error.
     $this->postSubmission($webform, ['response_type' => '500']);
@@ -373,8 +524,8 @@ options:
   custom_composite:
     -
       textfield: &#039;&#039;
-      number: 0.0
-      checkbox: false");
+      checkbox: false
+      number: 0.0");
 
     $edit = [
       'checkbox' => TRUE,
@@ -409,6 +560,79 @@ options:
     $this->postSubmission($webform);
 
     $this->assertEquals($base_url . '/error_url', $this->getUrl());
+
+    // Check that submitter input remains literal while configured tokens resolve.
+    $owner = $this->drupalCreateUser();
+    $submitter = $this->drupalCreateUser([
+      'edit own webform submission',
+      'view own webform submission',
+    ]);
+
+    $webform = Webform::load('test_handler_remote_post');
+    $webform->setSetting('results_disabled', FALSE);
+    $webform->setSetting('draft', WebformInterface::DRAFT_AUTHENTICATED);
+    $webform->setSetting('form_prepopulate', TRUE);
+    $webform->setOwnerId($owner->id());
+    $webform->setElementProperties('staff_note', [
+      '#type' => 'value',
+      '#value' => 'private-marker',
+      '#private' => TRUE,
+    ]);
+    $response_token = '[webform:handler:remote_post:completed:confirmation_number]';
+    $webform->setElementProperties('confirmation_number', [
+      '#title' => 'Confirmation number',
+      '#type' => 'textfield',
+      '#default_value' => 'Reference: ' . $response_token . ' for [webform:title]',
+    ]);
+    $webform->getHandler('remote_post')
+      ->setSetting('messages', [
+        [
+          'code' => 200,
+          'message' => 'Echo: [webform:handler:remote_post:options:form_params:first_name]',
+        ],
+      ]);
+    $webform->save();
+
+    $this->drupalLogin($submitter);
+    $input = $response_token . ' '
+      . '[webform:author:mail] '
+      . '[webform_submission:values:staff_note]';
+    $sid = $this->postSubmission($webform, ['first_name' => $input]);
+
+    // Check that the configured default resolves and submitted text does not.
+    $this->assertNotEmpty($sid);
+    $submission = WebformSubmission::load($sid);
+    $this->assertSame($input, $submission->getElementData('first_name'));
+    $this->assertStringStartsWith('Reference: ', $submission->getElementData('confirmation_number'));
+    $this->assertStringNotContainsString($response_token, $submission->getElementData('confirmation_number'));
+    $this->assertStringContainsString(' for ' . $webform->label(), $submission->getElementData('confirmation_number'));
+
+    // Check that outbound data and the reflected response keep the input literal.
+    $this->assertSession()->responseContains('first_name: &#039;' . $input . '&#039;');
+    $this->assertSession()->responseContains('Echo: ' . $input);
+
+    // Check that an edited default value remains literal.
+    $edited_default = 'Edited ' . $response_token;
+    $sid = $this->postSubmission($webform, ['confirmation_number' => $edited_default]);
+    $this->assertNotEmpty($sid);
+    $submission = WebformSubmission::load($sid);
+    $this->assertSame($edited_default, $submission->getElementData('confirmation_number'));
+
+    // Check that loading a draft does not expand its submitted value.
+    $draft_sid = $this->postSubmission($webform, ['first_name' => $input], 'Save Draft');
+    $this->assertNotEmpty($draft_sid);
+    $this->drupalGet('/webform/' . $webform->id());
+    $this->assertSession()->fieldValueEquals('first_name', $input);
+    $this->submitForm([], 'Submit');
+    $this->assertSame($input, $this->loadSubmission($draft_sid)->getElementData('first_name'));
+
+    // Check that editing a submission leaves submitted tokens literal.
+    $this->drupalGet("/webform/{$webform->id()}/submissions/$sid/edit");
+    $this->assertSession()->fieldValueEquals('confirmation_number', $edited_default);
+
+    // Check that URL prepopulation leaves tokens literal on a new form.
+    $this->drupalGet('/webform/' . $webform->id(), ['query' => ['first_name' => $input]]);
+    $this->assertSession()->fieldValueEquals('first_name', $input);
   }
 
 }

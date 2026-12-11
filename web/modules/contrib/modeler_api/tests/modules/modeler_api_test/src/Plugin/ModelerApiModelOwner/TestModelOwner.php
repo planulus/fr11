@@ -15,9 +15,10 @@ use Drupal\modeler_api\Plugin\ModelerApiModelOwner\ModelOwnerInterface;
 /**
  * Model owner for the test model config entity.
  *
- * Only the members that a model owner must provide are implemented, because
- * the tests using this plugin exercise the metadata accessors of the base
- * class rather than component handling.
+ * Only the members that a model owner must provide are implemented. The
+ * components are kept as a plain list of their IDs and types, in the order
+ * they were added, so that tests can check the order in which the modeler API
+ * adds them.
  */
 #[ModelOwner(
   id: 'modeler_api_test',
@@ -25,6 +26,15 @@ use Drupal\modeler_api\Plugin\ModelerApiModelOwner\ModelOwnerInterface;
   description: new TranslatableMarkup('Model owner for testing.'),
 )]
 final class TestModelOwner extends ModelOwnerBase {
+
+  /**
+   * The base path of the test model's routes, or NULL for no routes.
+   *
+   * NULL unless a test asks for routes, so the tests that do not need them
+   * build no route and no menu link for this owner. Each kernel test runs in
+   * its own process, so a value set by one test reaches no other.
+   */
+  public static ?string $basePath = NULL;
 
   /**
    * {@inheritdoc}
@@ -66,14 +76,18 @@ final class TestModelOwner extends ModelOwnerBase {
    * {@inheritdoc}
    */
   public function configEntityBasePath(): ?string {
-    return NULL;
+    return self::$basePath;
   }
 
   /**
    * {@inheritdoc}
    */
   public function usedComponents(ConfigEntityInterface $model): array {
-    return [];
+    $components = [];
+    foreach ($model->get('components') as $item) {
+      $components[] = new Component($this, $item['id'], $item['type']);
+    }
+    return $components;
   }
 
   /**
@@ -129,6 +143,7 @@ final class TestModelOwner extends ModelOwnerBase {
    * {@inheritdoc}
    */
   public function resetComponents(ConfigEntityInterface $model): ModelOwnerInterface {
+    $model->set('components', []);
     return $this;
   }
 
@@ -136,6 +151,12 @@ final class TestModelOwner extends ModelOwnerBase {
    * {@inheritdoc}
    */
   public function addComponent(ConfigEntityInterface $model, Component $component): bool {
+    $components = $model->get('components');
+    $components[] = [
+      'id' => $component->getId(),
+      'type' => $component->getType(),
+    ];
+    $model->set('components', $components);
     return TRUE;
   }
 

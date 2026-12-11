@@ -18,4 +18,5 @@ template_token_selector:
   js:
     js/template-token-selector.js: { minified: true, preprocess: false }
   dependencies:
+    - core/drupal
     - core/drupalSettings

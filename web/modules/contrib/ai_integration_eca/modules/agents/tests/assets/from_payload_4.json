@@ -1,0 +1,105 @@
+{
+  "model_id": "create_article_from_page",
+  "label": "Create Article From Page Publication",
+  "events": [
+    {
+      "element_id": "event_page_published",
+      "plugin_id": "content_entity:insert",
+      "label": "Page Published",
+      "configuration": {
+        "type": "node page"
+      },
+      "successors": [
+        {
+          "element_id": "condition_check_title",
+          "condition": ""
+        }
+      ]
+    }
+  ],
+  "conditions": [
+    {
+      "element_id": "condition_check_title",
+      "plugin_id": "eca_entity_field_value",
+      "configuration": {
+        "field_name": "title",
+        "expected_value": "AI",
+        "operator": "contains",
+        "type": "value",
+        "case": false,
+        "negate": false,
+        "entity": "event.entity"
+      }
+    }
+  ],
+  "gateways": [
+    {
+      "gateway_id": "gateway_title_check",
+      "type": 0,
+      "successors": [
+        {
+          "element_id": "action_create_article_offline",
+          "condition": "condition_check_title"
+        },
+        {
+          "element_id": "action_create_article",
+          "condition": ""
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "element_id": "action_create_article",
+      "plugin_id": "eca_new_entity",
+      "label": "Create New Article",
+      "configuration": {
+        "token_name": "new_article",
+        "type": "node article",
+        "langcode": "en",
+        "label": "Article for {{event.entity.title}} by {{event.entity.owner}}",
+        "published": true,
+        "owner": "{{event.entity.owner}}"
+      },
+      "successors": [
+        {
+          "element_id": "action_set_article_field",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "element_id": "action_create_article_offline",
+      "plugin_id": "eca_new_entity",
+      "label": "Create New Article Offline",
+      "configuration": {
+        "token_name": "new_article",
+        "type": "node article",
+        "langcode": "en",
+        "label": "Article for {{event.entity.title}} by {{event.entity.owner}}",
+        "published": false,
+        "owner": "{{event.entity.owner}}"
+      },
+      "successors": [
+        {
+          "element_id": "action_set_article_field",
+          "condition": ""
+        }
+      ]
+    },
+    {
+      "element_id": "action_set_article_field",
+      "plugin_id": "eca_set_field_value",
+      "label": "Set Article Body",
+      "configuration": {
+        "field_name": "body.value",
+        "field_value": "This article was auto-generated from the page titled '{{event.entity.title}}', authored by {{event.entity.owner}}. Additional static information about the author can be included here.",
+        "method": "set:clear",
+        "strip_tags": false,
+        "trim": true,
+        "save_entity": true
+      },
+      "successors": []
+    }
+  ]
+}
