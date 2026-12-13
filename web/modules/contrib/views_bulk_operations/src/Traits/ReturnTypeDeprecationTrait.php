@@ -52,9 +52,8 @@ trait ReturnTypeDeprecationTrait {
 
     try {
       $reflection = new \ReflectionMethod($this, $methodName);
-      $baseClass = $reflection->getPrototype()->getDeclaringClass()->getName();
 
-      if ($reflection->getDeclaringClass()->getName() !== $baseClass) {
+      if ($reflection->getDeclaringClass()->getName() !== self::class) {
         $returnType = $reflection->getReturnType();
         $typeName = $returnType instanceof \ReflectionNamedType ? $returnType->getName() : NULL;
 

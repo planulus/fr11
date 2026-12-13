@@ -10,12 +10,14 @@ use Drupal\views_bulk_operations\Drush\Commands\ViewsBulkOperationsCommands;
 use Drush\TestTraits\DrushTestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Test Drush commands.
  */
 #[CoversClass(ViewsBulkOperationsCommands::class)]
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class DrushCommandsTest extends BrowserTestBase {
   use DrushTestTrait;
   use WatchdogTestTrait;
@@ -25,7 +27,7 @@ final class DrushCommandsTest extends BrowserTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $defaultTheme = 'stable9';
+  protected $defaultTheme = 'stark';
 
   /**
    * Array of node objects used for testing.

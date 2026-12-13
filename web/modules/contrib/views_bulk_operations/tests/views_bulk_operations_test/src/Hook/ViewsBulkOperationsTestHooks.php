@@ -26,6 +26,21 @@ class ViewsBulkOperationsTestHooks {
   }
 
   /**
+   * Adds the table style class option schema missing before Drupal 11.2.
+   *
+   * @todo Remove when Drupal 11.2 is the minimum supported version.
+   */
+  #[Hook('config_schema_info_alter')]
+  public function configSchemaInfoAlter(array &$definitions): void {
+    if (\version_compare(\Drupal::VERSION, '11.2.0', '<')) {
+      $definitions['views.style.table']['mapping']['class'] = [
+        'type' => 'string',
+        'label' => 'Table class',
+      ];
+    }
+  }
+
+  /**
    * Submit callback for the other handler's button.
    */
   public static function otherHandlerSubmit(array &$form, FormStateInterface $form_state): void {

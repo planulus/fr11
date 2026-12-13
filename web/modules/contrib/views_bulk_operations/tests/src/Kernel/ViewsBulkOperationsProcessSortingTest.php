@@ -9,12 +9,14 @@ use Drupal\views\Views;
 use Drupal\views_bulk_operations\Service\ViewsBulkOperationsActionProcessor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Correct result sorting test.
  */
 #[CoversClass(ViewsBulkOperationsActionProcessor::class)]
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class ViewsBulkOperationsProcessSortingTest extends ViewsBulkOperationsKernelTestBase {
 
   /**

@@ -40,17 +40,16 @@ trait WatchdogTestTrait {
         'location',
       ])
       ->execute()
-      // @todo Replace with FetchAs::Associative when Drupal 10 support ends.
-      ->fetchAll(\PDO::FETCH_ASSOC);
+      ->fetchAll();
 
     $messages = [];
     foreach ($results as $result) {
-      $variables = \unserialize($result['variables'], ['allowed_classes' => [Markup::class]]);
-      $message = new FormattableMarkup($result['message'], $variables);
+      $variables = \unserialize($result->variables, ['allowed_classes' => [Markup::class]]);
+      $message = new FormattableMarkup($result->message, $variables);
       $messages[] = \sprintf('Severity: %d, type: %s, location: %s, message: %s',
-        $result['severity'],
-        $result['type'],
-        $result['location'],
+        $result->severity,
+        $result->type,
+        $result->location,
         \strip_tags((string) $message)
       );
     }

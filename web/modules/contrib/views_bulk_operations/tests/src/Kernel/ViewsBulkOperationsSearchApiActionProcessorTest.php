@@ -9,6 +9,7 @@ use Drupal\search_api\Entity\Index;
 use Drupal\views_bulk_operations\Service\ViewsBulkOperationsActionProcessor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Action processor test on a Search API backed view.
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\Group;
  */
 #[CoversClass(ViewsBulkOperationsActionProcessor::class)]
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class ViewsBulkOperationsSearchApiActionProcessorTest extends ViewsBulkOperationsKernelTestBase {
 
   /**

@@ -28,6 +28,8 @@ variables:
   OPT_IN_TEST_MAX_PHP: "1"
   _CSPELL_WORDS: 'nullsafe'
   _AUTORUN_NEXT_MINOR: 'push-and-schedule'
+  # Core 11.5+ reports deprecations; this ignores the dependencies' ones.
+  DRUPAL_DEPRECATION_FILTER_CONFIG: '{"projectIgnoreFile":"$CI_PROJECT_DIR/.deprecation-ignore.txt"}'
 
 ################
 # run-tests.sh on Drupal 10 doesn't discover #[Group]-only test classes

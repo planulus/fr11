@@ -10,6 +10,7 @@ use Drupal\Tests\views_bulk_operations\WatchdogTestTrait;
 use Drupal\views_bulk_operations\Plugin\views\field\ViewsBulkOperationsBulkForm;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the VBO field handler options form in the Views UI.
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
  */
 #[CoversClass(ViewsBulkOperationsBulkForm::class)]
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class ViewsBulkOperationsOptionsFormTest extends BrowserTestBase {
 
   use WatchdogTestTrait;

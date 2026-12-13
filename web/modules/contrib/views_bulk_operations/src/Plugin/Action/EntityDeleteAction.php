@@ -67,11 +67,11 @@ class EntityDeleteAction extends ViewsBulkOperationsActionBase implements Contai
   /**
    * {@inheritdoc}
    */
-  public function execute(?EntityInterface $entity = NULL): TranslatableMarkup {
-    if ($entity instanceof TranslatableInterface && !$entity->isDefaultTranslation()) {
+  public function execute(?EntityInterface $object = NULL): TranslatableMarkup {
+    if ($object instanceof TranslatableInterface && !$object->isDefaultTranslation()) {
       try {
-        $untranslated_entity = $entity->getUntranslated();
-        $untranslated_entity->removeTranslation($entity->language()->getId());
+        $untranslated_entity = $object->getUntranslated();
+        $untranslated_entity->removeTranslation($object->language()->getId());
         $untranslated_entity->save();
       }
       catch (EntityStorageException $e) {
@@ -82,26 +82,26 @@ class EntityDeleteAction extends ViewsBulkOperationsActionBase implements Contai
       return $this->t('Delete translations');
     }
     else {
-      $entity->delete();
+      $object->delete();
 
-      $entityType = $entity->getEntityType();
+      $entityType = $object->getEntityType();
       $type = $entityType->getLabel();
       if ($entityType->hasKey('bundle')) {
-        $type = $bundle = $entity->bundle();
-        if ($entity instanceof Node) {
+        $type = $bundle = $object->bundle();
+        if ($object instanceof Node) {
           $type = NodeType::load($bundle)->label();
         }
       }
 
       $this->logger->notice('@type %label (id: @id) has been deleted in a bulk action from view %view.', [
         '@type' => $type,
-        '@id' => $entity->id(),
-        '%label' => $entity->label(),
+        '@id' => $object->id(),
+        '%label' => $object->label(),
         '%view' => $this->view->id(),
       ]);
 
       return $this->t('Delete @entity-type entities', [
-        '@entity-type' => $entity->getEntityType()->getSingularLabel(),
+        '@entity-type' => $object->getEntityType()->getSingularLabel(),
       ]);
     }
   }

@@ -7,12 +7,14 @@ namespace Drupal\Tests\views_bulk_operations\Functional;
 use Drupal\views_bulk_operations\Plugin\views\field\ViewsBulkOperationsBulkForm;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * VBO Bulk Form Views plugin test.
  */
 #[CoversClass(ViewsBulkOperationsBulkForm::class)]
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class ViewsBulkOperationsBulkFormTest extends ViewsBulkOperationsFunctionalTestBase {
 
   private const TEST_NODE_COUNT = 15;

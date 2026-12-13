@@ -26,14 +26,14 @@ final class ViewsBulkOperationsTestActionV2 extends ViewsBulkOperationsActionBas
   /**
    * {@inheritdoc}
    */
-  public function execute(?EntityInterface $entity = NULL): mixed {
-    if ($entity->label() === 'Title 1') {
+  public function execute(?EntityInterface $object = NULL): mixed {
+    if ($object->label() === 'Title 1') {
       $output = [
         'message' => $this->t('A warning message.'),
         'type' => 'warning',
       ];
     }
-    elseif ($entity->label() === 'Title 2') {
+    elseif ($object->label() === 'Title 2') {
       $output = [
         'message' => $this->t('A warning message with a "quote", an & ampersand, and <tag>.'),
         'type' => 'warning',

@@ -25,9 +25,9 @@ final class ViewsBulkOperationsSimpleTestAction extends ViewsBulkOperationsActio
   /**
    * {@inheritdoc}
    */
-  public function execute(?NodeInterface $entity = NULL): TranslatableMarkup {
+  public function execute(?NodeInterface $object = NULL): TranslatableMarkup {
     $this->messenger()->addMessage(\sprintf('Test action (label: %s)',
-      $entity->label()
+      $object->label()
     ));
     return $this->t('Test');
   }

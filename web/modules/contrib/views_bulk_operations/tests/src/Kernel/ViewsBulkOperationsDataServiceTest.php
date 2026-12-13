@@ -8,12 +8,14 @@ use Drupal\views\Views;
 use Drupal\views_bulk_operations\Service\ViewsBulkOperationsViewData;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * VBO Views Data service test.
  */
 #[CoversClass(ViewsBulkOperationsViewData::class)]
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class ViewsBulkOperationsDataServiceTest extends ViewsBulkOperationsKernelTestBase {
 
   /**

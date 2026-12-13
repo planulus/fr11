@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Drupal\Tests\views_bulk_operations\Kernel;
 
 use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Component\Utility\DeprecationHelper;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\node\Entity\NodeType;
 use Drupal\Tests\node\Traits\NodeCreationTrait;
 use Drupal\user\Entity\User;
+use Drupal\user\LoginFinalizer;
 use Drupal\views\ViewExecutable;
 use Drupal\views\Views;
 use Drupal\views_bulk_operations\Traits\ViewsBulkOperationsActionCompletedTrait;
@@ -107,7 +109,12 @@ abstract class ViewsBulkOperationsKernelTestBase extends KernelTestBase {
     $user->setEmail('email');
     $user->setUsername('user_name');
     $user->save();
-    \user_login_finalize($user);
+    DeprecationHelper::backwardsCompatibleCall(
+      \Drupal::VERSION,
+      '11.5.0',
+      fn () => $this->container->get(LoginFinalizer::class)->finalizeLogin($user),
+      static fn () => \user_login_finalize($user),
+    );
 
     $this->installConfig([
       'system',

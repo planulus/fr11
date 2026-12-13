@@ -10,6 +10,7 @@ use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\TempStore\PrivateTempStoreFactory;
 use Drupal\Core\Url;
+use Drupal\views_bulk_operations\Plugin\Action\EntityDeleteAction;
 use Drupal\views_bulk_operations\Service\ViewsBulkOperationsActionManager;
 use Drupal\views_bulk_operations\Service\ViewsBulkOperationsActionProcessorInterface;
 use Drupal\views_bulk_operations\Traits\ViewsBulkOperationsFormTrait;
@@ -99,7 +100,7 @@ class ConfirmAction extends FormBase {
     $form['actions'] = ['#type' => 'actions'];
     $form['actions']['submit'] = [
       '#type' => 'submit',
-      '#button_type' => 'primary',
+      '#button_type' => $this->isDeleteAction($form_data['action_id']) ? 'danger' : 'primary',
       '#value' => $this->t('Execute action'),
       '#submit' => [
         [$this, 'submitForm'],
@@ -110,6 +111,20 @@ class ConfirmAction extends FormBase {
     $form_state->set('views_bulk_operations', $form_data);
 
     return $form;
+  }
+
+  /**
+   * Checks whether an action deletes the selected entities.
+   *
+   * @param string $action_id
+   *   The ID of the action plugin.
+   *
+   * @return bool
+   *   TRUE if the action is the delete action or a subclass of it.
+   */
+  protected function isDeleteAction(string $action_id): bool {
+    $definition = $this->actionManager->getDefinition($action_id, FALSE);
+    return \is_array($definition) && \is_a($definition['class'], EntityDeleteAction::class, TRUE);
   }
 
   /**

@@ -7,11 +7,13 @@ namespace Drupal\Tests\views_bulk_operations\Functional;
 use Drupal\Core\Url;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Test that we can configure "Select / Deselect all results (all pages)".
  */
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class ConfigureSelectAllResultsAllPagesTest extends ConfigureSelectionInfoTestBase {
 
   /**

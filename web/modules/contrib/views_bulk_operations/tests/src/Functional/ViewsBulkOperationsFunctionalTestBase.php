@@ -19,7 +19,7 @@ abstract class ViewsBulkOperationsFunctionalTestBase extends BrowserTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $defaultTheme = 'stable9';
+  protected $defaultTheme = 'stark';
 
   /**
    * Array of node objects used for testing.

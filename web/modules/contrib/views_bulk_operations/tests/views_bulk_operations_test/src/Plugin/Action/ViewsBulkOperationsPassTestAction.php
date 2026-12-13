@@ -68,8 +68,8 @@ final class ViewsBulkOperationsPassTestAction extends ViewsBulkOperationsActionB
   /**
    * {@inheritdoc}
    */
-  public function execute(?NodeInterface $entity = NULL): void {
-    $this->executeMultiple([$entity]);
+  public function execute(?NodeInterface $object = NULL): void {
+    $this->executeMultiple([$object]);
   }
 
   /**

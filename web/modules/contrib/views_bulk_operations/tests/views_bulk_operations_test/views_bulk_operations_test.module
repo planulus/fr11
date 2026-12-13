@@ -18,3 +18,11 @@ use Drupal\views_bulk_operations_test\Hook\ViewsBulkOperationsTestHooks;
 function views_bulk_operations_test_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
   \Drupal::service(ViewsBulkOperationsTestHooks::class)->formAlter($form, $form_state, $form_id);
 }
+
+/**
+ * Implements hook_config_schema_info_alter().
+ */
+#[LegacyHook]
+function views_bulk_operations_test_config_schema_info_alter(array &$definitions): void {
+  \Drupal::service(ViewsBulkOperationsTestHooks::class)->configSchemaInfoAlter($definitions);
+}

@@ -7,6 +7,7 @@ namespace Drupal\Tests\views_bulk_operations\Functional;
 use Drupal\views_bulk_operations\Plugin\views\field\ViewsBulkOperationsBulkForm;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that another handler's button on the same view still works.
@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
  */
 #[CoversClass(ViewsBulkOperationsBulkForm::class)]
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class ViewsBulkOperationsOtherHandlerTest extends ViewsBulkOperationsFunctionalTestBase {
 
   /**

@@ -30,7 +30,7 @@ final class ActionsPermissionsEventSubscriber implements EventSubscriberInterfac
   /**
    * {@inheritdoc}
    */
-  public static function getSubscribedEvents() {
+  public static function getSubscribedEvents(): array {
     return [
       ViewsBulkOperationsActionManager::ALTER_ACTIONS_EVENT => [
         ['alterActions', self::PRIORITY],

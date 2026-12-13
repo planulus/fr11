@@ -7,11 +7,13 @@ namespace Drupal\Tests\views_bulk_operations\Functional;
 use Drupal\Core\Url;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Test that we can configure the Multi - page Selection Box.
  */
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class ConfigureMultipageSelectionBoxTest extends ConfigureSelectionInfoTestBase {
 
   /**

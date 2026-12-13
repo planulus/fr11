@@ -11,12 +11,14 @@ use Drupal\Tests\views_bulk_operations\WatchdogTestTrait;
 use Drupal\views_bulk_operations\Plugin\views\field\ViewsBulkOperationsBulkForm;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * VBO Bulk Form Views plugin JS test.
  */
 #[CoversClass(ViewsBulkOperationsBulkForm::class)]
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class ViewsBulkOperationsBulkFormTest extends WebDriverTestBase {
 
   use WatchdogTestTrait;
@@ -28,7 +30,7 @@ final class ViewsBulkOperationsBulkFormTest extends WebDriverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $defaultTheme = 'stable9';
+  protected $defaultTheme = 'stark';
 
 
   /**

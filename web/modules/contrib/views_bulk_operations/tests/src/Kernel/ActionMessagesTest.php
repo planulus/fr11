@@ -9,12 +9,14 @@ use Drupal\views_bulk_operations\Service\ViewsBulkOperationsActionProcessor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Action messages test.
  */
 #[CoversClass(ViewsBulkOperationsActionProcessor::class)]
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class ActionMessagesTest extends ViewsBulkOperationsKernelTestBase {
 
   /**

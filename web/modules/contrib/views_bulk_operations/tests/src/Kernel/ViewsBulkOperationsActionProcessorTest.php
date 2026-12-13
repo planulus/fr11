@@ -7,12 +7,14 @@ namespace Drupal\Tests\views_bulk_operations\Kernel;
 use Drupal\views_bulk_operations\Service\ViewsBulkOperationsActionProcessor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Action processor test.
  */
 #[CoversClass(ViewsBulkOperationsActionProcessor::class)]
 #[Group('views_bulk_operations')]
+#[RunTestsInSeparateProcesses]
 final class ViewsBulkOperationsActionProcessorTest extends ViewsBulkOperationsKernelTestBase {
 
   /**

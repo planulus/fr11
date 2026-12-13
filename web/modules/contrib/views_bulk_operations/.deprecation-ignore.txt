@@ -1,0 +1,7 @@
+# Deprecations triggered by dependencies, ignored until fixed upstream.
+# CI appends core's .deprecation-ignore.txt to this file.
+# See https://www.drupal.org/node/3285162 for the format.
+
+# Search API.
+%^\\Drupal\\search_api\\Entity\\TaskStorageSchema is deprecated%
+%^\\Drupal\\search_api\\Plugin\\search_api\\datasource\\EntityDatasourceInterface is deprecated%

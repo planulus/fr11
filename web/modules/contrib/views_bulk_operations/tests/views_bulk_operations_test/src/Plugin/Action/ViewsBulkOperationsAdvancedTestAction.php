@@ -28,7 +28,7 @@ final class ViewsBulkOperationsAdvancedTestAction extends ViewsBulkOperationsAct
   /**
    * {@inheritdoc}
    */
-  public function execute(?Node $entity = NULL): TranslatableMarkup {
+  public function execute(?Node $object = NULL): TranslatableMarkup {
     // Check if context array has been passed to the action.
     if (\count($this->context) === 0) {
       throw new \Exception('Context array empty in action object.');
@@ -37,16 +37,16 @@ final class ViewsBulkOperationsAdvancedTestAction extends ViewsBulkOperationsAct
     $this->messenger()->addMessage(\sprintf('Test action (preconfig: %s, config: %s, label: %s)',
       $this->configuration['test_preconfig'],
       $this->configuration['test_config'],
-      $entity->label()
+      $object->label()
     ));
 
     // Unpublish entity.
     if ($this->configuration['test_config'] === 'unpublish') {
-      if (!$entity->isDefaultTranslation()) {
-        $entity = Node::load($entity->id());
+      if (!$object->isDefaultTranslation()) {
+        $object = Node::load($object->id());
       }
-      $entity->setUnpublished();
-      $entity->save();
+      $object->setUnpublished();
+      $object->save();
     }
 
     return $this->t('Test');

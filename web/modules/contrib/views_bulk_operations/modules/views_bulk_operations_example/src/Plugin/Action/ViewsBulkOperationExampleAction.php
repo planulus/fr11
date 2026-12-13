@@ -34,7 +34,7 @@ final class ViewsBulkOperationExampleAction extends ViewsBulkOperationsActionBas
   /**
    * {@inheritdoc}
    */
-  public function execute(?EntityInterface $entity = NULL): TranslatableMarkup {
+  public function execute(?EntityInterface $object = NULL): TranslatableMarkup {
     /*
      * All config resides in $this->configuration.
      * Passed view rows will be available in $this->context.
@@ -48,7 +48,7 @@ final class ViewsBulkOperationExampleAction extends ViewsBulkOperationsActionBas
 
     // Do some processing..
     // ...
-    $this->messenger()->addMessage($entity->label() . ' - ' . $entity->language()->getId() . ' - ' . $entity->id());
+    $this->messenger()->addMessage($object->label() . ' - ' . $object->language()->getId() . ' - ' . $object->id());
     return $this->t('Example action (configuration: @configuration)', [
       '@configuration' => Markup::create(\print_r($this->configuration, TRUE)),
     ]);

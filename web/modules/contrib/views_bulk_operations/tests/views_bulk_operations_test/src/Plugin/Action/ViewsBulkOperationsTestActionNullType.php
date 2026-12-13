@@ -25,8 +25,8 @@ final class ViewsBulkOperationsTestActionNullType extends ViewsBulkOperationsAct
   /**
    * {@inheritdoc}
    */
-  public function execute(?EntityInterface $entity = NULL): mixed {
-    $this->messenger()->addMessage(\sprintf('Test action (label: %s)', $entity->label()));
+  public function execute(?EntityInterface $object = NULL): mixed {
+    $this->messenger()->addMessage(\sprintf('Test action (label: %s)', $object->label()));
     return $this->t('Test');
   }
 

@@ -39,7 +39,6 @@ final class ReturnTypeDeprecationTraitTest extends UnitTestCase {
    */
   private function resetCheckedSignatures(): void {
     $property = new \ReflectionProperty(ReturnTypeDeprecationTraitTestBase::class, 'checkedReturnTypeSignatures');
-    $property->setAccessible(TRUE);
     $property->setValue(NULL, []);
   }
 
@@ -96,12 +95,55 @@ final class ReturnTypeDeprecationTraitTest extends UnitTestCase {
     self::assertSame(1, $deprecations);
   }
 
+  /**
+   * Tests that classes inheriting the method without overriding it pass.
+   */
+  public function testNoDeprecationWithoutOverride(): void {
+    $cache = $this->createMock(CacheBackendInterface::class);
+    $cache->method('get')->willReturn(FALSE);
+
+    $container = new ContainerBuilder();
+    $container->set('cache.discovery', $cache);
+    \Drupal::setContainer($container);
+
+    $deprecations = 0;
+    \set_error_handler(function (int $errno) use (&$deprecations): bool {
+      if ($errno === E_USER_DEPRECATED) {
+        $deprecations++;
+      }
+      return TRUE;
+    }, E_USER_DEPRECATED);
+
+    try {
+      (new ReturnTypeDeprecationTraitTestBase())->execute([]);
+      (new ReturnTypeDeprecationTraitTestInheritingChild())->execute([]);
+    }
+    finally {
+      \restore_error_handler();
+    }
+
+    self::assertSame(0, $deprecations);
+  }
+
+}
+
+/**
+ * Test fixture: interface declaring the untyped method.
+ */
+interface ReturnTypeDeprecationTraitTestInterface {
+
+  /**
+   * Executes something.
+   */
+  // @phpstan-ignore-next-line missingType.return (intentionally untyped)
+  public function execute(array $items);
+
 }
 
 /**
  * Test fixture: base class with an untyped method calling the trait.
  */
-class ReturnTypeDeprecationTraitTestBase {
+class ReturnTypeDeprecationTraitTestBase implements ReturnTypeDeprecationTraitTestInterface {
 
   use ReturnTypeDeprecationTrait;
 
@@ -131,4 +173,10 @@ class ReturnTypeDeprecationTraitTestChild extends ReturnTypeDeprecationTraitTest
     return parent::execute($items);
   }
 
+}
+
+/**
+ * Test fixture: inherits execute() without overriding it.
+ */
+class ReturnTypeDeprecationTraitTestInheritingChild extends ReturnTypeDeprecationTraitTestBase {
 }
