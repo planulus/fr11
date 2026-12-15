@@ -6,6 +6,7 @@ namespace Drupal\webprofiler\Cache;
 
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Cache\CacheFactoryInterface;
+use Drupal\Core\Cache\MemoryCache\MemoryCacheInterface;
 use Drupal\webprofiler\DataCollector\CacheDataCollector;
 
 /**
@@ -40,7 +41,9 @@ class CacheFactoryWrapper implements CacheFactoryInterface {
   public function get($bin): CacheBackendInterface {
     if (!isset($this->cacheBackends[$bin])) {
       $cache_backend = $this->cacheFactory->get($bin);
-      $this->cacheBackends[$bin] = new CacheBackendWrapper($this->cacheDataCollector, $cache_backend, $bin);
+      $this->cacheBackends[$bin] = $cache_backend instanceof MemoryCacheInterface
+        ? new MemoryCacheBackendWrapper($this->cacheDataCollector, $cache_backend, $bin)
+        : new CacheBackendWrapper($this->cacheDataCollector, $cache_backend, $bin);
     }
 
     return $this->cacheBackends[$bin];

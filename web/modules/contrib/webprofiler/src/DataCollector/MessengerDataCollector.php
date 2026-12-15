@@ -117,10 +117,10 @@ class MessengerDataCollector extends DataCollector implements LateDataCollectorI
    *
    * @param string $busName
    *   The bus name.
-   * @param array $tracedMessage
+   * @param array<string, mixed> $tracedMessage
    *   The traced message.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The collected message.
    */
   private function collectMessage(
@@ -176,7 +176,7 @@ class MessengerDataCollector extends DataCollector implements LateDataCollectorI
    * @param string|null $bus
    *   The bus name.
    *
-   * @return array
+   * @return \Symfony\Component\VarDumper\Cloner\Data[]
    *   The messages.
    */
   public function getMessages(?string $bus = NULL): array {
@@ -191,7 +191,7 @@ class MessengerDataCollector extends DataCollector implements LateDataCollectorI
   /**
    * Return the buses.
    *
-   * @return array
+   * @return list<string>
    *   The buses.
    */
   public function getBuses(): array {
@@ -202,7 +202,7 @@ class MessengerDataCollector extends DataCollector implements LateDataCollectorI
    * {@inheritdoc}
    */
   public function getPanel(): array {
-    if (\count($this->getMessages()) == 0) {
+    if (\count($this->getMessages()) === 0) {
       return [
         '#markup' => $this->t('No messages have been collected'),
       ];

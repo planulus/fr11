@@ -11,7 +11,7 @@ config_devel:
   - eca.eca.eca_test_0010
   - eca.model.eca_test_0010
 
-# Information added by Drupal.org packaging script on 2026-11-07
-version: '3.1.11'
+# Information added by Drupal.org packaging script on 2026-12-14
+version: '3.1.12'
 project: 'eca'
-datestamp: 1794047094
+datestamp: 1797242080

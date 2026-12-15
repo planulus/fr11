@@ -31,16 +31,16 @@ class ThemeDataCollector extends DataCollector implements HasPanelInterface, Lat
   /**
    * Used to store twig computed data between method calls.
    *
-   * @var array|null
+   * @var array{template_count: int, block_count: int, macro_count: int, templates: array<string, int>}|null
    */
-  private ?array $computed = NULL;
+  protected ?array $computed = NULL;
 
   /**
    * The twig profile.
    *
    * @var \Twig\Profiler\Profile|null
    */
-  private ?Profile $profile = NULL;
+  protected ?Profile $profile = NULL;
 
   /**
    * ThemeDataCollector constructor.
@@ -57,9 +57,9 @@ class ThemeDataCollector extends DataCollector implements HasPanelInterface, Lat
    *   The twig profile.
    */
   public function __construct(
-    private readonly ThemeManagerInterface $themeManager,
-    private readonly ThemeNegotiatorInterface $themeNegotiator,
-    private readonly TwigEnvironment $twig,
+    protected ThemeManagerInterface $themeManager,
+    protected ThemeNegotiatorInterface $themeNegotiator,
+    protected TwigEnvironment $twig,
     public ModuleHandlerInterface $moduleHandler,
     Profile $profile,
   ) {
@@ -91,7 +91,6 @@ class ThemeDataCollector extends DataCollector implements HasPanelInterface, Lat
       'name' => $activeTheme->getName(),
       'path' => $activeTheme->getPath(),
       'engine' => $activeTheme->getEngine(),
-      'owner' => $activeTheme->getOwner(),
       'baseThemes' => $activeTheme->getBaseThemeExtensions(),
       'extension' => $activeTheme->getExtension(),
       'librariesOverride' => $activeTheme->getLibrariesOverride(),
@@ -119,7 +118,7 @@ class ThemeDataCollector extends DataCollector implements HasPanelInterface, Lat
     if ($this->themeNegotiator instanceof ThemeNegotiatorWrapper) {
       $theme_negotiator = $this->themeNegotiator->getNegotiator();
 
-      if ($theme_negotiator != NULL) {
+      if ($theme_negotiator !== NULL) {
         $this->data['negotiator'] = [
           'class' => $this->getMethodData($theme_negotiator, 'determineActiveTheme'),
         ];
@@ -143,6 +142,8 @@ class ThemeDataCollector extends DataCollector implements HasPanelInterface, Lat
   public function addComponent(Component $component): void {
     if (!isset($this->data['components'][$component->getPluginId()])) {
       $converter = new CommonMarkConverter();
+      $definition = $component->getPluginDefinition();
+      \assert(\is_array($definition));
 
       $this->data['components'][$component->getPluginId()] = [
         'name' => $component->metadata->name,
@@ -152,10 +153,10 @@ class ThemeDataCollector extends DataCollector implements HasPanelInterface, Lat
         'group' => $component->metadata->group,
         'thumbnail' => $component->metadata->getThumbnailPath(),
         'plugin_id' => $component->getPluginId(),
-        'provider' => $component->getPluginDefinition()['provider'],
+        'provider' => $definition['provider'],
         'library' => $component->library,
-        'props' => $component->getPluginDefinition()['props'] ?? [],
-        'slots' => $component->getPluginDefinition()['slots'] ?? [],
+        'props' => $definition['props'] ?? [],
+        'slots' => $definition['slots'] ?? [],
         'count' => 1,
       ];
     }
@@ -167,7 +168,7 @@ class ThemeDataCollector extends DataCollector implements HasPanelInterface, Lat
   /**
    * Return the active theme.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The active theme.
    */
   public function getActiveTheme(): array {
@@ -177,7 +178,7 @@ class ThemeDataCollector extends DataCollector implements HasPanelInterface, Lat
   /**
    * Return the theme negotiator.
    *
-   * @return array
+   * @return array{class: \Drupal\webprofiler\MethodData|null}
    *   The theme negotiator.
    */
   public function getThemeNegotiator(): array {
@@ -392,10 +393,10 @@ class ThemeDataCollector extends DataCollector implements HasPanelInterface, Lat
   /**
    * Render the SDC components.
    *
-   * @param array $components
+   * @param array<string, array<string, mixed>> $components
    *   The SDC components.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the SDC components.
    */
   private function renderComponents(array $components): array {
@@ -439,7 +440,7 @@ class ThemeDataCollector extends DataCollector implements HasPanelInterface, Lat
    * @param \Twig\Profiler\Profile $profile
    *   The twig profile.
    *
-   * @return array
+   * @return array{template_count: int, block_count: int, macro_count: int, templates: array<string, int>}
    *   The computed data.
    */
   private function computeData(Profile $profile): array {

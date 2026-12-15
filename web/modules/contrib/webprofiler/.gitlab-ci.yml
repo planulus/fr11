@@ -9,7 +9,14 @@ include:
 variables:
   OPT_IN_TEST_PREVIOUS_MINOR: 1
   OPT_IN_TEST_NEXT_MINOR: 1
+  OPT_IN_TEST_NEXT_MAJOR: 1
+  # Runs Drupal 11 on PHP 8.5, the highest PHP version core supports.
+  OPT_IN_TEST_MAX_PHP: 1
+  # Tool API and MCP Server Tool Bridge do not declare Drupal 12 support yet.
+  _LENIENT_ALLOW_LIST: "tool,mcp_server_tool_bridge"
   _SHOW_ENVIRONMENT_VARIABLES: 1
+  # Core 11.5 and later read the project's deprecation ignore file from here.
+  DRUPAL_DEPRECATION_FILTER_CONFIG: '{"projectIgnoreFile":"$CI_PROJECT_DIR/.deprecation-ignore.txt"}'
 
 phpcs:
   allow_failure: false
@@ -24,4 +31,34 @@ eslint:
   allow_failure: false
 
 phpunit:
+  allow_failure: false
+
+# Drupal 11 on PHP 8.4. The max PHP version jobs cover PHP 8.5.
+composer (PHP 8.4):
+  extends: .composer-base
+  rules:
+    - !reference [.make-job-manual]
+  variables:
+    PHP_VERSION: '8.4'
+    DRUPAL_CORE: $CORE_STABLE
+    IGNORE_PROJECT_DRUPAL_CORE_VERSION: 1
+
+phpstan (PHP 8.4):
+  extends: phpstan
+  needs: [composer (PHP 8.4)]
+  rules:
+    - !reference [.skip-phpstan-rule]
+    - !reference [.phpstan-allow-failure-rule]
+
+phpunit (PHP 8.4):
+  extends: phpunit
+  needs: [composer (PHP 8.4)]
+  rules:
+    - !reference [.skip-phpunit-rule]
+    - !reference [.phpunit-tests-exist-rule]
+
+phpstan (max PHP version):
+  allow_failure: false
+
+phpunit (max PHP version):
   allow_failure: false

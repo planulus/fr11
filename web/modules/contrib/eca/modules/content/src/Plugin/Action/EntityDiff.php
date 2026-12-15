@@ -58,8 +58,8 @@ class EntityDiff extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    $diff = $this->compare($entity);
+  public function execute(mixed $object = NULL): void {
+    $diff = $this->compare($object);
     if (!$this->configuration['return_values']) {
       $diff = array_keys($diff);
     }

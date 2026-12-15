@@ -130,11 +130,11 @@ class CloneEntity extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    if (!($entity instanceof ContentEntityInterface)) {
+  public function execute(mixed $object = NULL): void {
+    if (!($object instanceof ContentEntityInterface)) {
       return;
     }
-    $newEntity = $entity->createDuplicate();
+    $newEntity = $object->createDuplicate();
     $config = &$this->configuration;
     $definition = $this->entityTypeManager->getDefinition($newEntity->getEntityTypeId());
     $entity_keys = $definition->get('entity_keys');

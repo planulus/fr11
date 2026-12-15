@@ -30,15 +30,13 @@ class HtmlErrorRenderer {
 
   private const GHOST_PLUS = 'M111.36824226379395,8.969108581542969 L118.69175148010254,8.969108581542969 L118.69175148010254,1.6455793380737305 L126.20429420471191,1.6455793380737305 L126.20429420471191,8.969108581542969 L133.52781105041504,8.969108581542969 L133.52781105041504,16.481630325317383 L126.20429420471191,16.481630325317383 L126.20429420471191,23.805158615112305 L118.69175148010254,23.805158615112305 L118.69175148010254,16.481630325317383 L111.36824226379395,16.481630325317383 z';
 
-  private bool|\Closure $debug;
+  private bool $debug;
 
   private string $charset;
 
-  private string|array|FileLinkFormatter|false $fileLinkFormat;
+  private FileLinkFormatter $fileLinkFormat;
 
-  private ?string $projectDir;
-
-  private string|\Closure $outputBuffer;
+  private string $outputBuffer;
 
   private ?LoggerInterface $logger;
 
@@ -54,14 +52,13 @@ class HtmlErrorRenderer {
     $this->debug = TRUE;
     $this->charset = 'UTF-8';
     $this->fileLinkFormat = $fileLinkFormat;
-    $this->projectDir = NULL;
     $this->outputBuffer = '';
     $this->logger = $logger;
   }
 
   public function render(\Throwable $exception): FlattenException {
     $headers = ['Content-Type' => 'text/html; charset=' . $this->charset];
-    if (\is_bool($this->debug) ? $this->debug : ($this->debug)($exception)) {
+    if ($this->debug) {
       $headers['X-Debug-Exception'] = rawurlencode($exception->getMessage());
       $headers['X-Debug-Exception-File'] = rawurlencode($exception->getFile()) . ':' . $exception->getLine();
     }
@@ -92,7 +89,7 @@ class HtmlErrorRenderer {
   public static function isDebug(RequestStack $requestStack, bool $debug): \Closure {
     return static function () use ($requestStack, $debug): bool {
       $request = $requestStack->getCurrentRequest();
-      if ($request == NULL) {
+      if ($request === NULL) {
         return $debug;
       }
 
@@ -103,7 +100,7 @@ class HtmlErrorRenderer {
   public static function getAndCleanOutputBuffer(RequestStack $requestStack): \Closure {
     return static function () use ($requestStack): string {
       $request = $requestStack->getCurrentRequest();
-      if ($request == NULL) {
+      if ($request === NULL) {
         return '';
       }
 
@@ -115,16 +112,15 @@ class HtmlErrorRenderer {
 
       Response::closeOutputBuffers(intval($startObLevel) + 1, TRUE);
 
-      return ob_get_clean();
+      return (string) ob_get_clean();
     };
   }
 
   private function renderException(FlattenException $exception, string $debugTemplate = 'exception_full.html.php'): string {
-    $debug = \is_bool($this->debug) ? $this->debug : ($this->debug)($exception);
     $statusText = $this->escape($exception->getStatusText());
     $statusCode = $this->escape((string) $exception->getStatusCode());
 
-    if (!$debug) {
+    if (!$this->debug) {
       return $this->include(self::$template, [
         'statusText' => $statusText,
         'statusCode' => $statusCode,
@@ -144,10 +140,16 @@ class HtmlErrorRenderer {
       'statusText' => $statusText,
       'statusCode' => $statusCode,
       'logger' => $logger instanceof DebugLoggerInterface ? $logger : NULL,
-      'currentContent' => \is_string($this->outputBuffer) ? $this->outputBuffer : ($this->outputBuffer)(),
+      'currentContent' => $this->outputBuffer,
     ]);
   }
 
+  /**
+   * Formats the arguments of a trace frame.
+   *
+   * @param array<mixed> $args
+   *   The arguments, each as a type and a value.
+   */
   private function formatArgs(array $args): string {
     $result = [];
     foreach ($args as $key => $item) {
@@ -192,25 +194,8 @@ class HtmlErrorRenderer {
     return sprintf('<abbr title="%s">%s</abbr>', $class, $short);
   }
 
-  private function getFileRelative(string $file): ?string {
-    $file = str_replace('\\', '/', $file);
-
-    if (NULL !== $this->projectDir && str_starts_with($file, $this->projectDir)) {
-      return ltrim(substr($file, \strlen($this->projectDir)), '/');
-    }
-
-    return NULL;
-  }
-
-  private function getFileLink(string $file, int $line): string|false {
-    if ($fmt = $this->fileLinkFormat) {
-      return \is_string($fmt) ? strtr($fmt, [
-        '%f' => $file,
-        '%l' => $line,
-      ]) : $fmt->format($file, $line);
-    }
-
-    return FALSE;
+  private function getFileLink(string $file, int $line): string {
+    return $this->fileLinkFormat->format($file, $line);
   }
 
   /**
@@ -228,21 +213,13 @@ class HtmlErrorRenderer {
 
     if (NULL === $text) {
       $text = $file;
-      if (NULL !== $rel = $this->getFileRelative($text)) {
-        $rel = explode('/', $rel, 2);
-        $text = sprintf('<abbr title="%s%2$s">%s</abbr>%s', $this->projectDir, $rel[0], '/' . ($rel[1] ?? ''));
-      }
     }
 
     if (0 < $line) {
       $text .= ' at line ' . $line;
     }
 
-    if (FALSE !== $link = $this->getFileLink($file, $line)) {
-      return sprintf('<a href="%s" title="Click to open this file" class="file_link">%s</a>', $this->escape($link), $text);
-    }
-
-    return $text;
+    return sprintf('<a href="%s" title="Click to open this file" class="file_link">%s</a>', $this->escape($this->getFileLink($file, $line)), $text);
   }
 
   /**
@@ -267,8 +244,8 @@ class HtmlErrorRenderer {
       // Split multiline spans.
       $code = preg_replace_callback('#<span ([^>]++)>((?:[^<]*+<br \/>)++[^<]*+)</span>#', function ($m) {
         return "<span $m[1]>" . str_replace('<br />', "</span><br /><span $m[1]>", $m[2]) . '</span>';
-      }, $code);
-      $content = explode('<br />', $code);
+      }, (string) $code);
+      $content = explode('<br />', (string) $code);
 
       $lines = [];
       if (0 > $srcContext) {
@@ -276,7 +253,7 @@ class HtmlErrorRenderer {
       }
 
       for ($i = max($line - $srcContext, 1), $max = min($line + $srcContext, \count($content)); $i <= $max; ++$i) {
-        $lines[] = '<li' . ($i == $line ? ' class="selected"' : '') . '><code>' . $this->fixCodeMarkup($content[$i - 1]) . '</code></li>';
+        $lines[] = '<li' . ($i === $line ? ' class="selected"' : '') . '><code>' . $this->fixCodeMarkup($content[$i - 1]) . '</code></li>';
       }
 
       return '<ol start="' . max($line - $srcContext, 1) . '">' . implode("\n", $lines) . '</ol>';
@@ -337,6 +314,14 @@ class HtmlErrorRenderer {
     return '<path d="' . self::GHOST_ADDONS[date('m-d')] . '" fill="#fff" fill-opacity="0.6"></path>';
   }
 
+  /**
+   * Renders a template.
+   *
+   * @param string $name
+   *   The template file name.
+   * @param array<string, mixed> $context
+   *   The variables to pass to the template.
+   */
   private function include(string $name, array $context = []): string {
     extract($context, \EXTR_SKIP);
     ob_start();
@@ -347,7 +332,7 @@ class HtmlErrorRenderer {
         ->getPath() . '/templates/Error/';
     include is_file($root . $name) ? $root . $name : $name;
 
-    return trim(ob_get_clean());
+    return trim((string) ob_get_clean());
   }
 
   /**

@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Collects views data.
  */
-class ViewsDataCollector extends DataCollector implements HasPanelInterface {
+class ViewsDataCollector extends DataCollector implements HasPanelInterface, StructuredDataCollectorInterface {
 
   use StringTranslationTrait, PanelTrait;
 
@@ -26,8 +26,8 @@ class ViewsDataCollector extends DataCollector implements HasPanelInterface {
    *   The entity manager.
    */
   public function __construct(
-    private readonly ViewExecutableFactoryWrapper $viewExecutableFactory,
-    private readonly EntityTypeManagerInterface $entityManager,
+    protected ViewExecutableFactoryWrapper $viewExecutableFactory,
+    protected EntityTypeManagerInterface $entityManager,
   ) {
     $this->data['views'] = [];
   }
@@ -56,7 +56,8 @@ class ViewsDataCollector extends DataCollector implements HasPanelInterface {
           'render_time' => $view->getRenderTime(),
         ];
 
-        $entity = $storage->load($view->storage->id());
+        $view_id = $view->storage->id();
+        $entity = $view_id !== NULL ? $storage->load($view_id) : NULL;
         if ($entity?->hasLinkTemplate('edit-display-form') ?? FALSE) {
           $route = $entity->toUrl('edit-display-form');
           $route->setRouteParameter('display_id', $view->current_display);
@@ -88,10 +89,49 @@ class ViewsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * {@inheritdoc}
    */
+  public function getMetrics(): array {
+    $views = $this->getStructuredData()['views'];
+
+    return [
+      'views' => \count($views),
+      'time_ms' => \round(\array_sum(\array_column($views, 'total_ms')), 2),
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * Views are sorted by total time, slowest first.
+   */
+  public function getStructuredData(): array {
+    $views = [];
+    foreach ($this->data['views'] ?? [] as $view) {
+      $build = \round($view['build_time'] * 1000, 2);
+      $execute = \round($view['execute_time'] * 1000, 2);
+      $render = \round($view['render_time'] * 1000, 2);
+
+      $views[] = [
+        'id' => $view['id'],
+        'display' => $view['current_display'],
+        'build_ms' => $build,
+        'execute_ms' => $execute,
+        'render_ms' => $render,
+        'total_ms' => \round($build + $execute + $render, 2),
+      ];
+    }
+
+    \usort($views, static fn(array $a, array $b): int => $b['total_ms'] <=> $a['total_ms']);
+
+    return ['views' => $views];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function getPanel(): array {
     $views = $this->data['views'];
 
-    if (\count($views) == 0) {
+    if (\count($views) === 0) {
       return [
         '#markup' => '<p>' . $this->t('No views collected') . '</p>',
       ];

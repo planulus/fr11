@@ -8,6 +8,7 @@ use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\HtmlCommand;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\StatementInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Profiler\Profile;
@@ -69,16 +70,17 @@ class DatabaseController extends ControllerBase {
   public function explainAction(string $token, int $qid): AjaxResponse {
     $profile = $this->profiler->loadProfile($token);
 
-    if ($profile == NULL) {
+    if ($profile === NULL) {
       return new AjaxResponse('');
     }
 
     $query = $this->getQuery($profile, $qid);
 
-    $result = $this
+    $statement = $this
       ->database
-      ->query('EXPLAIN ' . $query['query'], (array) $query['args'])
-      ->fetchAll();
+      ->query('EXPLAIN ' . $query['query'], (array) $query['args']);
+    \assert($statement instanceof StatementInterface);
+    $result = $statement->fetchAll();
 
     $header = [];
     $rows = [];
@@ -115,7 +117,7 @@ class DatabaseController extends ControllerBase {
    * @param int $qid
    *   The query id.
    *
-   * @return array
+   * @return array<string, mixed>
    *   A loaded query.
    */
   private function getQuery(Profile $profile, int $qid): array {
@@ -124,7 +126,7 @@ class DatabaseController extends ControllerBase {
 
     $profile = $this->profiler->loadProfile($token);
 
-    if ($profile == NULL) {
+    if ($profile === NULL) {
       throw new NotFoundHttpException(\sprintf('Token %s does not exist.', $token));
     }
 

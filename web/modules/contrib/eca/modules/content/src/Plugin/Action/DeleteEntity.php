@@ -41,11 +41,11 @@ class DeleteEntity extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    if (!($entity instanceof ContentEntityInterface) || $entity->isNew()) {
+  public function execute(mixed $object = NULL): void {
+    if (!($object instanceof ContentEntityInterface) || $object->isNew()) {
       return;
     }
-    $entity->delete();
+    $object->delete();
   }
 
 }

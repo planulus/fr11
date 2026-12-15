@@ -5,11 +5,13 @@
  * Helper module for the Group plugin tests.
  */
 
+use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\group_test_plugin\Hook\EntityHooks;
+
 /**
  * Implements hook_entity_bundle_info_alter().
  */
+#[LegacyHook]
 function group_test_plugin_entity_bundle_info_alter(&$bundles) {
-  if (!empty($GLOBALS['specific_bundle_id'])) {
-    $bundles['group_relationship'][$GLOBALS['specific_bundle_id']]['class'] = '\Drupal\group_test_plugin\Entity\GroupedUserSpecific';
-  }
+  \Drupal::service(EntityHooks::class)->entityBundleInfoAlter($bundles);
 }

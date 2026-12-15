@@ -31,8 +31,8 @@ class LogsDataCollector extends DataCollector implements HasPanelInterface, Late
    *   The log message parser.
    */
   public function __construct(
-    private readonly LoggerInterface $logger,
-    private readonly LogMessageParserInterface $parser,
+    protected readonly LoggerInterface $logger,
+    protected readonly LogMessageParserInterface $parser,
   ) {
     $this->data['logs'] = [];
   }
@@ -53,7 +53,7 @@ class LogsDataCollector extends DataCollector implements HasPanelInterface, Late
   /**
    * {@inheritdoc}
    */
-  public function lateCollect() {
+  public function lateCollect(): void {
     $logger = $this->logger;
 
     if (
@@ -128,7 +128,7 @@ class LogsDataCollector extends DataCollector implements HasPanelInterface, Late
    *
    * @param string $message
    *   The message.
-   * @param array $context
+   * @param array<string, mixed> $context
    *   The context.
    *
    * @return string

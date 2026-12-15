@@ -229,20 +229,27 @@ class GroupRelationshipStorage extends SqlContentEntityStorage implements GroupR
 
       $result = [];
       if (!empty($plugin_ids)) {
-        // If the entity is config, we need to use the wrapper for it.
+        $query_entity_id = $entity_id;
+
+        // If no wrapper exists for a config entity, it means the entity was
+        // never grouped, so we can safely skip the query below.
         if ($entity instanceof ConfigEntityInterface) {
           $storage = $this->entityTypeManager->getStorage('group_config_wrapper');
           assert($storage instanceof ConfigWrapperStorageInterface);
-          $entity_id = $storage->wrapEntity($entity)->id();
+          $query_entity_id = ($wrapper = $storage->wrapEntity($entity, FALSE))
+            ? $wrapper->id()
+            : FALSE;
         }
 
-        $result = $this->database
-          ->select($this->dataTable, 'd')
-          ->fields('d', ['id'])
-          ->condition('entity_id', $entity_id)
-          ->condition('plugin_id', $plugin_ids, 'IN')
-          ->execute()
-          ->fetchCol();
+        if ($query_entity_id !== FALSE) {
+          $result = $this->database
+            ->select($this->dataTable, 'd')
+            ->fields('d', ['id'])
+            ->condition('entity_id', $query_entity_id)
+            ->condition('plugin_id', $plugin_ids, 'IN')
+            ->execute()
+            ->fetchCol();
+        }
       }
 
       $this->loadByEntityCache[$entity_type_id][$entity_id][$cache_key] = $result;
@@ -310,21 +317,28 @@ class GroupRelationshipStorage extends SqlContentEntityStorage implements GroupR
 
       $result = [];
       if (!empty($plugin_ids)) {
-        // If the entity is config, we need to use the wrapper for it.
+        $query_entity_id = $entity_id;
+
+        // If no wrapper exists for a config entity, it means the entity was
+        // never grouped, so we can safely skip the query below.
         if ($entity instanceof ConfigEntityInterface) {
           $storage = $this->entityTypeManager->getStorage('group_config_wrapper');
           assert($storage instanceof ConfigWrapperStorageInterface);
-          $entity_id = $storage->wrapEntity($entity)->id();
+          $query_entity_id = ($wrapper = $storage->wrapEntity($entity, FALSE))
+            ? $wrapper->id()
+            : FALSE;
         }
 
-        $result = $this->database
-          ->select($this->dataTable, 'd')
-          ->fields('d', ['id'])
-          ->condition('gid', $group_id)
-          ->condition('entity_id', $entity_id)
-          ->condition('plugin_id', $plugin_ids, 'IN')
-          ->execute()
-          ->fetchCol();
+        if ($query_entity_id !== FALSE) {
+          $result = $this->database
+            ->select($this->dataTable, 'd')
+            ->fields('d', ['id'])
+            ->condition('gid', $group_id)
+            ->condition('entity_id', $query_entity_id)
+            ->condition('plugin_id', $plugin_ids, 'IN')
+            ->execute()
+            ->fetchCol();
+        }
       }
 
       $this->loadByEntityAndGroupCache[$entity_type_id][$entity_id][$group_id][$cache_key] = $result;

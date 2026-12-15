@@ -5,15 +5,10 @@ declare(strict_types=1);
 namespace Drupal\Tests\webprofiler\Unit;
 
 use Drupal\Core\Access\AccessManager;
-use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
-use Drupal\Core\Config\Entity\ImportableEntityStorageInterface;
-use Drupal\Core\Entity\EntityHandlerInterface;
-use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\StringTranslation\TranslationManager;
 use Drupal\Core\Template\ComponentNodeVisitor;
 use Drupal\Core\Theme\ThemeNegotiator;
 use Drupal\Tests\UnitTestCase;
-use Drupal\webprofiler\Entity\ConfigEntityStorageDecorator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Yaml\Yaml;
@@ -56,7 +51,7 @@ class CoreCopyDriftTest extends UnitTestCase {
         TranslationManager::class,
         'doTranslate',
         'a2d056fb88619228fdc48fd7fa1e6f9ed47dbbc268eb0884d0320c84b59a0f04',
-        'Drupal\webprofiler\StringTranslation\TranslationManagerWrapper::doTranslate()',
+        'Drupal\webprofiler\StringTranslation\TraceableTranslationTrait::doTranslate()',
       ],
       'ThemeNegotiator::determineActiveTheme' => [
         ThemeNegotiator::class,
@@ -97,52 +92,6 @@ class CoreCopyDriftTest extends UnitTestCase {
         $copy,
         self::class,
       ),
-    );
-  }
-
-  /**
-   * Tests that the hand written config entity storage decorator is complete.
-   *
-   * ConfigEntityStorageDecorator declares one delegating method per method of
-   * the interfaces it implements. Core adding a method leaves a decorator that
-   * no longer satisfies the interface, and core removing one leaves a method
-   * that raises a fatal error when called, so both directions are checked.
-   */
-  public function testConfigEntityStorageDecoratorMatchesCoreInterfaces(): void {
-    $interfaces = [
-      ConfigEntityStorageInterface::class,
-      EntityStorageInterface::class,
-      ImportableEntityStorageInterface::class,
-      EntityHandlerInterface::class,
-    ];
-
-    $expected = [];
-    foreach ($interfaces as $interface) {
-      foreach ((new \ReflectionClass($interface))->getMethods() as $method) {
-        $expected[$method->getName()] = TRUE;
-      }
-    }
-    $expected = \array_keys($expected);
-
-    $declared = [];
-    $reflection = new \ReflectionClass(ConfigEntityStorageDecorator::class);
-    foreach ($reflection->getMethods() as $method) {
-      if ($method->getDeclaringClass()->getName() !== ConfigEntityStorageDecorator::class) {
-        continue;
-      }
-      if ($method->isConstructor()) {
-        continue;
-      }
-      $declared[] = $method->getName();
-    }
-
-    \sort($expected);
-    \sort($declared);
-
-    $this->assertSame(
-      $expected,
-      $declared,
-      'ConfigEntityStorageDecorator no longer mirrors the core storage interfaces. Add the delegating methods core gained, and remove the ones core dropped.',
     );
   }
 

@@ -7,7 +7,7 @@
   padding: 0 20px;
   cursor: pointer;
   text-decoration: none;
-  color: #55565b;
+  color: var(--admin-color-text-soft, #55565b);
   font-size: 16px;
 }
 
@@ -16,6 +16,6 @@
 }
 
 .webprofiler__tabs .active {
-  color: #003ecc;
-  border-bottom: 2px solid #003ecc;
+  color: var(--admin-color-primary, #003ecc);
+  border-bottom: 2px solid var(--admin-color-primary, #003ecc);
 }

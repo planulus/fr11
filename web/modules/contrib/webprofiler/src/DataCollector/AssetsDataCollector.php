@@ -26,8 +26,8 @@ class AssetsDataCollector extends DataCollector implements HasPanelInterface {
    *   The library discovery service.
    */
   public function __construct(
-    private readonly string $root,
-    private readonly LibraryDiscoveryInterface $libraryDiscovery,
+    protected readonly string $root,
+    protected LibraryDiscoveryInterface $libraryDiscovery,
   ) {
     $this->data['js'] = [];
     $this->data['css'] = [];
@@ -57,7 +57,7 @@ class AssetsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Add a javascript asset to collected data.
    *
-   * @param array $jsAsset
+   * @param array<string, array<string, mixed>> $jsAsset
    *   A javascript asset.
    */
   public function addJsAsset(array $jsAsset): void {
@@ -70,7 +70,7 @@ class AssetsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Add a css asset to collected data.
    *
-   * @param array $cssAsset
+   * @param array<string, array<string, mixed>> $cssAsset
    *   A css asset.
    */
   public function addCssAsset(array $cssAsset): void {
@@ -83,7 +83,7 @@ class AssetsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Set the libraries to collected data.
    *
-   * @param array $libraries
+   * @param string[] $libraries
    *   A list of libraries.
    */
   public function setLibraries(array $libraries): void {
@@ -102,7 +102,7 @@ class AssetsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Set the placeholders to collected data.
    *
-   * @param array $placeholders
+   * @param array<string, mixed> $placeholders
    *   A list of placeholders.
    */
   public function setPlaceholders(array $placeholders): void {
@@ -136,7 +136,7 @@ class AssetsDataCollector extends DataCollector implements HasPanelInterface {
    *   The number of libraries used in page.
    */
   public function getLibrariesCount(): int {
-    return \count($this->data['libraries']);
+    return \count($this->data['libraries'] ?? []);
   }
 
   /**
@@ -160,7 +160,7 @@ class AssetsDataCollector extends DataCollector implements HasPanelInterface {
         ],
         [
           'label' => $this->t('Libraries'),
-          'content' => $this->renderLibraries($this->data['libraries']),
+          'content' => $this->renderLibraries($this->data['libraries'] ?? []),
         ],
       ],
     ];
@@ -169,10 +169,10 @@ class AssetsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render a list of CSS files.
    *
-   * @param array $data
+   * @param array<string, array<string, mixed>> $data
    *   A list of CSS files.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the list of CSS files.
    */
   private function renderCss(array $data): array {
@@ -207,10 +207,10 @@ class AssetsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render a list of javascript files.
    *
-   * @param array $data
+   * @param array<string, array<string, mixed>> $data
    *   A list of javascript files.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the list of javascript files.
    */
   private function renderJs(array $data): array {
@@ -247,10 +247,10 @@ class AssetsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render the DrupalSettings array.
    *
-   * @param array $settings
+   * @param array<mixed> $settings
    *   The DrupalSettings array.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the DrupalSettings array.
    */
   private function renderSettings(array $settings): array {
@@ -266,10 +266,10 @@ class AssetsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render the Libraries array.
    *
-   * @param array $libraries
+   * @param array<string, array<string, mixed>|false> $libraries
    *   The Libraries array.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the Libraries array.
    */
   private function renderLibraries(array $libraries): array {

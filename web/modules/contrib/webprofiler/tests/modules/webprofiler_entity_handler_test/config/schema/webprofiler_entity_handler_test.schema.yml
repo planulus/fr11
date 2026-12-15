@@ -1,0 +1,21 @@
+webprofiler_entity_handler_test.handler.*:
+  type: config_entity
+  label: 'Handler test'
+  mapping:
+    id:
+      type: string
+      label: ID
+    label:
+      type: label
+      label: Label
+
+webprofiler_entity_handler_test.final.*:
+  type: config_entity
+  label: 'Final storage test'
+  mapping:
+    id:
+      type: string
+      label: ID
+    label:
+      type: label
+      label: Label

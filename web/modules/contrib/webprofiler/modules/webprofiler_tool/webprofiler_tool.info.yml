@@ -1,0 +1,13 @@
+name: 'WebProfiler Tool'
+type: module
+description: 'Exposes WebProfiler profiles and collector settings as Tool API tools, for AI agents and other callers.'
+package: Development
+core_version_requirement: ^11 || ^12
+dependencies:
+  - tool:tool
+  - webprofiler:webprofiler
+
+# Information added by Drupal.org packaging script on 2026-12-14
+version: '11.3.0'
+project: 'webprofiler'
+datestamp: 1797245185

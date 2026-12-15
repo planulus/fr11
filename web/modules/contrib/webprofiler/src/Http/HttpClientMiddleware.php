@@ -18,14 +18,14 @@ class HttpClientMiddleware {
   /**
    * List of request completed with success.
    *
-   * @var array
+   * @var list<array{request: \Psr\Http\Message\RequestInterface, response: \Psr\Http\Message\ResponseInterface, stats: \GuzzleHttp\TransferStats}>
    */
   private array $completedRequests;
 
   /**
    * List of failed requests.
    *
-   * @var array
+   * @var list<array{request: \Psr\Http\Message\RequestInterface, response: \Psr\Http\Message\ResponseInterface|null, message: string}>
    */
   private array $failedRequests;
 
@@ -74,7 +74,9 @@ class HttpClientMiddleware {
             return $response;
           },
           function ($reason) use ($request) {
-            $response = $reason instanceof RequestException
+            // Guzzle 7 has getResponse() on every RequestException, Guzzle 8
+            // only on the ResponseException subclass.
+            $response = $reason instanceof RequestException && \method_exists($reason, 'getResponse')
               ? $reason->getResponse()
               : NULL;
 
@@ -94,7 +96,7 @@ class HttpClientMiddleware {
   /**
    * Return the list of completed requests.
    *
-   * @return array
+   * @return list<array{request: \Psr\Http\Message\RequestInterface, response: \Psr\Http\Message\ResponseInterface, stats: \GuzzleHttp\TransferStats}>
    *   The list of completed requests.
    */
   public function getCompletedRequests(): array {
@@ -104,7 +106,7 @@ class HttpClientMiddleware {
   /**
    * Return the list of failed requests.
    *
-   * @return array
+   * @return list<array{request: \Psr\Http\Message\RequestInterface, response: \Psr\Http\Message\ResponseInterface|null, message: string}>
    *   The list of failed requests.
    */
   public function getFailedRequests(): array {

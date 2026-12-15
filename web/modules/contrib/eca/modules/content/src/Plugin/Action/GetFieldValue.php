@@ -116,21 +116,21 @@ class GetFieldValue extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    if (!($entity instanceof EntityInterface)) {
+  public function execute(mixed $object = NULL): void {
+    if (!($object instanceof EntityInterface)) {
       return;
     }
     $field_name = $this->getFieldName();
     $options = [
       'access' => 'view',
-      'auto_item' => !($entity instanceof FieldableEntityInterface && $entity->hasField($field_name)),
+      'auto_item' => !($object instanceof FieldableEntityInterface && $object->hasField($field_name)),
     ];
     $metadata = [];
     $token_name = $this->configuration['token_name'];
     $property_path = $this->normalizePropertyPath($field_name);
-    $read_target = $this->getTypedProperty($entity->getTypedData(), $property_path, $options, $metadata);
+    $read_target = $this->getTypedProperty($object->getTypedData(), $property_path, $options, $metadata);
     if (!isset($metadata['access']) || (!$read_target && $metadata['access']->isAllowed())) {
-      throw new \InvalidArgumentException(sprintf("The provided field %s does not exist as a property path on the %s entity having ID %s.", $property_path, $entity->getEntityTypeId(), $entity->id()));
+      throw new \InvalidArgumentException(sprintf("The provided field %s does not exist as a property path on the %s entity having ID %s.", $property_path, $object->getEntityTypeId(), $object->id()));
     }
 
     $token_data = $read_target;

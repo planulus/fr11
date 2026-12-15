@@ -31,27 +31,27 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
   /**
    * The name of the event dispatched before a request to a provider.
    */
-  private const EVENT_PRE_GENERATE = 'ai.pre_generate_response';
+  private const string EVENT_PRE_GENERATE = 'ai.pre_generate_response';
 
   /**
    * The name of the event dispatched after a request to a provider.
    */
-  private const EVENT_POST_GENERATE = 'ai.post_generate_response';
+  private const string EVENT_POST_GENERATE = 'ai.post_generate_response';
 
   /**
    * The name of the event dispatched when a streamed response is consumed.
    */
-  private const EVENT_POST_STREAMING = 'ai.post_streaming_response';
+  private const string EVENT_POST_STREAMING = 'ai.post_streaming_response';
 
   /**
    * The name of the event dispatched when a provider call throws.
    */
-  private const EVENT_EXCEPTION = 'Drupal\ai\Event\AiExceptionEvent';
+  private const string EVENT_EXCEPTION = 'Drupal\ai\Event\AiExceptionEvent';
 
   /**
    * The interface implemented by streamed chat responses.
    */
-  private const STREAMED_ITERATOR_INTERFACE = 'Drupal\ai\OperationType\Chat\StreamedChatMessageIteratorInterface';
+  private const string STREAMED_ITERATOR_INTERFACE = 'Drupal\ai\OperationType\Chat\StreamedChatMessageIteratorInterface';
 
   /**
    * The interface implemented by guardrails that scan a streamed response.
@@ -60,7 +60,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    * iterator instead of running them, so they never record a result on the
    * input.
    */
-  private const STREAMABLE_GUARDRAIL_INTERFACE = 'Drupal\ai\Guardrail\StreamableGuardrailInterface';
+  private const string STREAMABLE_GUARDRAIL_INTERFACE = 'Drupal\ai\Guardrail\StreamableGuardrailInterface';
 
   /**
    * The interface implemented by guardrails backed by a model.
@@ -68,7 +68,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    * The guardrails event subscriber skips these guardrails when the call is
    * made by another model backed guardrail.
    */
-  private const NON_DETERMINISTIC_GUARDRAIL_INTERFACE = 'Drupal\ai\Guardrail\NonDeterministicGuardrailInterface';
+  private const string NON_DETERMINISTIC_GUARDRAIL_INTERFACE = 'Drupal\ai\Guardrail\NonDeterministicGuardrailInterface';
 
   /**
    * AiDataCollector constructor.
@@ -115,7 +115,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
       // output during the pre generate event, or when a streamed response has
       // never been consumed.
       if ($call['status'] === 'pending') {
-        $this->data['calls'][$id]['status'] = $call['streamed'] ? 'unconsumed' : 'short_circuited';
+        $this->data['calls'][$id]['status'] = (bool) $call['streamed'] ? 'unconsumed' : 'short_circuited';
       }
     }
 
@@ -130,6 +130,18 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    *   The pre generate response event.
    */
   public function onPreGenerate(object $event): void {
+    \assert(
+      \method_exists($event, 'getRequestThreadId')
+      && \method_exists($event, 'getRequestParentId')
+      && \method_exists($event, 'getProviderId')
+      && \method_exists($event, 'getModelId')
+      && \method_exists($event, 'getOperationType')
+      && \method_exists($event, 'getTags')
+      && \method_exists($event, 'getConfiguration')
+      && \method_exists($event, 'getAllMetadata')
+      && \method_exists($event, 'getDebugData')
+      && \method_exists($event, 'getInput'),
+    );
     $id = $event->getRequestThreadId();
 
     $this->data['calls'][$id] = [
@@ -163,13 +175,20 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    *   The post generate response event.
    */
   public function onPostGenerate(object $event): void {
+    \assert(
+      \method_exists($event, 'getRequestThreadId')
+      && \method_exists($event, 'getOutput')
+      && \method_exists($event, 'getInput')
+      && \method_exists($event, 'getAllMetadata')
+      && \method_exists($event, 'getDebugData'),
+    );
     $id = $event->getRequestThreadId();
     if (!isset($this->data['calls'][$id])) {
       return;
     }
 
     $output = $event->getOutput();
-    $normalized = \method_exists($output, 'getNormalized') ? $output->getNormalized() : NULL;
+    $normalized = \is_object($output) && \method_exists($output, 'getNormalized') ? $output->getNormalized() : NULL;
     $streamed_interface = self::STREAMED_ITERATOR_INTERFACE;
     $streamed = $normalized instanceof $streamed_interface;
 
@@ -196,6 +215,11 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    *   The post streaming response event.
    */
   public function onPostStreaming(object $event): void {
+    \assert(
+      \method_exists($event, 'getRequestThreadId')
+      && \method_exists($event, 'getOutput')
+      && \method_exists($event, 'getInput'),
+    );
     $id = $event->getRequestThreadId();
     if (!isset($this->data['calls'][$id])) {
       return;
@@ -213,6 +237,13 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    *   The AI exception event.
    */
   public function onException(object $event): void {
+    \assert(
+      \method_exists($event, 'getRequestThreadId')
+      && \property_exists($event, 'exception')
+      && \method_exists($event, 'getMessage')
+      && \method_exists($event, 'getInput')
+      && \method_exists($event, 'getForcedOutputObject'),
+    );
     $id = $event->getRequestThreadId();
     if (!isset($this->data['calls'][$id])) {
       return;
@@ -251,7 +282,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
   /**
    * Returns the collected calls.
    *
-   * @return array
+   * @return array<string, array<string, mixed>>
    *   The collected calls.
    */
   public function getCalls(): array {
@@ -364,7 +395,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
   /**
    * Returns the providers used during the request, keyed by provider id.
    *
-   * @return array
+   * @return array<string, int>
    *   The number of calls per provider.
    */
   public function getProviders(): array {
@@ -374,7 +405,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
   /**
    * Returns the models used during the request, keyed by model id.
    *
-   * @return array
+   * @return array<string, int>
    *   The number of calls per model.
    */
   public function getModels(): array {
@@ -451,7 +482,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    * @param mixed $input
    *   The input of the call.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The collected input data.
    */
   private function collectInput(mixed $input): array {
@@ -485,7 +516,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
 
     if (\method_exists($input, 'getChatTools')) {
       $tools = $input->getChatTools();
-      if ($tools !== NULL && \method_exists($tools, 'renderToolsArray')) {
+      if (\is_object($tools) && \method_exists($tools, 'renderToolsArray')) {
         $data['tools'] = $tools->renderToolsArray();
       }
     }
@@ -504,7 +535,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    * @param object $message
    *   The chat message.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The collected message data.
    */
   private function collectMessage(object $message): array {
@@ -517,7 +548,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
 
     if (\method_exists($message, 'getFiles')) {
       foreach ($message->getFiles() as $file) {
-        $data['files'][] = \method_exists($file, 'getFileName') ? $file->getFileName() : \get_class($file);
+        $data['files'][] = \is_object($file) && \method_exists($file, 'getFileName') ? $file->getFileName() : \get_class($file);
       }
     }
 
@@ -534,7 +565,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    * @param mixed $output
    *   The output of the call.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The collected output data.
    */
   private function collectOutput(mixed $output): array {
@@ -583,7 +614,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
 
     if (\method_exists($output, 'getRateLimits')) {
       $limits = $output->getRateLimits();
-      if (!\method_exists($limits, 'empty') || !$limits->empty()) {
+      if (!\is_object($limits) || !\method_exists($limits, 'empty') || !$limits->empty()) {
         $data['rate_limits'] = \array_filter(
           (array) $limits,
           static fn ($value) => $value !== NULL,
@@ -617,7 +648,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    * @param mixed $raw
    *   The raw output of the provider.
    *
-   * @return array
+   * @return list<string>
    *   The finish reasons, empty when none can be determined.
    */
   private function extractFinishReasons(mixed $raw): array {
@@ -654,7 +685,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    * @param mixed $input
    *   The input of the call.
    *
-   * @return array
+   * @return list<array<string, mixed>>
    *   The collected guardrail results.
    */
   private function collectGuardrails(mixed $input): array {
@@ -665,14 +696,14 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
     $guardrails = [];
     foreach ($input->getAllGuardrailResults() as $mode => $results) {
       foreach ($results as $result) {
-        $type = \explode('\\', \get_class($result));
+        $type = \explode('\\', $result::class);
 
         $guardrails[] = [
           'mode' => $mode,
           'label' => (string) $result->getGuardrailLabel(),
           'type' => \end($type),
           'message' => $result->getMessage(),
-          'score' => \method_exists($result, 'getScore') ? $result->getScore() : NULL,
+          'score' => \is_object($result) && \method_exists($result, 'getScore') ? $result->getScore() : NULL,
           'stop' => $result->stop(),
           'context' => $this->snapshot($result->getContext()),
         ];
@@ -692,7 +723,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    * @param mixed $input
    *   The input of the call.
    *
-   * @return array
+   * @return list<array<string, mixed>>
    *   The guardrail sets, each with its guardrails keyed by mode.
    */
   private function collectGuardrailSets(mixed $input): array {
@@ -705,7 +736,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
       $collected = [
         'id' => (string) $set->id(),
         'label' => (string) $set->label(),
-        'stop_threshold' => \method_exists($set, 'getStopThreshold') ? $set->getStopThreshold() : NULL,
+        'stop_threshold' => \is_object($set) && \method_exists($set, 'getStopThreshold') ? $set->getStopThreshold() : NULL,
         'pre' => [],
         'post' => [],
       ];
@@ -750,10 +781,10 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    * run: it was skipped, or it scanned the stream without recording a result.
    * A result without a configured guardrail was recorded by third party code.
    *
-   * @param array $call
+   * @param array<string, mixed> $call
    *   The collected call.
    *
-   * @return array
+   * @return list<array<string, mixed>>
    *   One entry per configured guardrail and per unmatched result, with the
    *   set, the guardrail, the mode, the status and the result when recorded.
    */
@@ -808,7 +839,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
   /**
    * Derives the status of a guardrail from the result it recorded.
    *
-   * @param array $result
+   * @param array<string, mixed> $result
    *   The collected result.
    *
    * @return string
@@ -819,29 +850,29 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
       'PassResult' => 'pass',
       'StopResult' => 'stop',
       'RewriteInputResult', 'RewriteOutputResult' => 'rewrite',
-      default => $result['stop'] ? 'stop' : 'other',
+      default => (bool) $result['stop'] ? 'stop' : 'other',
     };
   }
 
   /**
    * Derives the status of a configured guardrail that recorded no result.
    *
-   * @param array $guardrail
+   * @param array<string, mixed> $guardrail
    *   The configured guardrail.
    * @param string $mode
    *   The mode the guardrail is configured for.
-   * @param array $call
+   * @param array<string, mixed> $call
    *   The collected call.
    *
    * @return string
    *   One of streamed, nested or skipped.
    */
   private function guardrailSkipStatus(array $guardrail, string $mode, array $call): string {
-    if ($mode === 'post' && $call['streamed'] && $guardrail['streamable']) {
+    if ($mode === 'post' && (bool) $call['streamed'] && (bool) $guardrail['streamable']) {
       return 'streamed';
     }
 
-    if ($guardrail['non_deterministic'] && $call['parent_id'] !== NULL) {
+    if ((bool) $guardrail['non_deterministic'] && $call['parent_id'] !== NULL) {
       return 'nested';
     }
 
@@ -854,10 +885,10 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    * A call made by an agent, or by a guardrail backed by a model, declares the
    * call it originates from as its parent.
    *
-   * @param array $calls
+   * @param array<string, array<string, mixed>> $calls
    *   The collected calls.
    *
-   * @return array
+   * @return array<string, array<string, mixed>>
    *   The collected calls, with their depth.
    */
   private function addDepth(array $calls): array {
@@ -883,10 +914,10 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
   /**
    * Computes the request wide totals.
    *
-   * @param array $calls
+   * @param array<string, array<string, mixed>> $calls
    *   The collected calls.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The request wide totals.
    */
   private function summarize(array $calls): array {
@@ -961,7 +992,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
   /**
    * Renders the request wide totals.
    *
-   * @return array
+   * @return list<array<string, mixed>>
    *   The render array of the totals.
    */
   private function renderMetrics(): array {
@@ -1006,7 +1037,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
   /**
    * Renders the list of calls.
    *
-   * @return array
+   * @return list<array<string, mixed>>
    *   The render array of the list of calls.
    */
   private function renderCalls(): array {
@@ -1030,7 +1061,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
         (string) $this->t('Model') => $call['model'],
         (string) $this->t('Operation type') => $call['operation_type'],
         (string) $this->t('Duration') => $call['duration'] !== NULL ? $this->renderTime($call['duration']) : $this->t('n/a'),
-        (string) $this->t('Streamed') => $call['streamed'] ? $this->t('Yes') : $this->t('No'),
+        (string) $this->t('Streamed') => (bool) $call['streamed'] ? $this->t('Yes') : $this->t('No'),
         (string) $this->t('Request thread id') => $call['id'],
         (string) $this->t('Tags') => \implode(', ', $call['tags']),
       ];
@@ -1104,7 +1135,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
   /**
    * Renders the label of the status of a call.
    *
-   * @param array $call
+   * @param array<string, mixed> $call
    *   The call.
    *
    * @return string
@@ -1124,12 +1155,12 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
   /**
    * Renders a list of chat messages.
    *
-   * @param array $messages
+   * @param list<array<string, mixed>> $messages
    *   The messages to render.
    * @param string $label
    *   The list's label.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the list of messages.
    */
   private function renderMessages(array $messages, string $label): array {
@@ -1183,7 +1214,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
    * Every configured guardrail is listed, whether it passed, stopped or
    * rewrote the call, or never recorded a result.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the list of guardrails.
    */
   private function renderGuardrails(): array {
@@ -1287,7 +1318,7 @@ class AiDataCollector extends DataCollector implements HasPanelInterface, EventS
   /**
    * Renders the tools offered to the providers and the tools they asked for.
    *
-   * @return array
+   * @return list<array<string, mixed>>
    *   The render array of the list of tools.
    */
   private function renderTools(): array {

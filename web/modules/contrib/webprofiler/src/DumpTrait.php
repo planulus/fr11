@@ -29,7 +29,7 @@ trait DumpTrait {
    *
    * @var resource
    */
-  private $output;
+  protected $output;
 
   /**
    * Dump a Data object.
@@ -39,12 +39,14 @@ trait DumpTrait {
    * @param int $maxDepth
    *   The maximum depth to dump.
    *
-   * @return array|string
+   * @return array<mixed>|string
    *   The dumped data.
    */
   public function dumpData(Data $data, int $maxDepth = 0): array|string {
     $dumper = new HtmlDumper();
-    $dumper->setOutput($this->output = \fopen('php://memory', 'r+b'));
+    $output = \fopen('php://memory', 'r+b');
+    \assert($output !== FALSE);
+    $dumper->setOutput($this->output = $output);
     $dumper->setTheme('light');
 
     $file_link_formatter = \Drupal::service('webprofiler.file_link_formatter');

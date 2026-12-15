@@ -24,7 +24,7 @@ class RoutingDataCollector extends DataCollector implements HasPanelInterface {
    *   The route provider.
    */
   public function __construct(
-    private readonly RouteProviderInterface $routeProvider,
+    protected RouteProviderInterface $routeProvider,
   ) {
   }
 
@@ -40,7 +40,7 @@ class RoutingDataCollector extends DataCollector implements HasPanelInterface {
    */
   public function collect(Request $request, Response $response, ?\Throwable $exception = NULL): void {
     // If the data has already been collected, don't collect it again.
-    if ($this->data != NULL && \count($this->data['routing']) > 0) {
+    if (\count($this->data['routing'] ?? []) > 0) {
       return;
     }
 
@@ -75,6 +75,9 @@ class RoutingDataCollector extends DataCollector implements HasPanelInterface {
 
   /**
    * Twig callback for displaying the routes.
+   *
+   * @return list<array{name: string, path: string, defaults: array<string, mixed>, requirements: array<string, string>, options: array<string, mixed>}>
+   *   The routes.
    */
   public function routing(): array {
     return $this->data['routing'];
@@ -119,7 +122,7 @@ class RoutingDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render the controller data.
    *
-   * @param array $data
+   * @param array<string, mixed> $data
    *   The controller data.
    */
   private function renderControllerData(array $data): TranslatableMarkup|string {

@@ -23,7 +23,7 @@ class ThemeNegotiatorWrapper extends ThemeNegotiator {
   /**
    * {@inheritdoc}
    */
-  public function determineActiveTheme(RouteMatchInterface $route_match) {
+  public function determineActiveTheme(RouteMatchInterface $route_match): ?string {
     foreach ($this->negotiators as $negotiator_id) {
       $negotiator = $this->classResolver->getInstanceFromDefinition($negotiator_id);
       \assert($negotiator instanceof ThemeNegotiatorInterface);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\webprofiler\Config;
 
 use Drupal\Core\Config\ConfigFactory;
+use Drupal\Core\Config\ImmutableConfig;
 use Drupal\webprofiler\DataCollector\ConfigDataCollector;
 
 /**
@@ -22,7 +23,7 @@ class ConfigFactoryWrapper extends ConfigFactory {
   /**
    * {@inheritdoc}
    */
-  public function get($name) {
+  public function get($name): ImmutableConfig {
     $result = parent::get($name);
     $this->dataCollector->addConfig($name, $result);
 
@@ -31,8 +32,11 @@ class ConfigFactoryWrapper extends ConfigFactory {
 
   /**
    * {@inheritdoc}
+   *
+   * @param array<mixed> $names
+   *   List of names of configuration objects.
    */
-  public function loadMultiple(array $names) {
+  public function loadMultiple(array $names): array {
     $results = parent::loadMultiple($names);
     foreach ($results as $name => $result) {
       $this->dataCollector->addConfig($name, $result);

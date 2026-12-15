@@ -31,13 +31,15 @@ class WebprofilerMiddleware implements HttpKernelInterface {
    * {@inheritdoc}
    */
   public function handle(Request $request, int $type = self::MAIN_REQUEST, bool $catch = TRUE): Response {
+    /** @var list<string> $keys */
+    $keys = \array_keys(Database::getAllConnectionInfo());
     \array_map(static function (string $key): void {
       $connection = Database::getConnection($key);
       $connection->enableEvents([
         StatementExecutionStartEvent::class,
         StatementExecutionEndEvent::class,
       ]);
-    }, \array_keys(Database::getAllConnectionInfo()));
+    }, $keys);
 
     return $this->httpKernel->handle($request, $type, $catch);
   }

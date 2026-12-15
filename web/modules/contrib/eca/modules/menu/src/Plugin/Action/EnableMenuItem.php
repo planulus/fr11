@@ -84,7 +84,7 @@ class EnableMenuItem extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
+  public function execute(mixed $object = NULL): void {
     $menuItemId = (string) $this->tokenService->replace($this->configuration['menu_item']);
     $definition = $this->menuLinkManager->getDefinition($menuItemId);
     // Set the 'enabled' value based on the configuration, and save.

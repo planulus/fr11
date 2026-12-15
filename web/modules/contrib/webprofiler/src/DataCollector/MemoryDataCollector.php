@@ -11,7 +11,7 @@ use Symfony\Component\HttpKernel\DataCollector\LateDataCollectorInterface;
 /**
  * Collects memory data.
  */
-class MemoryDataCollector extends DataCollector implements HasPanelInterface, LateDataCollectorInterface {
+class MemoryDataCollector extends DataCollector implements HasPanelInterface, LateDataCollectorInterface, StructuredDataCollectorInterface {
 
   use DataCollectorTrait, PanelTrait;
 
@@ -42,7 +42,7 @@ class MemoryDataCollector extends DataCollector implements HasPanelInterface, La
   /**
    * {@inheritdoc}
    */
-  public function lateCollect() {
+  public function lateCollect(): void {
     $this->updateMemoryUsage();
   }
 
@@ -83,9 +83,26 @@ class MemoryDataCollector extends DataCollector implements HasPanelInterface, La
   /**
    * {@inheritdoc}
    */
+  public function getMetrics(): array {
+    return [
+      'peak_bytes' => $this->getMemory(),
+      'limit_bytes' => $this->getMemoryLimit(),
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getStructuredData(): array {
+    return $this->getMetrics();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function getPanel(): array {
     $memoryLimit = $this->getMemoryLimit();
-    $memoryLimitText = $memoryLimit == -1 ? $this->t('Unlimited') : \sprintf('%.0f MiB', $memoryLimit / 1024 / 1024);
+    $memoryLimitText = $memoryLimit < 0 ? $this->t('Unlimited') : \sprintf('%.0f MiB', $memoryLimit / 1024 / 1024);
 
     $rows = [
       [

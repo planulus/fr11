@@ -56,7 +56,7 @@ class ConfigWrapperTest extends GroupKernelTestBase {
   /**
    * Tests the wrapped config entity ID getter.
    *
-   * @covers ::testGetConfigEntityId
+   * @covers ::getConfigEntityId
    */
   public function testGetConfigEntityId() {
     $this->installNodeTypePlugin();

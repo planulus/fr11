@@ -47,10 +47,15 @@ class EntityFieldValueEmpty extends ConditionBase {
     if ($entity instanceof EntityInterface) {
       $is_empty = NULL;
       $property = NULL;
-      while ($property_path && !($property = $this->getTypedProperty($entity->getTypedData(), $property_path, $options))) {
+      // Collects the cacheability of every entity along the property path.
+      $metadata = [];
+      while ($property_path && !($property = $this->getTypedProperty($entity->getTypedData(), $property_path, $options, $metadata))) {
         // Property does not exist, which means it's empty.
         $is_empty = TRUE;
         $property_path = implode('.', array_slice(explode('.', $property_path), 0, -1));
+      }
+      if (isset($metadata['cache'])) {
+        $this->addCacheableDependency($metadata['cache']);
       }
       if (($is_empty === NULL) && $property) {
         $is_empty = method_exists($property, 'isEmpty') ? $property->isEmpty() : empty($property->getValue());
@@ -60,7 +65,11 @@ class EntityFieldValueEmpty extends ConditionBase {
         // negative. Load the referenced entities to make sure, that they
         // really exist.
         if ($property instanceof EntityReferenceFieldItemListInterface) {
-          $is_empty = empty($property->referencedEntities());
+          $referenced = $property->referencedEntities();
+          foreach ($referenced as $referenced_entity) {
+            $this->addCacheableDependency($referenced_entity);
+          }
+          $is_empty = empty($referenced);
         }
         elseif ($property instanceof EntityReferenceItem) {
           $items = $property->getParent();
@@ -69,6 +78,9 @@ class EntityFieldValueEmpty extends ConditionBase {
             if ($entities) {
               foreach ($items as $delta => $item) {
                 if (($item === $property) || ($item->getValue() === $property->getValue())) {
+                  if (isset($entities[$delta])) {
+                    $this->addCacheableDependency($entities[$delta]);
+                  }
                   $is_empty = !isset($entities[$delta]);
                   break;
                 }

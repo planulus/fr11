@@ -6,6 +6,7 @@ namespace Drupal\webprofiler\Plugin\Tracer;
 
 use Drupal\tracer\TracerInterface;
 use Symfony\Component\Stopwatch\Stopwatch;
+use Symfony\Component\Stopwatch\StopwatchEvent;
 
 /**
  * Tracer that uses Symfony Stopwatch as a backend.
@@ -28,6 +29,16 @@ class StopwatchTracer implements TracerInterface {
 
   /**
    * {@inheritdoc}
+   *
+   * @param string $category
+   *   Span category.
+   * @param string $name
+   *   Span name.
+   * @param array<mixed> $attributes
+   *   Span extra attributes.
+   *
+   * @return object
+   *   The new span.
    */
   public function start(string $category, string $name, array $attributes = []): object {
     return $this->tracer->start($name, $category);
@@ -55,6 +66,7 @@ class StopwatchTracer implements TracerInterface {
    * {@inheritdoc}
    */
   public function stop(object $span): void {
+    \assert($span instanceof StopwatchEvent);
     try {
       $span->stop();
     }
@@ -65,6 +77,9 @@ class StopwatchTracer implements TracerInterface {
 
   /**
    * {@inheritdoc}
+   *
+   * @return \Symfony\Component\Stopwatch\StopwatchEvent[]
+   *   All traced spans.
    */
   public function getEvents(): array {
     return $this->tracer->getSectionEvents('__root__');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\eca_htmx\Plugin\ECA\Condition;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\eca\Attribute\EcaCondition;
 use Drupal\eca\Plugin\ECA\Condition\ConditionBase;
@@ -35,6 +36,13 @@ class IsHtmxRequest extends ConditionBase {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->htmxRequestInfo = $container->get('eca_htmx.request_info');
     return $instance;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheContexts(): array {
+    return Cache::mergeContexts(parent::getCacheContexts(), ['headers:HX-Request']);
   }
 
   /**

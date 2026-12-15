@@ -65,7 +65,7 @@ class AccessManagerWrapperTest extends KernelTestBase {
       '123',
       '456',
       'test_hash',
-      $this->createMock(AccountInterface::class),
+      $this->createStub(AccountInterface::class),
     ];
     $converted = $method->invoke($this->accessManager, $callable, $arguments);
 
@@ -96,7 +96,7 @@ class AccessManagerWrapperTest extends KernelTestBase {
       return TRUE;
     };
 
-    $account = $this->createMock(AccountInterface::class);
+    $account = $this->createStub(AccountInterface::class);
     $options = ['key' => 'value'];
     $arguments = [$account, $options];
 

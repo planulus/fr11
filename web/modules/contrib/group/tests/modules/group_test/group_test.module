@@ -5,13 +5,14 @@
  * Helper module for the Group tests.
  */
 
+use Drupal\Core\Hook\Attribute\LegacyHook;
 use Drupal\user\UserInterface;
+use Drupal\group_test\Hook\EntityHooks;
 
 /**
  * Implements hook_ENTITY_TYPE_update().
  */
+#[LegacyHook]
 function group_test_user_update(UserInterface $user) {
-  if ($user->getChangedTime() == 123456789) {
-    $user->setChangedTime(530496000)->save();
-  }
+  \Drupal::service(EntityHooks::class)->testUserUpdate($user);
 }

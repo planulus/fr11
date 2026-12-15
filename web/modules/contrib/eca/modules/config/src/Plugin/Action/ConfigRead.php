@@ -62,7 +62,7 @@ class ConfigRead extends ConfigActionBase {
         while (($key = array_shift($key_parts)) !== NULL) {
           if (is_iterable($value)) {
             foreach ($value as $k => $element) {
-              if ($k === $key) {
+              if ((string) $k === $key) {
                 $value = $element;
                 continue 2;
               }

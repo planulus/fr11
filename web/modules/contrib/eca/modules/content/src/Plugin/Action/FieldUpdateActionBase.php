@@ -185,8 +185,8 @@ abstract class FieldUpdateActionBase extends ActionBase implements ConfigurableI
    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    * @throws \Drupal\Core\TypedData\Exception\ReadOnlyException
    */
-  public function execute(mixed $entity = NULL): void {
-    if (!($entity instanceof FieldableEntityInterface)) {
+  public function execute(mixed $object = NULL): void {
+    if (!($object instanceof FieldableEntityInterface)) {
       return;
     }
     $method = $this->configuration['method'] ?? ($this->defaultConfiguration()['method'] ?? 'set:clear');
@@ -200,11 +200,11 @@ abstract class FieldUpdateActionBase extends ActionBase implements ConfigurableI
     $values_changed = FALSE;
     foreach ($this->getFieldsToUpdate() as $field => $values) {
       $metadata = [];
-      if (!($update_target = $this->getTypedProperty($entity->getTypedData(), $field, $options, $metadata))) {
-        throw new \InvalidArgumentException(sprintf("The provided field %s does not exist as a property path on the %s entity having ID %s.", $field, $entity->getEntityTypeId(), $entity->id()));
+      if (!($update_target = $this->getTypedProperty($object->getTypedData(), $field, $options, $metadata))) {
+        throw new \InvalidArgumentException(sprintf("The provided field %s does not exist as a property path on the %s entity having ID %s.", $field, $object->getEntityTypeId(), $object->id()));
       }
       if (empty($metadata['entities'])) {
-        throw new \RuntimeException(sprintf("The provided field %s does not resolve for entities to be saved from the %s entity having ID %s.", $field, $entity->getEntityTypeId(), $entity->id()));
+        throw new \RuntimeException(sprintf("The provided field %s does not resolve for entities to be saved from the %s entity having ID %s.", $field, $object->getEntityTypeId(), $object->id()));
       }
       $property_name = $update_target->getName();
       $delta = 0;
@@ -219,7 +219,7 @@ abstract class FieldUpdateActionBase extends ActionBase implements ConfigurableI
       $is_property_name_explicit = in_array($property_name, $metadata['parts'], TRUE);
       $is_delta_explicit = in_array((string) $delta, $metadata['parts'], TRUE);
       if (!($update_target instanceof FieldItemListInterface)) {
-        throw new \InvalidArgumentException(sprintf("The provided field %s does not resolve to a field on the %s entity having ID %s.", $field, $entity->getEntityTypeId(), $entity->id()));
+        throw new \InvalidArgumentException(sprintf("The provided field %s does not resolve to a field on the %s entity having ID %s.", $field, $object->getEntityTypeId(), $object->id()));
       }
       if ($values instanceof ListInterface) {
         $values = $values->getValue();
@@ -706,13 +706,25 @@ abstract class FieldUpdateActionBase extends ActionBase implements ConfigurableI
     $result = $entity->access($entity_op, $account, TRUE);
 
     $options = ['auto_append' => TRUE, 'access' => 'update'];
-    foreach (array_keys($this->getFieldsToUpdate()) as $field) {
+    $fields_to_update = $this->getFieldsToUpdate();
+    foreach (array_keys($fields_to_update) as $field) {
       $metadata = [];
       $update_target = $this->getTypedProperty($entity->getTypedData(), $field, $options, $metadata);
       if (!isset($metadata['access']) || (!$update_target && $metadata['access']->isAllowed())) {
         throw new \InvalidArgumentException(sprintf("The provided field %s does not exist as a property path on the %s entity having ID %s.", $field, $entity->getEntityTypeId(), $entity->id()));
       }
       $result = $result->andIf($metadata['access']);
+    }
+
+    // Core actions require field access; ECA actions keep path-based semantics.
+    if (!($this instanceof EcaFieldUpdateActionInterface) && $entity instanceof FieldableEntityInterface) {
+      foreach (array_keys($fields_to_update) as $field) {
+        if (!$entity->hasField($field)) {
+          $result = $result->andIf(AccessResult::forbidden(sprintf("The field %s does not exist on the %s entity type.", $field, $entity->getEntityTypeId())));
+          continue;
+        }
+        $result = $result->andIf($entity->get($field)->access('edit', $account, TRUE));
+      }
     }
 
     return $return_as_object ? $result : $result->isAllowed();

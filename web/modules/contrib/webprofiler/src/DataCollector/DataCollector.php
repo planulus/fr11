@@ -25,7 +25,7 @@ abstract class DataCollector implements DataCollectorInterface {
   use DependencySerializationTrait;
 
   /**
-   * @var array|Data
+   * @var array<string, mixed>|Data
    */
   protected array|Data $data = [];
 

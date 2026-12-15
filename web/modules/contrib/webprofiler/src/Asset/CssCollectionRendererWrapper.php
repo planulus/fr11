@@ -28,6 +28,12 @@ class CssCollectionRendererWrapper implements AssetCollectionRendererInterface {
 
   /**
    * {@inheritdoc}
+   *
+   * @param array<mixed> $assets
+   *   An asset collection.
+   *
+   * @return array<int|string, mixed>
+   *   A render array to render the asset collection.
    */
   public function render(array $assets): array {
     $this->dataCollector->addCssAsset($assets);

@@ -42,6 +42,7 @@ class AccessManagerWrapper extends AccessManager {
       throw new AccessException("Access error in $service_id. Access services must return an object that implements AccessResultInterface.");
     }
 
+    \assert(\is_array($callable));
     $this->dataCollector->addAccessCheck($service_id, $callable);
 
     return $service_access;
@@ -81,6 +82,7 @@ class AccessManagerWrapper extends AccessManager {
       $reflection = \ReflectionMethod::createFromMethodName($callable);
     }
     else {
+      \assert($callable instanceof \Closure || \is_string($callable));
       $reflection = new \ReflectionFunction($callable);
     }
 

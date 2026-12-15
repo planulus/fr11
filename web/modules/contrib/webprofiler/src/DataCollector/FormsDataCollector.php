@@ -24,7 +24,7 @@ class FormsDataCollector extends DataCollector implements HasPanelInterface {
    *   The form builder.
    */
   public function __construct(
-    private readonly FormBuilderInterface $formBuilder,
+    protected FormBuilderInterface $formBuilder,
   ) {
     $this->data['forms'] = [];
   }
@@ -57,7 +57,7 @@ class FormsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Return the list of collected forms.
    *
-   * @return array
+   * @return array<string, array<string, mixed>>
    *   The list of collected forms.
    */
   public function getForms(): array {
@@ -81,7 +81,7 @@ class FormsDataCollector extends DataCollector implements HasPanelInterface {
     $build = [];
     $forms = $this->data['forms'];
 
-    if (\count($forms) == 0) {
+    if (\count($forms) === 0) {
       return [
         '#markup' => '<p>' . $this->t('No forms collected') . '</p>',
       ];
@@ -97,12 +97,12 @@ class FormsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render all elements of a form.
    *
-   * @param array $form
+   * @param array<string, mixed> $form
    *   The form.
    * @param string $form_id
    *   The form id.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array for the form.
    */
   public function renderForm(array $form, string $form_id): array {
@@ -133,25 +133,25 @@ class FormsDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render a single form element.
    *
-   * @param array $elements
+   * @param array<string, array<string, mixed>> $elements
    *   Form elements.
    * @param string $parent
    *   Internal use. The parent element name.
    *
-   * @return array
+   * @return list<list<mixed>>
    *   A row for the table.
    */
   public function renderElement(array $elements, string $parent = ''): array {
     $rows = [];
 
     foreach ($elements as $name => $element) {
-      $label = $parent == '' ? $name : \implode(' > ', [$parent, $name]);
+      $label = $parent === '' ? $name : \implode(' > ', [$parent, $name]);
 
       $rows[] = [
         $label,
         $element['#title'],
         $element['#type'],
-        $element['#access'] ? 'Yes' : 'No',
+        (bool) $element['#access'] ? 'Yes' : 'No',
       ];
 
       if (isset($element['#children'])) {

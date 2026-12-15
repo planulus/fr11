@@ -41,13 +41,13 @@ final class ComponentNodeVisitor implements NodeVisitorInterface {
   /**
    * {@inheritdoc}
    */
-  public function leaveNode(Node $node, Environment $env): ?Node {
+  public function leaveNode(Node $node, Environment $env): Node {
     if (!$node instanceof ModuleNode) {
       return $node;
     }
     $component = $this->getComponent($node);
 
-    if ($component == NULL) {
+    if ($component === NULL) {
       return $node;
     }
 
@@ -67,7 +67,8 @@ final class ComponentNodeVisitor implements NodeVisitorInterface {
    */
   protected function getComponent(Node $node): ?Component {
     $component_id = $node->getTemplateName();
-    if (!\preg_match('/^[a-z]([a-zA-Z0-9_-]*[a-zA-Z0-9])*:[a-z]([a-zA-Z0-9_-]*[a-zA-Z0-9])*$/', $component_id)) {
+    \assert($component_id !== NULL);
+    if (\preg_match('/^[a-z]([a-zA-Z0-9_-]*[a-zA-Z0-9])*:[a-z]([a-zA-Z0-9_-]*[a-zA-Z0-9])*$/', $component_id) !== 1) {
       return NULL;
     }
     try {

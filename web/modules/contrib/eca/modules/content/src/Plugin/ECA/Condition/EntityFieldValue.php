@@ -171,7 +171,13 @@ class EntityFieldValue extends StringComparisonBase {
       'auto_item' => FALSE,
       'access' => FALSE,
     ];
-    if ($entity && ($list = $this->getTypedProperty($entity->getTypedData(), $field_name, $options))) {
+    // Collects the cacheability of every entity along the property path.
+    $metadata = [];
+    $list = $entity ? $this->getTypedProperty($entity->getTypedData(), $field_name, $options, $metadata) : NULL;
+    if (isset($metadata['cache'])) {
+      $this->addCacheableDependency($metadata['cache']);
+    }
+    if ($list) {
       if (!($list instanceof TraversableTypedDataInterface)) {
         $list = [$list];
       }

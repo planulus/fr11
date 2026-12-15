@@ -34,11 +34,17 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @param mixed $cid
+   *   The cache ID of the data to retrieve.
+   * @param mixed $allow_invalid
+   *   (optional) If TRUE, a cache item may be returned even if it is expired or
+   *   has been invalidated.
    */
   public function get($cid, $allow_invalid = FALSE): object|bool {
     $cache = $this->cacheBackend->get($cid, $allow_invalid);
 
-    if ($cache) {
+    if ($cache !== FALSE) {
       $cache_copy = new \stdClass();
       $cache_copy->cid = $cid;
       $cache_copy->expire = $cache->expire;
@@ -55,6 +61,14 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @param string[] $cids
+   *   An array of cache IDs for the data to retrieve. This is passed by
+   *   reference, and will have the IDs successfully returned from cache
+   *   removed.
+   * @param mixed $allow_invalid
+   *   (optional) If TRUE, cache items may be returned even if they have expired
+   *   or been invalidated.
    */
   public function getMultiple(&$cids, $allow_invalid = FALSE): array {
     $cids_copy = $cids;
@@ -79,6 +93,18 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @param string $cid
+   *   The cache ID of the data to store.
+   * @param mixed $data
+   *   The data to store in the cache.
+   * @param int $expire
+   *   One of the following values: CacheBackendInterface::CACHE_PERMANENT or a
+   *   Unix timestamp after which the item will be considered invalid.
+   * @param array<mixed> $tags
+   *   An array of tags to be stored with the cache item.
+   *
+   * @return void
    */
   public function set($cid, $data, $expire = Cache::PERMANENT, array $tags = []) {
     $this->cacheBackend->set($cid, $data, $expire, $tags);
@@ -86,6 +112,11 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @param array<mixed> $items
+   *   An array of cache items, keyed by cid.
+   *
+   * @return void
    */
   public function setMultiple(array $items) {
     $this->cacheBackend->setMultiple($items);
@@ -93,6 +124,8 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function delete($cid) {
     $this->cacheBackend->delete($cid);
@@ -100,6 +133,11 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @param array<mixed> $cids
+   *   An array of cache IDs to delete.
+   *
+   * @return void
    */
   public function deleteMultiple(array $cids) {
     $this->cacheBackend->deleteMultiple($cids);
@@ -107,6 +145,8 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function deleteAll() {
     $this->cacheBackend->deleteAll();
@@ -114,6 +154,8 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function invalidate($cid) {
     $this->cacheBackend->invalidate($cid);
@@ -121,6 +163,8 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function invalidateMultiple(array $cids) {
     $this->cacheBackend->invalidateMultiple($cids);
@@ -128,6 +172,8 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function invalidateTags(array $tags) {
     if ($this->cacheBackend instanceof CacheTagsInvalidatorInterface) {
@@ -137,6 +183,8 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function invalidateAll() {
     DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => $this->cacheBackend->deleteAll(), fn() => $this->cacheBackend->invalidateAll());
@@ -144,6 +192,8 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function garbageCollection() {
     $this->cacheBackend->garbageCollection();
@@ -151,6 +201,8 @@ class CacheBackendWrapper implements CacheBackendInterface, CacheTagsInvalidator
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function removeBin() {
     $this->cacheBackend->removeBin();

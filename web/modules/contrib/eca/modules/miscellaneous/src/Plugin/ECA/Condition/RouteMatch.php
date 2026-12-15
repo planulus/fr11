@@ -2,6 +2,7 @@
 
 namespace Drupal\eca_misc\Plugin\ECA\Condition;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\eca\Attribute\EcaCondition;
@@ -21,6 +22,16 @@ use Drupal\eca_misc\Plugin\RouteTrait;
 class RouteMatch extends StringComparisonBase {
 
   use RouteTrait;
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheContexts(): array {
+    // The route.name context follows the current route match. With the
+    // "main" or "parent" request inside a subrequest, such as a 403 or 404
+    // page, it can under-vary.
+    return Cache::mergeContexts(parent::getCacheContexts(), ['route.name']);
+  }
 
   /**
    * {@inheritdoc}

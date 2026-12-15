@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\webprofiler\FunctionalJavascript;
 
+use Drupal\Core\Entity\Controller\EntityViewController;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
@@ -29,7 +30,7 @@ class ToolbarTest extends WebDriverTestBase {
    *
    * @var string
    */
-  protected $defaultTheme = 'olivero';
+  protected $defaultTheme = 'stark';
 
   /**
    * Test that the toolbar is visible.
@@ -109,7 +110,8 @@ class ToolbarTest extends WebDriverTestBase {
     static::assertStringContainsString('EntityViewController :: view', $text);
 
     $file = \Drupal::root() . '/core/lib/Drupal/Core/Entity/Controller/EntityViewController.php';
-    static::assertStringContainsString('phpstorm://open?file=' . $file . '&amp;line=131', $text);
+    $line = (new \ReflectionMethod(EntityViewController::class, 'view'))->getStartLine();
+    static::assertStringContainsString('phpstorm://open?file=' . $file . '&amp;line=' . $line, $text);
   }
 
 }

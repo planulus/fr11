@@ -43,6 +43,15 @@ class ContentSecurityPolicyHandler {
    *  - The response - A call to getNonces() has already been done previously.
    * Same nonce are returned.
    *  - They are otherwise randomly generated.
+   *
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The Request object.
+   * @param \Symfony\Component\HttpFoundation\Response $response
+   *   The Response object.
+   *
+   * @return array<string, string|null>
+   *   The script and style nonces, keyed by csp_script_nonce and
+   *   csp_style_nonce.
    */
   public function getNonces(Request $request, Response $response): array {
     if ($request->headers->has('X-SymfonyProfiler-Script-Nonce') && $request->headers->has('X-SymfonyProfiler-Style-Nonce')) {
@@ -82,7 +91,7 @@ class ContentSecurityPolicyHandler {
   /**
    * Cleanup temporary headers and updates Content-Security-Policy headers.
    *
-   * @return array
+   * @return array<string, string|null>
    *   Nonces used by the bundle in Content-Security-Policy header
    */
   public function updateResponseHeaders(Request $request, Response $response): array {
@@ -124,6 +133,15 @@ class ContentSecurityPolicyHandler {
 
   /**
    * Updates Content-Security-Policy headers in a response.
+   *
+   * @param \Symfony\Component\HttpFoundation\Response $response
+   *   The Response object.
+   * @param array<string, string|null> $nonces
+   *   The script and style nonces, keyed by csp_script_nonce and
+   *   csp_style_nonce.
+   *
+   * @return array<string, string|null>
+   *   The nonces used in the Content-Security-Policy headers.
    */
   private function updateCspHeaders(Response $response, array $nonces = []): array {
     $nonces = \array_replace([
@@ -189,6 +207,12 @@ class ContentSecurityPolicyHandler {
 
   /**
    * Converts a directive set array into Content-Security-Policy header.
+   *
+   * @param array<string, string[]> $directives
+   *   The sources of each directive, keyed by directive name.
+   *
+   * @return string
+   *   The Content-Security-Policy header value.
    */
   private function generateCspHeader(array $directives): string {
     return \array_reduce(\array_keys($directives), static function ($res, $name) use ($directives) {
@@ -198,6 +222,12 @@ class ContentSecurityPolicyHandler {
 
   /**
    * Converts a Content-Security-Policy header value into a directive set array.
+   *
+   * @param string $header
+   *   The Content-Security-Policy header value.
+   *
+   * @return array<string, string[]>
+   *   The sources of each directive, keyed by directive name.
    */
   private function parseDirectives(string $header): array {
     $directives = [];
@@ -216,6 +246,14 @@ class ContentSecurityPolicyHandler {
 
   /**
    * Detects if the 'unsafe-inline' is prevented for a directive.
+   *
+   * @param array<string, string[]> $directivesSet
+   *   The sources of each directive, keyed by directive name.
+   * @param string $type
+   *   The directive name.
+   *
+   * @return bool
+   *   TRUE if the directive authorizes inline code.
    */
   private function authorizesInline(array $directivesSet, string $type): bool {
     if (isset($directivesSet[$type])) {
@@ -230,6 +268,12 @@ class ContentSecurityPolicyHandler {
 
   /**
    * Check if a directive set contains a hash or a nonce.
+   *
+   * @param string[] $directives
+   *   The sources of a directive.
+   *
+   * @return bool
+   *   TRUE if a source is a hash or a nonce.
    */
   private function hasHashOrNonce(array $directives): bool {
     foreach ($directives as $directive) {
@@ -253,6 +297,14 @@ class ContentSecurityPolicyHandler {
 
   /**
    * Gets the fallback directive for a given directive set.
+   *
+   * @param array<string, string[]> $directiveSet
+   *   The sources of each directive, keyed by directive name.
+   * @param string $type
+   *   The directive name.
+   *
+   * @return string[]|null
+   *   The sources of the fallback directive, or NULL if there is none.
    */
   private function getDirectiveFallback(array $directiveSet, string $type): array|null {
     if (\in_array($type, [
@@ -271,20 +323,32 @@ class ContentSecurityPolicyHandler {
    *
    * Either X-Content-Security-Policy or Content-Security-Policy) from a
    * response.
+   *
+   * @param \Symfony\Component\HttpFoundation\Response $response
+   *   The Response object.
+   *
+   * @return array<string, array<string, string[]>>
+   *   The directive sets, keyed by header name.
    */
   private function getCspHeaders(Response $response): array {
     $headers = [];
 
     if ($response->headers->has('Content-Security-Policy')) {
-      $headers['Content-Security-Policy'] = $this->parseDirectives($response->headers->get('Content-Security-Policy'));
+      $header = $response->headers->get('Content-Security-Policy');
+      \assert($header !== NULL);
+      $headers['Content-Security-Policy'] = $this->parseDirectives($header);
     }
 
     if ($response->headers->has('Content-Security-Policy-Report-Only')) {
-      $headers['Content-Security-Policy-Report-Only'] = $this->parseDirectives($response->headers->get('Content-Security-Policy-Report-Only'));
+      $header = $response->headers->get('Content-Security-Policy-Report-Only');
+      \assert($header !== NULL);
+      $headers['Content-Security-Policy-Report-Only'] = $this->parseDirectives($header);
     }
 
     if ($response->headers->has('X-Content-Security-Policy')) {
-      $headers['X-Content-Security-Policy'] = $this->parseDirectives($response->headers->get('X-Content-Security-Policy'));
+      $header = $response->headers->get('X-Content-Security-Policy');
+      \assert($header !== NULL);
+      $headers['X-Content-Security-Policy'] = $this->parseDirectives($header);
     }
 
     return $headers;

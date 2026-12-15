@@ -23,6 +23,11 @@ class UserPermission extends CurrentUserPermission {
    */
   public function evaluate(): bool {
     if ($account = $this->loadUserAccount()) {
+      // The account's permissions come from its roles, so a change to any of
+      // them can change the result.
+      foreach ($this->entityTypeManager->getStorage('user_role')->loadMultiple($account->getRoles()) as $role) {
+        $this->addCacheableDependency($role);
+      }
       return $this->negationCheck($account->hasPermission($this->configuration['permission']));
     }
     return FALSE;

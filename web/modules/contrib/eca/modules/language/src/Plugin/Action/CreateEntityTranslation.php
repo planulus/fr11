@@ -213,7 +213,7 @@ class CreateEntityTranslation extends LanguageActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
+  public function execute(mixed $object = NULL): void {
     // Defense in depth: the content translation manager is unavailable because
     // the core content_translation module is not installed. access() already
     // denies in this case, so this is a safe no-op should execute() ever be
@@ -227,20 +227,20 @@ class CreateEntityTranslation extends LanguageActionBase {
 
     // --- Replicate ContentTranslationController::prepareTranslation() ---
     /** @var \Drupal\Core\Entity\ContentEntityInterface $source_translation */
-    $source_translation = $entity->getTranslation($source_langcode);
+    $source_translation = $object->getTranslation($source_langcode);
 
     // Core uses toArray() to seed the new translation with all field values
     // from the source, including Paragraph references and Media references.
     // This is intentional: it gives translators a pre-filled starting point,
     // exactly as the UI does when the editor opens the translation add form.
-    $target_translation = $entity->addTranslation(
+    $target_translation = $object->addTranslation(
       $target_langcode,
       $source_translation->toArray()
     );
 
     // Reset revision translation affected status so this new translation does
     // not inherit the source's revision tracking state (core does this too).
-    if ($entity->getEntityType()->isRevisionable()) {
+    if ($object->getEntityType()->isRevisionable()) {
       $target_translation->setRevisionTranslationAffected(NULL);
     }
 
@@ -270,7 +270,7 @@ class CreateEntityTranslation extends LanguageActionBase {
 
     // Persist. The entity storage handles the translation insert hooks
     // (hook_entity_translation_insert etc.) just as the UI save would.
-    $entity->save();
+    $object->save();
   }
 
   /**

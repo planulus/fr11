@@ -25,6 +25,8 @@ class TraceableViewExecutable extends ViewExecutable {
    *   The build time.
    */
   public function getBuildTime(): float {
+    \assert(\is_float($this->build_time));
+
     return $this->build_time;
   }
 
@@ -50,6 +52,10 @@ class TraceableViewExecutable extends ViewExecutable {
 
   /**
    * {@inheritdoc}
+   *
+   * @return array<string, mixed>|null
+   *   A renderable array containing the view output or NULL if the build
+   *   process failed.
    */
   public function render($display_id = NULL) {
     $start = \microtime(TRUE);

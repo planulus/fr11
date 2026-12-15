@@ -41,6 +41,13 @@ class CurrentUserPermission extends BaseUser {
   /**
    * {@inheritdoc}
    */
+  protected function getCurrentUserCacheContexts(): array {
+    return ['user.permissions'];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function evaluate(): bool {
     $permission = $this->configuration['permission'];
     if ($permission === '_eca_token') {

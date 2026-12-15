@@ -77,14 +77,14 @@ class FileWrite extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    if (!($entity instanceof FileInterface)) {
+  public function execute(mixed $object = NULL): void {
+    if (!($object instanceof FileInterface)) {
       return;
     }
-    $file_uri = $entity->getFileUri();
+    $file_uri = $object->getFileUri();
     $data = $this->tokenService->replace($this->configuration['data']);
     if ($this->fileSystem->saveData($data, $file_uri, FileExists::Replace)) {
-      $entity
+      $object
         ->set('filesize', mb_strlen($data))
         ->save();
     }

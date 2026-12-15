@@ -100,7 +100,7 @@ class SynchronizedGroupPermissionCalculatorTest extends GroupKernelTestBase {
    * @return array
    *   A list of testCalculatePermissions method arguments.
    */
-  public function calculatePermissionsProvider() {
+  public static function calculatePermissionsProvider() {
     return [
       'outsider-scope' => [PermissionScopeInterface::OUTSIDER_ID],
       'insider-scope' => [PermissionScopeInterface::INSIDER_ID],

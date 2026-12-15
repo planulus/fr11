@@ -8,6 +8,8 @@ use Drupal\Component\DependencyInjection\Dumper\OptimizedPhpArrayDumper;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\webprofiler\Config\ConfigFactoryWrapper;
 use Drupal\webprofiler\State\StateWrapper;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that service closure arguments survive WebProfiler processing.
@@ -21,6 +23,8 @@ use Drupal\webprofiler\State\StateWrapper;
  * @group webprofiler
  * @see https://www.drupal.org/project/webprofiler/issues/3579658
  */
+#[Group('webprofiler')]
+#[RunTestsInSeparateProcesses]
 class ServiceClosureTest extends KernelTestBase {
 
   /**

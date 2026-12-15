@@ -49,8 +49,13 @@ class StateWrapper extends State {
 
   /**
    * {@inheritdoc}
+   *
+   * @param string $key
+   *   The key of the data to retrieve.
+   * @param mixed $default
+   *   The default value to use if the key is not found.
    */
-  public function get($key, $default = NULL) {
+  public function get($key, $default = NULL): mixed {
     $this->dataCollector->addState($key);
 
     return $this->state->get($key, $default);
@@ -58,8 +63,14 @@ class StateWrapper extends State {
 
   /**
    * {@inheritdoc}
+   *
+   * @param array<mixed> $keys
+   *   A list of keys to retrieve.
+   *
+   * @return array<string, mixed>
+   *   An associative array of items successfully returned, indexed by key.
    */
-  public function getMultiple(array $keys) {
+  public function getMultiple(array $keys): array {
     foreach ($keys as $key) {
       $this->dataCollector->addState($key);
     }
@@ -69,6 +80,8 @@ class StateWrapper extends State {
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function set($key, $value) {
     $this->state->set($key, $value);
@@ -76,6 +89,11 @@ class StateWrapper extends State {
 
   /**
    * {@inheritdoc}
+   *
+   * @param array<mixed> $data
+   *   An associative array of key/value pairs.
+   *
+   * @return void
    */
   public function setMultiple(array $data) {
     $this->state->setMultiple($data);
@@ -83,6 +101,8 @@ class StateWrapper extends State {
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function delete($key) {
     $this->state->delete($key);
@@ -90,6 +110,11 @@ class StateWrapper extends State {
 
   /**
    * {@inheritdoc}
+   *
+   * @param array<mixed> $keys
+   *   A list of item names to delete.
+   *
+   * @return void
    */
   public function deleteMultiple(array $keys) {
     $this->state->deleteMultiple($keys);
@@ -97,6 +122,8 @@ class StateWrapper extends State {
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function resetCache() {
     $this->state->resetCache();
@@ -111,6 +138,8 @@ class StateWrapper extends State {
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function destruct() {
     // The 'needs_destruction' tag on the core service definition is read before

@@ -12,4 +12,8 @@ variables:
   SKIP_ESLINT: '1'
   OPT_IN_TEST_MAX_PHP: '1'
   OPT_IN_TEST_NEXT_MINOR: '1'
+  OPT_IN_TEST_PREVIOUS_MINOR: '1'
   _CURL_TEMPLATES_REF: 'main'
+  _PHPUNIT_CONCURRENT: '1'
+  # Only run tests; deprecations are fixed in 4.x and won't be backported.
+  _RUNTESTS_EXTRA: '--suppress-deprecations'

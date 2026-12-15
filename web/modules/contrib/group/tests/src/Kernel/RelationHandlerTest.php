@@ -29,7 +29,6 @@ class RelationHandlerTest extends GroupKernelTestBase {
     parent::setUp();
     $this->installConfig(['user', 'group_test_plugin']);
     $this->installSchema('node', ['node_access']);
-    $this->installEntitySchema('entity_test_with_owner');
     $this->installEntitySchema('node');
     $this->createNodeType(['type' => 'page']);
     $this->createNodeType(['type' => 'article']);

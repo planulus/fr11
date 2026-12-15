@@ -65,7 +65,7 @@ class DashboardController extends ControllerBase {
    * @param string $token
    *   The profiler token.
    *
-   * @return array
+   * @return array<string, mixed>
    *   A render array for webprofiler_dashboard theme.
    */
   public function dashboard(string $token): array {
@@ -73,7 +73,7 @@ class DashboardController extends ControllerBase {
 
     $profile = $this->profiler->loadProfile($token);
 
-    if ($profile == NULL) {
+    if ($profile === NULL) {
       return [];
     }
 
@@ -114,7 +114,7 @@ class DashboardController extends ControllerBase {
 
     $profile = $this->profiler->loadProfile($token);
 
-    if ($profile == NULL) {
+    if ($profile === NULL) {
       return new AjaxResponse('');
     }
 

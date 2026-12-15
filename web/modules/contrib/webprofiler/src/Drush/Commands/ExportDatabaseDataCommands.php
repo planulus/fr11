@@ -38,16 +38,19 @@ final class ExportDatabaseDataCommands extends DrushCommands {
   #[CLI\Argument(name: 'folder', description: 'Folder to save the file.')]
   #[CLI\Usage(name: 'webprofiler:export-database-data 2bf680 /var/www/html', description: 'Exports database data for the profile with token 2bf680 to the /var/www/html folder.')]
   public function exportDatabaseData(string $token, string $folder): void {
+    $logger = $this->logger();
+    \assert($logger !== NULL);
+
     // Check if the folder exists and is writable.
     if (!\is_dir($folder) || !\is_writable($folder)) {
-      $this->logger()->error(\dt('The folder is not writable.'));
+      $logger->error(\dt('The folder is not writable.'));
 
       return;
     }
 
     $profile = $this->profiler->loadProfile($token);
     if ($profile === NULL) {
-      $this->logger()->error(\dt('Profile not found.'));
+      $logger->error(\dt('Profile not found.'));
 
       return;
     }
@@ -59,6 +62,7 @@ final class ExportDatabaseDataCommands extends DrushCommands {
       $data = $collector->getQueries();
       $filename = $folder . '/database_data_' . $token . '.csv';
       $file = \fopen($filename, 'w');
+      \assert($file !== FALSE);
       \fputcsv($file, [
         'Query',
         'Database',
@@ -66,7 +70,7 @@ final class ExportDatabaseDataCommands extends DrushCommands {
         'Time',
         'Caller class',
         'Caller function',
-      ], "\t");
+      ], "\t", '"', "\\");
 
       foreach ($data as $row) {
         \fputcsv($file, [
@@ -76,19 +80,19 @@ final class ExportDatabaseDataCommands extends DrushCommands {
           $row['time'],
           $row['caller']['class'],
           $row['caller']['function'],
-        ], "\t");
+        ], "\t", '"', "\\");
       }
       \fclose($file);
     }
     catch (\Exception $e) {
-      $this->logger()->error(
+      $logger->error(
         \dt('An error occurred while exporting database data.'),
       );
 
       return;
     }
 
-    $this->logger()->success(\dt('Database data exported to @filename', [
+    $this->io()->success(\dt('Database data exported to @filename', [
       '@filename' => $filename,
     ]));
   }

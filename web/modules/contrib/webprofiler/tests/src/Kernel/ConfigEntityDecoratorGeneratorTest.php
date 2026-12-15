@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\webprofiler\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\webprofiler_config_entity\TestConfigStorageInterface;
@@ -9,6 +10,7 @@ use Drupal\webprofiler_config_entity\TestConfigStorageInterface;
 /**
  * Tests the ConfigEntityDecoratorGenerator.
  */
+#[Group('webprofiler')]
 #[RunTestsInSeparateProcesses]
 class ConfigEntityDecoratorGeneratorTest extends KernelTestBase {
 

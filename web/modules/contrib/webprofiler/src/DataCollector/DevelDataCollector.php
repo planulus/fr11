@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\webprofiler\DataCollector;
 
-use Drupal\Component\Utility\DeprecationHelper;
 use Drupal\Core\Link;
 use Drupal\Core\Menu\MenuLinkTreeInterface;
 use Drupal\Core\Menu\MenuTreeParameters;
@@ -31,7 +30,7 @@ class DevelDataCollector extends DataCollector {
    *   The renderer.
    */
   public function __construct(
-    private readonly RouteMatchInterface $routeMatch,
+    protected RouteMatchInterface $routeMatch,
     public MenuLinkTreeInterface $menuLinkTree,
     public RendererInterface $renderer,
   ) {
@@ -42,7 +41,7 @@ class DevelDataCollector extends DataCollector {
    */
   public function collect(Request $request, Response $response, ?\Throwable $exception = NULL): void {
     $original_route = $this->routeMatch->getRouteName();
-    if ($original_route != NULL) {
+    if ($original_route !== NULL) {
       $original_route_parameters = $this->routeMatch
         ->getRawParameters()
         ->all();
@@ -54,7 +53,7 @@ class DevelDataCollector extends DataCollector {
   /**
    * Return the list of Devel links.
    *
-   * @return array
+   * @return list<\Drupal\Component\Render\MarkupInterface|string>
    *   The list of Devel links.
    */
   public function getLinks(): array {
@@ -81,7 +80,7 @@ class DevelDataCollector extends DataCollector {
    * @param string $destination
    *   The route to use as a destination.
    *
-   * @return array
+   * @return list<\Drupal\Component\Render\MarkupInterface|string>
    *   Array containing Devel Menu links
    */
   protected function develMenuLinks(string $destination): array {
@@ -109,12 +108,7 @@ class DevelDataCollector extends DataCollector {
       $link = Link::fromTextAndUrl($item_link->getTitle(), $url);
       $renderable = $link->toRenderable();
 
-      $rendered = DeprecationHelper::backwardsCompatibleCall(
-        currentVersion: \Drupal::VERSION,
-        deprecatedVersion: '10.3',
-        currentCallable: fn() => $this->renderer->renderInIsolation($renderable),
-        deprecatedCallable: fn() => $this->renderer->renderPlain($renderable),
-      );
+      $rendered = $this->renderer->renderInIsolation($renderable);
 
       $links[] = Markup::create($rendered);
     }

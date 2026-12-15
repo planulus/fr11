@@ -6,11 +6,12 @@ parameters:
       -
         message: "#Usage of deprecated trait Symfony\\\\Component\\\\DependencyInjection\\\\ContainerAwareTrait#"
         reportUnmatched: false
+      # Drupal 11.0 and 11.1 need invalidateAll(), which Drupal 12 removes.
       -
-        message: "#Call to an undefined method Drupal\\\\Core\\\\Render\\\\RendererInterface::renderInIsolation\\(\\)#"
-        path: src/DataCollector/DevelDataCollector.php
+        message: "#Call to an undefined method Drupal\\\\Core\\\\Cache\\\\CacheBackendInterface::invalidateAll\\(\\)#"
+        path: src/Cache/CacheBackendWrapper.php
         reportUnmatched: false
-    level: 5
+    level: 8
     paths:
       - src
     treatPhpDocTypesAsCertain: false

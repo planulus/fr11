@@ -27,9 +27,9 @@ class WarningMessage extends MessageAction {
    * Mainly copied from parent execute method, except for a different messenger
    * instruction.
    */
-  public function execute(mixed $entity = NULL): void {
+  public function execute(mixed $object = NULL): void {
     if (empty($this->configuration['node'])) {
-      $this->configuration['node'] = $entity;
+      $this->configuration['node'] = $object;
     }
     $message = $this->token->replace($this->configuration['message'], $this->configuration);
     $build = [

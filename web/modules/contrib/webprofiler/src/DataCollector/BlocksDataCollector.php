@@ -7,7 +7,7 @@ namespace Drupal\webprofiler\DataCollector;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
-use Drupal\webprofiler\Entity\EntityDecorator;
+use Drupal\webprofiler\Entity\EntitiesCollectionDecoratorInterface;
 use Drupal\webprofiler\Entity\EntityTypeManagerWrapper;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Collects blocks data.
  */
-class BlocksDataCollector extends DataCollector implements HasPanelInterface {
+class BlocksDataCollector extends DataCollector implements HasPanelInterface, StructuredDataCollectorInterface {
 
   use StringTranslationTrait;
 
@@ -26,7 +26,7 @@ class BlocksDataCollector extends DataCollector implements HasPanelInterface {
    *   The Entity type manager service.
    */
   public function __construct(
-    private readonly EntityTypeManagerInterface $entityManager,
+    protected EntityTypeManagerInterface $entityManager,
   ) {
     $this->data['blocks']['loaded'] = [];
     $this->data['blocks']['rendered'] = [];
@@ -49,11 +49,11 @@ class BlocksDataCollector extends DataCollector implements HasPanelInterface {
     $loaded = $this->entityManager->getLoaded('config', 'block');
     $rendered = $this->entityManager->getRendered('block');
 
-    if ($loaded != NULL) {
+    if ($loaded !== NULL) {
       $this->data['blocks']['loaded'] = $this->getBlocksData($loaded, $storage);
     }
 
-    if ($rendered != NULL) {
+    if ($rendered !== NULL) {
       $this->data['blocks']['rendered'] = $this->getBlocksData($rendered, $storage);
     }
   }
@@ -68,7 +68,7 @@ class BlocksDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Return a list of rendered blocks.
    *
-   * @return array
+   * @return array<string, array<string, mixed>>
    *   A list of rendered blocks.
    */
   public function getRenderedBlocks(): array {
@@ -88,7 +88,7 @@ class BlocksDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Return a list of loaded blocks.
    *
-   * @return array
+   * @return array<string, array<string, mixed>>
    *   A list of loaded blocks.
    */
   public function getLoadedBlocks(): array {
@@ -103,6 +103,36 @@ class BlocksDataCollector extends DataCollector implements HasPanelInterface {
    */
   public function getLoadedBlocksCount(): int {
     return \count($this->getLoadedBlocks());
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getMetrics(): array {
+    return [
+      'loaded' => \count($this->data['blocks']['loaded'] ?? []),
+      'rendered' => \count($this->data['blocks']['rendered'] ?? []),
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getStructuredData(): array {
+    $map = static fn(array $block): array => [
+      'id' => $block['id'],
+      'label' => $block['settings']['label'] ?? '',
+      'region' => $block['region'],
+      'theme' => $block['theme'],
+      'plugin' => $block['plugin'],
+      'provider' => $block['settings']['provider'] ?? '',
+      'status' => (bool) $block['status'],
+    ];
+
+    return [
+      'loaded' => \array_values(\array_map($map, $this->data['blocks']['loaded'] ?? [])),
+      'rendered' => \array_values(\array_map($map, $this->data['blocks']['rendered'] ?? [])),
+    ];
   }
 
   /**
@@ -129,26 +159,26 @@ class BlocksDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Return the data to store about blocks.
    *
-   * @param \Drupal\webprofiler\Entity\EntityDecorator $decorator
+   * @param \Drupal\webprofiler\Entity\EntitiesCollectionDecoratorInterface $decorator
    *   An entity decorator.
    * @param \Drupal\Core\Entity\EntityStorageInterface $storage
    *   The block storage service.
    *
-   * @return array
+   * @return array<string, array<string, mixed>>
    *   The data to store about blocks.
    *
    * @throws \Drupal\Core\Entity\EntityMalformedException
    */
-  private function getBlocksData(EntityDecorator $decorator, EntityStorageInterface $storage): array {
+  private function getBlocksData(EntitiesCollectionDecoratorInterface $decorator, EntityStorageInterface $storage): array {
     $blocks = [];
 
     /** @var \Drupal\block\BlockInterface $block */
     foreach ($decorator->getEntities() as $block) {
-      if ($block != NULL) {
+      if ($block !== NULL) {
         /** @var \Drupal\block\Entity\Block|null $entity */
         $entity = $storage->load($block->get('id'));
 
-        if ($entity != NULL) {
+        if ($entity !== NULL) {
           $route = '';
           if ($entity->hasLinkTemplate('edit-form')) {
             $route = $entity->toUrl('edit-form')->toString();
@@ -174,16 +204,16 @@ class BlocksDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render a list of blocks.
    *
-   * @param array $blocks
+   * @param array<string, array<string, mixed>> $blocks
    *   The list of blocks to render.
    * @param string $label
    *   The list's label.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the list of blocks.
    */
   private function renderBlocks(array $blocks, string $label): array {
-    if (\count($blocks) == 0) {
+    if (\count($blocks) === 0) {
       return [
         $label => [
           '#markup' => '<p>' . $this->t('No @label blocks collected',
@@ -200,7 +230,7 @@ class BlocksDataCollector extends DataCollector implements HasPanelInterface {
         $block['region'] ?? 'No region',
         $block['settings']['provider'],
         $block['theme'],
-        $block['status'] ? $this->t('Enabled') : $this->t('Disabled'),
+        (bool) $block['status'] ? $this->t('Enabled') : $this->t('Disabled'),
         $block['plugin'],
       ];
     }

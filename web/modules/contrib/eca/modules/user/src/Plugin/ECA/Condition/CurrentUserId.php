@@ -20,6 +20,13 @@ class CurrentUserId extends BaseUser {
   /**
    * {@inheritdoc}
    */
+  protected function getCurrentUserCacheContexts(): array {
+    return ['user'];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function evaluate(): bool {
     // We need to cast the ID of the current user as we sometimes receive a
     // string instead of an integer despite the fact that the interface at

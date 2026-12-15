@@ -65,7 +65,7 @@ class DatabaseExtension extends AbstractExtension {
   /**
    * Return the executable version of the query.
    *
-   * @param array $query
+   * @param array{query: string, args?: mixed} $query
    *   A query array.
    *
    * @return string

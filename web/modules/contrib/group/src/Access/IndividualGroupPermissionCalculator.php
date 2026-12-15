@@ -64,7 +64,7 @@ class IndividualGroupPermissionCalculator extends PermissionCalculatorBase {
       foreach ($group_membership->getRoles(FALSE) as $group_role) {
         $item = new CalculatedPermissionsItem(
           $group_role->getScope(),
-          $group_membership->getGroup()->id(),
+          $group_membership->getGroupRelationship()->getGroupId(),
           $group_role->getPermissions(),
           $group_role->isAdmin()
         );

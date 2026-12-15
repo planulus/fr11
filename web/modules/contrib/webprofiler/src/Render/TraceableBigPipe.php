@@ -27,17 +27,17 @@ class TraceableBigPipe extends BigPipe {
   /**
    * Attachment key carrying the placeholder ID between the two hooks.
    */
-  private const PLACEHOLDER_ATTACHMENT = 'webprofiler_big_pipe_placeholder';
+  private const string PLACEHOLDER_ATTACHMENT = 'webprofiler_big_pipe_placeholder';
 
   /**
    * Response header the profiler listener reads the placeholder ID from.
    */
-  private const PLACEHOLDER_HEADER = 'X-Drupal-BigPipe-Placeholder';
+  private const string PLACEHOLDER_HEADER = 'X-Drupal-BigPipe-Placeholder';
 
   /**
    * {@inheritdoc}
    */
-  protected function renderPlaceholder($placeholder, array $placeholder_render_array) {
+  protected function renderPlaceholder($placeholder, array $placeholder_render_array): array {
     $elements = parent::renderPlaceholder($placeholder, $placeholder_render_array);
     $elements['#attached'][self::PLACEHOLDER_ATTACHMENT] = $placeholder;
 
@@ -47,7 +47,7 @@ class TraceableBigPipe extends BigPipe {
   /**
    * {@inheritdoc}
    */
-  protected function filterEmbeddedResponse(Request $fake_request, Response $embedded_response) {
+  protected function filterEmbeddedResponse(Request $fake_request, Response $embedded_response): Response {
     // Responses that are not a placeholder replacement, such as the one
     // carrying the bottom JavaScript, are never marked and pass through.
     if ($embedded_response instanceof AttachmentsInterface) {

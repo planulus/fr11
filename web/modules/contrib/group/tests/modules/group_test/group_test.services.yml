@@ -1,0 +1,5 @@
+services:
+  # Hook classes used as services.
+  Drupal\group_test\Hook\EntityHooks:
+    class: Drupal\group_test\Hook\EntityHooks
+    autowire: true

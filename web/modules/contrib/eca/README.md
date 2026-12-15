@@ -191,7 +191,8 @@ specific Drupal subsystems. Enable only what you need:
 - **ECA Workflow:** Content entity workflow actions
 
 Additionally: **ECA UI** provides the admin interface for managing models, and
-**ECA Development** adds Drush commands for developers.
+**ECA Development** adds developer commands for Drush 13 and, from Drupal 11.4
+on, for Drupal core's command line tool.
 
 ### Installation
 

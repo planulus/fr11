@@ -75,9 +75,9 @@ class TriggerContentEntityCustomEvent extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
+  public function execute(mixed $object = NULL): void {
     $event_id = $this->tokenService->replaceClear($this->configuration['event_id']);
-    $event = new ContentEntityCustomEvent($entity, $this->entityTypes, $event_id, ['event' => $this->event]);
+    $event = new ContentEntityCustomEvent($object, $this->entityTypes, $event_id, ['event' => $this->event]);
     $event->addTokenNamesFromString($this->configuration['tokens']);
     $this->eventDispatcher->dispatch($event, ContentEntityEvents::CUSTOM);
   }

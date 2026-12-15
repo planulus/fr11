@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\group\Tests\Functional\Update;
+namespace Drupal\Tests\group\Functional\Update;
 
 use Drupal\Core\Config\Entity\Query\QueryFactory;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
@@ -30,17 +30,25 @@ class Group2to3UpdateTest extends UpdatePathTestBase {
    * Tests fields referring to relationships.
    */
   public function testEntityReferenceFields(): void {
+    $config_name = 'field.storage.node.field_member_highlight';
     $last_installed_schema_repository = $this->getLastInstalledSchemaRepository();
 
     $field_storage_definitions = $last_installed_schema_repository->getLastInstalledFieldStorageDefinitions('node');
     $this->assertSame('entity_reference', $field_storage_definitions['field_member_highlight']->getType());
     $this->assertSame('group_content', $field_storage_definitions['field_member_highlight']->getSetting('target_type'));
+    $this->assertSame(['target_type' => 'group_content'], \Drupal::config($config_name)->get('settings'));
 
     $this->runUpdates();
+
+    // Core issue #3564969 introduced a property cache that we cannot clear.
+    $reflection = new \ReflectionClass($last_installed_schema_repository);
+    $property = $reflection->getProperty('entityFieldStorageDefinitions');
+    $property->setValue($last_installed_schema_repository, NULL);
 
     $field_storage_definitions = $last_installed_schema_repository->getLastInstalledFieldStorageDefinitions('node');
     $this->assertSame('entity_reference', $field_storage_definitions['field_member_highlight']->getType());
     $this->assertSame('group_relationship', $field_storage_definitions['field_member_highlight']->getSetting('target_type'));
+    $this->assertSame(['target_type' => 'group_relationship'], \Drupal::config($config_name)->get('settings'));
   }
 
   /**
@@ -76,6 +84,11 @@ class Group2to3UpdateTest extends UpdatePathTestBase {
     $this->assertSame('group_content', $field_storage_definitions['field_short_field']->get('entity_type'));
 
     $this->runUpdates();
+
+    // Core issue #3564969 introduced a property cache that we cannot clear.
+    $reflection = new \ReflectionClass($last_installed_schema_repository);
+    $property = $reflection->getProperty('entityFieldStorageDefinitions');
+    $property->setValue($last_installed_schema_repository, NULL);
 
     // Make sure no storages linger around.
     $this->assertEmpty($last_installed_schema_repository->getLastInstalledFieldStorageDefinitions('group_content'));
@@ -206,64 +219,6 @@ class Group2to3UpdateTest extends UpdatePathTestBase {
       $this->assertFalse(strpos($dependency_name, 'group.content_type'));
       $this->assertFalse(strpos($dependency_name, 'group_content'));
     }
-  }
-
-  /**
-   * Tests the bundle field map.
-   */
-  public function testBundleFieldMap(): void {
-    // We check both the field manager's map and the key value collection that
-    // is used to store the field_config part of said map.
-    $bundle_field_map_store = \Drupal::keyValue('entity.definitions.bundle_field_map');
-    $entity_field_manager = $this->getEntityFieldManager();
-
-    $base_fields = [
-      'id',
-      'uuid',
-      'langcode',
-      'type',
-      'uid',
-      'gid',
-      'entity_id',
-      'label',
-      'created',
-      'changed',
-      'plugin_id',
-      'group_type',
-      'path',
-      'default_langcode',
-    ];
-
-    $expected_map = [
-      'group_roles' => [
-        'type' => 'entity_reference',
-        'bundles' => [
-          'class-group_membership' => 'class-group_membership',
-          'group_content_type_0055e25dd2326' => 'group_content_type_0055e25dd2326',
-        ],
-      ],
-      'field_short_field' => [
-        'type' => 'string',
-        'bundles' => ['class-group_membership' => 'class-group_membership'],
-      ],
-      'field_really_long_field_title_00' => [
-        'type' => 'string',
-        'bundles' => ['class-group_membership' => 'class-group_membership'],
-      ],
-    ];
-
-    $this->assertEmpty($bundle_field_map_store->get('group_relationship'));
-    $this->assertSame($expected_map, $bundle_field_map_store->get('group_content'));
-    $this->assertSame($expected_map, $entity_field_manager->getFieldMap()['group_content'], 'Base fields are already gone from group_content map');
-    $this->assertSame($base_fields, array_keys($entity_field_manager->getFieldMap()['group_relationship']), 'Base fields are already present in group_relationship map');
-
-    $this->runUpdates();
-    $entity_field_manager->clearCachedFieldDefinitions();
-
-    $this->assertEmpty($bundle_field_map_store->get('group_content'));
-    $this->assertSame($expected_map, $bundle_field_map_store->get('group_relationship'));
-    $this->assertArrayNotHasKey('group_content', $entity_field_manager->getFieldMap(), 'Nothing left in group_content map');
-    $this->assertSame(array_merge($base_fields, array_keys($expected_map)), array_keys($entity_field_manager->getFieldMap()['group_relationship']));
   }
 
   /**

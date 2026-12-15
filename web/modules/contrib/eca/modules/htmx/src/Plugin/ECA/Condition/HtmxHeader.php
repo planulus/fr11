@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\eca_htmx\Plugin\ECA\Condition;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\eca\Attribute\EcaCondition;
@@ -77,6 +78,23 @@ class HtmxHeader extends StringComparisonBase {
   protected const string VALUE_HISTORY_RESTORE = 'history_restore';
 
   /**
+   * The request headers each value reads, keyed by value.
+   *
+   * @var array<string, string[]>
+   */
+  protected const array HEADERS = [
+    self::VALUE_TARGET => ['HX-Target'],
+    self::VALUE_TRIGGER => ['HX-Trigger', 'HX-Source'],
+    self::VALUE_TRIGGER_NAME => ['HX-Trigger-Name', 'HX-Source'],
+    self::VALUE_SOURCE => ['HX-Source'],
+    self::VALUE_REQUEST_TYPE => ['HX-Request-Type'],
+    self::VALUE_CURRENT_URL => ['HX-Current-URL'],
+    self::VALUE_IS_REQUEST => ['HX-Request'],
+    self::VALUE_BOOSTED => ['HX-Boosted'],
+    self::VALUE_HISTORY_RESTORE => ['HX-History-Restore-Request'],
+  ];
+
+  /**
    * The HTMX request info service.
    *
    * @var \Drupal\eca_htmx\HtmxRequestInfo
@@ -90,6 +108,18 @@ class HtmxHeader extends StringComparisonBase {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->htmxRequestInfo = $container->get('eca_htmx.request_info');
     return $instance;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheContexts(): array {
+    // A value chosen by token is only known while evaluating, so vary by
+    // every header the condition can read.
+    $headers = self::HEADERS[$this->configuration['value'] ?? self::VALUE_TARGET]
+      ?? array_unique(array_merge(...array_values(self::HEADERS)));
+    $contexts = array_map(static fn (string $header): string => 'headers:' . $header, $headers);
+    return Cache::mergeContexts(parent::getCacheContexts(), $contexts);
   }
 
   /**

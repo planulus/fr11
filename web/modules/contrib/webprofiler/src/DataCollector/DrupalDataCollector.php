@@ -28,8 +28,8 @@ class DrupalDataCollector extends DataCollector implements LateDataCollectorInte
    *   The installed profile.
    */
   public function __construct(
-    private readonly RedirectDestinationInterface $redirectDestination,
-    private readonly string $drupalProfile,
+    protected RedirectDestinationInterface $redirectDestination,
+    protected readonly string $drupalProfile,
   ) {
   }
 
@@ -53,7 +53,7 @@ class DrupalDataCollector extends DataCollector implements LateDataCollectorInte
 
     $this->addGitInfo($this->data);
 
-    if (\preg_match('~^(\d+(?:\.\d+)*)(.+)?$~', $this->data['php_version'], $matches)) {
+    if (\preg_match('~^(\d+(?:\.\d+)*)(.+)?$~', $this->data['php_version'], $matches) === 1) {
       $this->data['php_version'] = $matches[1];
 
       if (isset($matches[2])) {
@@ -78,7 +78,7 @@ class DrupalDataCollector extends DataCollector implements LateDataCollectorInte
   /**
    * {@inheritdoc}
    */
-  public function lateCollect() {
+  public function lateCollect(): void {
     $this->data = $this->cloneVar($this->data);
   }
 
@@ -197,7 +197,7 @@ class DrupalDataCollector extends DataCollector implements LateDataCollectorInte
   /**
    * Add GIT information to the collected data.
    *
-   * @param array $data
+   * @param array<string, mixed> $data
    *   The collected data.
    */
   private function addGitInfo(array &$data): void {

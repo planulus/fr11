@@ -1,0 +1,27 @@
+<?php
+
+/**
+ * @file
+ * Provides test field access hooks.
+ */
+
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Field\FieldDefinitionInterface;
+use Drupal\Core\Field\FieldItemListInterface;
+use Drupal\Core\Session\AccountInterface;
+
+/**
+ * Implements hook_entity_field_access().
+ */
+function eca_content_test_access_entity_field_access(string $operation, FieldDefinitionInterface $field_definition, AccountInterface $account, ?FieldItemListInterface $items = NULL): AccessResultInterface {
+  if (
+    \Drupal::state()->get('eca_content_test_access_forbid_promote', FALSE) &&
+    $operation === 'edit' &&
+    $field_definition->getName() === 'promote'
+  ) {
+    return AccessResult::forbidden('Promote field editing is disabled by the test module.');
+  }
+
+  return AccessResult::neutral();
+}

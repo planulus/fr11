@@ -103,6 +103,27 @@ class ConfigReadTest extends Base {
     $this->assertTrue($token_services->getTokenData('whole_config') instanceof DataTransferObject, "Ensure that the added config data was transformed into a DTO.");
     $this->assertEquals(Yaml::encode($node_type_array), $token_services->replace('[whole_config]'));
 
+    // Numeric keys of sequences must be resolvable without overrides.
+    /** @var \Drupal\eca_config\Plugin\Action\ConfigRead $action */
+    $action = $action_manager->createInstance('eca_config_read', [
+      'config_name' => 'user.role.test_role_eca',
+      'config_key' => 'permissions.0',
+      'token_name' => 'my_config_value',
+      'include_overridden' => FALSE,
+    ] + $defaults);
+    $action->execute();
+    $this->assertEquals('administer site configuration', $token_services->replace('[my_config_value]'));
+
+    /** @var \Drupal\eca_config\Plugin\Action\ConfigRead $action */
+    $action = $action_manager->createInstance('eca_config_read', [
+      'config_name' => 'user.role.test_role_eca',
+      'config_key' => 'permissions.0',
+      'token_name' => 'my_config_value',
+      'include_overridden' => TRUE,
+    ] + $defaults);
+    $action->execute();
+    $this->assertEquals('administer site configuration', $token_services->replace('[my_config_value]'));
+
     $account_switcher->switchBack();
   }
 

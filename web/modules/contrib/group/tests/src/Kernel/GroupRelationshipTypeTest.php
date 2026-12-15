@@ -32,6 +32,7 @@ class GroupRelationshipTypeTest extends GroupKernelTestBase {
    * Tests that bundle info is recalculated when needed.
    *
    * @covers ::postSave
+   * @covers ::postDelete
    * @uses group_entity_bundle_info
    */
   public function testBundleInfoCacheCleared() {
@@ -45,10 +46,15 @@ class GroupRelationshipTypeTest extends GroupKernelTestBase {
     // Install a config handling plugin on a group type.
     $storage = $this->entityTypeManager->getStorage('group_relationship_type');
     assert($storage instanceof GroupRelationshipTypeStorageInterface);
-    $storage->save($storage->createFromPlugin($this->createGroupType(), 'node_type_relation'));
+    $group_relationship_type = $storage->createFromPlugin($this->createGroupType(), 'node_type_relation');
+    $storage->save($group_relationship_type);
 
     // Assert that the cache was cleared and bundle declared.
     $this->assertSame(['node_type'], array_keys($bundle_info->getBundleInfo('group_config_wrapper')));
+
+    // Delete the relationship type again and verify the updated bundle info.
+    $storage->delete([$group_relationship_type]);
+    $this->assertSame(['group_config_wrapper'], array_keys($bundle_info->getBundleInfo('group_config_wrapper')));
   }
 
   /**

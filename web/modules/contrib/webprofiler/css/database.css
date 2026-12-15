@@ -1,3 +1,12 @@
+/**
+ * highlight.js theme for SQL queries.
+ *
+ * Token colors use light-dark() so the highlighting stays readable on the
+ * dark color scheme of the Admin theme. On themes that do not set
+ * color-scheme the light value applies. Light values reach 4.5:1 on the
+ * nested surface background.
+ */
+
 pre code.hljs {
   display: block;
   overflow-x: auto;
@@ -9,22 +18,22 @@ code.hljs {
 }
 
 .hljs {
-  color: #444;
-  background: #f3f3f3;
+  color: var(--admin-color-text, #444);
+  background: var(--admin-color-bg-surface-nested, #f3f3f3);
 }
 
 .hljs-comment {
-  color: #697070;
+  color: light-dark(#5f6666, #9e9fa0);
 }
 
 .hljs-punctuation,
 .hljs-tag {
-  color: #444a;
+  color: light-dark(#444a, #d2d3d3);
 }
 
 .hljs-tag .hljs-attr,
 .hljs-tag .hljs-name {
-  color: #444;
+  color: light-dark(#444, #d2d3d3);
 }
 
 .hljs-attribute,
@@ -44,12 +53,12 @@ code.hljs {
 .hljs-string,
 .hljs-template-tag,
 .hljs-type {
-  color: #800;
+  color: light-dark(#800, #f28b82);
 }
 
 .hljs-section,
 .hljs-title {
-  color: #800;
+  color: light-dark(#800, #f28b82);
   font-weight: 700;
 }
 
@@ -61,26 +70,26 @@ code.hljs {
 .hljs-symbol,
 .hljs-template-variable,
 .hljs-variable {
-  color: #ab5656;
+  color: light-dark(#964545, #e6a1a1);
 }
 
 .hljs-literal {
-  color: #695;
+  color: light-dark(#3a6b2a, #a5d6a7);
 }
 
 .hljs-addition,
 .hljs-built_in,
 .hljs-bullet,
 .hljs-code {
-  color: #397300;
+  color: light-dark(#397300, #9ccc65);
 }
 
 .hljs-meta {
-  color: #1f7199;
+  color: light-dark(#1f7199, #6cb6ff);
 }
 
 .hljs-meta .hljs-string {
-  color: #38a;
+  color: light-dark(#1f7199, #8ab4f8);
 }
 
 .hljs-emphasis {

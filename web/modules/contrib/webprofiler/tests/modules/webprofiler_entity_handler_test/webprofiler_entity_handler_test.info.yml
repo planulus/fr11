@@ -1,0 +1,12 @@
+name: 'WebProfiler entity handler test'
+type: module
+description: 'Provides config entity types with custom storage and view builder classes, to test the WebProfiler entity handler decorators.'
+package: Testing
+# version: VERSION
+dependencies:
+  - webprofiler:webprofiler
+
+# Information added by Drupal.org packaging script on 2026-12-14
+version: '11.3.0'
+project: 'webprofiler'
+datestamp: 1797245185

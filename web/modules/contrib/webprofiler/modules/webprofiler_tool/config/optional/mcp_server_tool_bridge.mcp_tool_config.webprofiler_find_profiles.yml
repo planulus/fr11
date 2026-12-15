@@ -1,0 +1,9 @@
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - webprofiler_tool
+id: webprofiler_find_profiles
+tool_id: webprofiler_find_profiles
+description: null

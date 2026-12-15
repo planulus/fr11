@@ -2,9 +2,11 @@
 
 namespace Drupal\Tests\group\Kernel\QueryAlter;
 
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Database\Query\ConditionInterface;
 use Drupal\Core\Database\Query\SelectInterface;
 use Drupal\Tests\group\Kernel\GroupKernelTestBase;
+use Drupal\group\Entity\GroupInterface;
 use Drupal\group\Entity\GroupTypeInterface;
 use Drupal\group\PermissionScopeInterface;
 use Drupal\user\RoleInterface;
@@ -31,21 +33,83 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
    *
    * @var bool
    */
-  protected $isPublishable = FALSE;
+  protected static $isPublishable = FALSE;
 
   /**
    * Whether the entity type supports ownership.
    *
    * @var bool
    */
-  protected $isOwnable = TRUE;
+  protected static $isOwnable = TRUE;
 
   /**
    * Whether access might be different if relationships do (not) exist.
    *
    * @var bool
    */
-  protected $relationshipsAffectAccess = TRUE;
+  protected static $relationshipsAffectAccess = TRUE;
+
+  /**
+   * Regression test to ensure query sorts do not leak information.
+   */
+  public function testQueryAccessSimple(): void {
+    $accessible = $this->setUpContentForSimpleCheck();
+
+    $storage = $this->entityTypeManager()->getStorage($this->entityTypeId);
+    $results = $storage->getQuery()->accessCheck(TRUE)->execute();
+    $this->assertEquals([$accessible->id()], array_values($results), 'A regular query hides the inaccessible content.');
+
+    $label_key = $this->entityTypeManager()->getDefinition($this->entityTypeId)->getKey('label');
+    $results = $storage->getQuery()->accessCheck(TRUE)->sort($label_key)->execute();
+    $this->assertEquals([$accessible->id()], array_values($results), 'A sorted query hides the inaccessible content.');
+  }
+
+  /**
+   * Sets up the content for the simple check.
+   *
+   * Sets up two entities governed by Group, one accessible and one
+   * inaccessible.
+   *
+   * @return \Drupal\Core\Entity\EntityInterface
+   *   The accessible entity, governed by Group.
+   */
+  protected function setUpContentForSimpleCheck(): EntityInterface {
+    $group_type_a = $this->createGroupType(['creator_membership' => FALSE]);
+    $group_type_b = $this->createGroupType(['creator_membership' => FALSE]);
+    $this->prepareGroupType($group_type_a);
+    $this->prepareGroupType($group_type_b);
+
+    $this->createGroupRole([
+      'group_type' => $group_type_b->id(),
+      'scope' => PermissionScopeInterface::OUTSIDER_ID,
+      'global_role' => RoleInterface::AUTHENTICATED_ID,
+      'permissions' => [static::getPermission('view', 'any')],
+    ]);
+
+    $this->createGroupGovernedEntity($this->createGroup(['type' => $group_type_a->id()]));
+    return $this->createGroupGovernedEntity($this->createGroup(['type' => $group_type_b->id()]));
+  }
+
+  /**
+   * Prepares a group type for use in testing.
+   *
+   * Subclasses can use this to, for instance, install relation plugins.
+   *
+   * @param \Drupal\group\Entity\GroupTypeInterface $group_type
+   *   The group type to prepare.
+   */
+  protected function prepareGroupType(GroupTypeInterface $group_type): void {}
+
+  /**
+   * Creates an entity whose access is governed by the given group.
+   *
+   * @param \Drupal\group\Entity\GroupInterface $group
+   *   The group to govern access to the entity.
+   *
+   * @return \Drupal\Core\Entity\EntityInterface
+   *   The created entity.
+   */
+  abstract protected function createGroupGovernedEntity(GroupInterface $group): EntityInterface;
 
   /**
    * Tests query access in various scenarios.
@@ -113,7 +177,6 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
    * @param bool $insider_unpublished_owner_check
    *   Whether the insider owner unpublished permissions should be checked.
    *
-   * @covers ::getConditions
    * @dataProvider queryAccessProvider
    */
   public function testQueryAccess(
@@ -153,7 +216,7 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
     $checks_status = $checks_owner = $checks_member = FALSE;
     foreach (['individual', 'outsider', 'insider'] as $key) {
       // @todo Ideally isOwnable is passed in as an argument.
-      if (!$this->isOwnable) {
+      if (!static::$isOwnable) {
         $this->assertFalse(${$key . '_owner_check'}, 'Cannot check owner if owning is not supported.');
       }
 
@@ -267,7 +330,7 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
           $this->addIndividualConditions([$group->id()], $scope_conditions);
         }
 
-        if ($this->isOwnable && !$operation_supports_status) {
+        if (static::$isOwnable && !$operation_supports_status) {
           if ($individual_owner_check || $outsider_owner_check || $insider_owner_check) {
             $owner_key = $definition->getKey('owner');
             $scope_conditions->condition($owner_group = $control->andConditionGroup());
@@ -354,11 +417,11 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
    * @return array
    *   A list of testQueryAccess method arguments.
    */
-  public function queryAccessProvider() {
+  public static function queryAccessProvider() {
     foreach (['view', 'update', 'delete', 'unsupported'] as $operation) {
-      $operation_supports_status = $this->isPublishable && $operation === 'view';
+      $operation_supports_status = static::$isPublishable && $operation === 'view';
 
-      if ($this->relationshipsAffectAccess) {
+      if (static::$relationshipsAffectAccess) {
         // Case when there is no relationship for the entity type.
         $cases["no-relationships-$operation"] = [
           'operation' => $operation,
@@ -466,23 +529,23 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
       ];
 
       // Add the own permission (if applicable) to prove it's never checked.
-      $single_permissions = [$this->getPermission($operation, 'any')];
-      if ($this->isOwnable) {
-        $single_permissions[] = $this->getPermission($operation, 'own');
+      $single_permissions = [static::getPermission($operation, 'any')];
+      if (static::$isOwnable) {
+        $single_permissions[] = static::getPermission($operation, 'own');
       }
       $single_permissions = array_filter($single_permissions);
 
       // Do the same for unpublished, if applicable.
       if ($operation_supports_status) {
-        $unpublished_permissions = [$this->getPermission($operation, 'any', TRUE)];
-        if ($this->isOwnable) {
-          $unpublished_permissions[] = $this->getPermission($operation, 'own', TRUE);
+        $unpublished_permissions = [static::getPermission($operation, 'any', TRUE)];
+        if (static::$isOwnable) {
+          $unpublished_permissions[] = static::getPermission($operation, 'own', TRUE);
         }
         $unpublished_permissions = array_filter($unpublished_permissions);
       }
 
       // Check if there is an admin permission.
-      $admin_permission = $this->getAdminPermission();
+      $admin_permission = static::getAdminPermission();
 
       // Single scope cases.
       foreach (['outsider', 'insider', 'individual'] as $copy_key) {
@@ -494,8 +557,8 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
           $cases["single-$copy_key-any-$operation"]["{$copy_key}_permissions"] = $single_permissions;
           $cases["single-$copy_key-any-$operation"]["{$copy_key}_simple_check"] = TRUE;
 
-          if ($this->isOwnable) {
-            if ($own_permission = $this->getPermission($operation, 'own')) {
+          if (static::$isOwnable) {
+            if ($own_permission = static::getPermission($operation, 'own')) {
               $cases["single-$copy_key-own-$operation"] = $scope_base;
               $cases["single-$copy_key-own-$operation"]["{$copy_key}_permissions"] = [$own_permission];
               $cases["single-$copy_key-own-$operation"]["{$copy_key}_owner_check"] = TRUE;
@@ -520,9 +583,9 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
           $cases["single-$copy_key-any-mixed_published-$operation"]["{$copy_key}_published_simple_check"] = TRUE;
           $cases["single-$copy_key-any-mixed_published-$operation"]["{$copy_key}_unpublished_simple_check"] = TRUE;
 
-          if ($this->isOwnable) {
-            $pub_permission = $this->getPermission($operation, 'own');
-            $unpublished_permission = $this->getPermission($operation, 'own', TRUE);
+          if (static::$isOwnable) {
+            $pub_permission = static::getPermission($operation, 'own');
+            $unpublished_permission = static::getPermission($operation, 'own', TRUE);
 
             if ($pub_permission) {
               $cases["single-$copy_key-own-published-$operation"] = $status_base;
@@ -601,7 +664,7 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
           $cases["mixed-insider-individual_admin_permission-any-" . $operation]['individual_permissions'] = $admin_permissions;
         }
 
-        if ($this->isOwnable && ($own_permission = $this->getPermission($operation, 'own'))) {
+        if (static::$isOwnable && ($own_permission = static::getPermission($operation, 'own'))) {
           $cases["mixed-outsider-insider-own-" . $operation] = $cases["single-outsider-own-$operation"];
           $cases["mixed-outsider-insider-own-" . $operation]['insider_permissions'] = [$own_permission];
           $cases["mixed-outsider-insider-own-" . $operation]['insider_owner_check'] = TRUE;
@@ -737,9 +800,9 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
           $cases["mixed-insider-individual_admin_permission-any-mixed_published-" . $operation]['individual_permissions'] = $admin_permissions;
         }
 
-        if ($this->isOwnable) {
-          $own_published_permission = $this->getPermission($operation, 'own');
-          $own_unpublished_permission = $this->getPermission($operation, 'own', TRUE);
+        if (static::$isOwnable) {
+          $own_published_permission = static::getPermission($operation, 'own');
+          $own_unpublished_permission = static::getPermission($operation, 'own', TRUE);
 
           if ($own_published_permission) {
             $cases["mixed-outsider-insider-own-published-" . $operation] = $cases["single-outsider-own-published-$operation"];
@@ -877,7 +940,7 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
    * @return string
    *   The permission name.
    */
-  abstract protected function getPermission($operation, $scope, $unpublished = FALSE);
+  abstract protected static function getPermission($operation, $scope, $unpublished = FALSE);
 
   /**
    * Gets the admin permission name.
@@ -885,7 +948,7 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
    * @return string|false
    *   The admin permission name or FALSE if there is none.
    */
-  abstract protected function getAdminPermission();
+  abstract protected static function getAdminPermission();
 
   /**
    * Builds and returns a query that will be altered.
@@ -963,12 +1026,14 @@ abstract class QueryAlterTestBase extends GroupKernelTestBase {
     $entity_type = $this->entityTypeManager->getDefinition($this->entityTypeId);
     $base_table = $entity_type->getBaseTable();
     $data_table = $entity_type->getDataTable();
+
     $id_key = $entity_type->getKey('id');
-    $query->join(
-      $data_table,
-      $data_table,
-      "$base_table.$id_key=$data_table.$id_key",
-    );
+    $condition = "$base_table.$id_key=%alias.$id_key";
+    if ($langcode_key = $entity_type->getKey('langcode')) {
+      $condition .= " AND $base_table.$langcode_key=%alias.$langcode_key";
+    }
+
+    $query->join($data_table, $data_table, $condition);
   }
 
   /**

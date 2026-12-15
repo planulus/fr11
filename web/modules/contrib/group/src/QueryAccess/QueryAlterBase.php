@@ -248,15 +248,14 @@ abstract class QueryAlterBase implements ContainerInjectionInterface {
     if ($this->dataTableAlias === FALSE) {
       $base_table = $this->ensureBaseTable();
 
+      $data_table_found = FALSE;
       if (!$data_table = $this->entityType->getDataTable()) {
         $data_table = $base_table;
         $data_table_found = TRUE;
       }
       else {
-        $data_table_found = FALSE;
-
         foreach ($this->query->getTables() as $alias => $table) {
-          if (!$data_table_found && ($table['join type'] === 'INNER' || $alias === $base_table) && $table['table'] === $data_table) {
+          if (($table['join type'] === 'INNER' || $alias === $base_table) && $table['table'] === $data_table) {
             $data_table = $alias;
             $data_table_found = TRUE;
             break;
@@ -267,7 +266,11 @@ abstract class QueryAlterBase implements ContainerInjectionInterface {
       // If the data table wasn't added to the query yet, add it here.
       if (!$data_table_found) {
         $id_key = $this->entityType->getKey('id');
-        $this->dataTableAlias = $this->query->join($data_table, $data_table, "$base_table.$id_key=$data_table.$id_key");
+        $condition = "$base_table.$id_key=%alias.$id_key";
+        if ($langcode_key = $this->entityType->getKey('langcode')) {
+          $condition .= " AND $base_table.$langcode_key=%alias.$langcode_key";
+        }
+        $this->dataTableAlias = $this->query->join($data_table, $data_table, $condition);
       }
       else {
         $this->dataTableAlias = $data_table;

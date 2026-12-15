@@ -14,8 +14,20 @@ class TokenConverter implements ParamConverterInterface {
 
   /**
    * {@inheritdoc}
+   *
+   * @param mixed $value
+   *   The raw value.
+   * @param mixed $definition
+   *   The parameter definition provided in the route options.
+   * @param string $name
+   *   The name of the parameter.
+   * @param array<mixed> $defaults
+   *   The route defaults array.
+   *
+   * @return mixed|null
+   *   The converted parameter value.
    */
-  public function convert($value, $definition, $name, array $defaults) {
+  public function convert($value, $definition, $name, array $defaults): mixed {
     // "profiler" service isn't injected to prevent circular reference when
     // more than one language is active and "Account administration pages" is
     // enabled on admin/config/regional/language/detection. See #2710787 for
@@ -23,10 +35,6 @@ class TokenConverter implements ParamConverterInterface {
     /** @var \Drupal\webprofiler\Profiler\Profiler $profiler */
     // @phpstan-ignore-next-line
     $profiler = \Drupal::service('webprofiler.profiler');
-
-    if (NULL == $profiler) {
-      return NULL;
-    }
 
     $profile = $profiler->loadProfile($value);
 

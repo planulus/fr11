@@ -18,7 +18,7 @@ trait PanelTrait {
   /**
    * Render data in an array as HTML table.
    *
-   * @param array $data
+   * @param array<mixed> $data
    *   The data to render.
    * @param string|null $label
    *   The table label.
@@ -26,7 +26,7 @@ trait PanelTrait {
    *   An optional function to convert all elements of data before rendering.
    *   If NULL fallback to PanelBase::dumpData.
    *
-   * @return array
+   * @return array<string, mixed>
    *   A render array.
    */
   protected function renderTable(
@@ -34,11 +34,11 @@ trait PanelTrait {
     ?string $label = NULL,
     ?callable $element_converter = NULL,
   ): array {
-    if (\count($data) == 0) {
+    if (\count($data) === 0) {
       return [];
     }
 
-    if ($element_converter == NULL) {
+    if ($element_converter === NULL) {
       $element_converter = [$this, 'dumpData'];
     }
 
@@ -77,7 +77,7 @@ trait PanelTrait {
       ],
     ];
 
-    if ($label != NULL) {
+    if ($label !== NULL && $label !== '') {
       $section['#title'] = $label;
     }
 
@@ -94,7 +94,7 @@ trait PanelTrait {
    * @param string $label
    *   A label to display.
    *
-   * @return array
+   * @return array<string, mixed>
    *   A render array for the link.
    */
   protected function renderClassLink(string|false $file, int $line, string $label): array {
@@ -104,7 +104,7 @@ trait PanelTrait {
       '#type' => 'inline_template',
       '#template' => '<a href="{{ href }}">{{ label }}</a>',
       '#context' => [
-        'href' => $flf->format($file != NULL ? $file : '', $line),
+        'href' => $flf->format(\is_string($file) ? $file : '', $line),
         'label' => $label,
       ],
     ];
@@ -116,7 +116,7 @@ trait PanelTrait {
    * @param \Drupal\webprofiler\MethodData $method
    *   MethodData object.
    *
-   * @return array
+   * @return array<string, mixed>
    *   A render array for the link.
    */
   protected function renderClassLinkFromMethodData(MethodData $method): array {

@@ -7,6 +7,7 @@ use Drupal\Core\Entity\Attribute\EntityReferenceSelection;
 use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Entity\EntityReferenceSelection\SelectionPluginBase;
 use Drupal\Core\Entity\EntityRepositoryInterface;
+use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
@@ -99,7 +100,7 @@ final class EventBasedSelection extends SelectionPluginBase implements Container
   /**
    * {@inheritdoc}
    */
-  public function countReferenceableEntities($match = NULL, $match_operator = 'CONTAINS'): ?int {
+  public function countReferenceableEntities($match = NULL, $match_operator = 'CONTAINS'): int {
     $this->initializeReferenceableEntities();
     return count($this->referenceableEntities);
   }
@@ -132,18 +133,29 @@ final class EventBasedSelection extends SelectionPluginBase implements Container
    */
   public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     $form_object = $form_state->getFormObject();
-    if ($form_object instanceof EntityFormInterface) {
-      /** @var \Drupal\Core\Field\FieldDefinitionInterface $entity */
-      $entity = $form_object->getEntity();
+    $field = $form_object instanceof EntityFormInterface ? $form_object->getEntity() : NULL;
+    if ($field instanceof FieldDefinitionInterface) {
       // We need to know the field name later on, therefore pass it along.
       $form['field_name'] = [
         '#type' => 'hidden',
-        '#value' => $entity->getName(),
+        '#value' => $field->getName(),
         '#weight' => -20,
       ];
       $form['help'] = [
         '#markup' => $this->t('You can react upon this within ECA using the event <em>"Entity reference field selection"</em> and define which entities may be referenced from there.'),
         '#weight' => -10,
+      ];
+    }
+    else {
+      // Outside an entity reference field there is no field name, and the
+      // ECA event only applies to selections that belong to a field.
+      $form['warning'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['messages', 'messages--warning']],
+        '#weight' => -10,
+        'message' => [
+          '#markup' => $this->t('This reference method only works for entity reference fields. In this context, no ECA model can react to the <em>"Entity reference field selection"</em> event, so no entities will be referenceable.'),
+        ],
       ];
     }
     return parent::buildConfigurationForm($form, $form_state);

@@ -43,7 +43,7 @@ class ProfilerListener implements EventSubscriberInterface {
   /**
    * Collected profiles.
    *
-   * @var \SplObjectStorage
+   * @var \SplObjectStorage<\Symfony\Component\HttpFoundation\Request, \Symfony\Component\HttpKernel\Profiler\Profile>
    */
   private \SplObjectStorage $profiles;
 
@@ -57,7 +57,7 @@ class ProfilerListener implements EventSubscriberInterface {
   /**
    * Store the parents of the current request.
    *
-   * @var \SplObjectStorage
+   * @var \SplObjectStorage<\Symfony\Component\HttpFoundation\Request, \Symfony\Component\HttpFoundation\Request|null>
    */
   private \SplObjectStorage $parents;
 
@@ -118,7 +118,7 @@ class ProfilerListener implements EventSubscriberInterface {
 
     try {
       $profile = $this->profiler->collect($request, $event->getResponse(), $exception);
-      if ($profile == NULL) {
+      if ($profile === NULL) {
         return;
       }
     }

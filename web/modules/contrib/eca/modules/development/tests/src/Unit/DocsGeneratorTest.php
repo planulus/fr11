@@ -4,7 +4,7 @@ namespace Drupal\Tests\eca_development\Unit;
 
 use Drupal\Component\Plugin\PluginInspectionInterface;
 use Drupal\Component\Serialization\Yaml;
-use Drupal\eca_development\Drush\Commands\DocsCommands;
+use Drupal\eca_development\DocsGenerator;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -12,11 +12,11 @@ use Twig\Environment as TwigEnvironment;
 use Twig\Loader\ArrayLoader as TwigLoader;
 
 /**
- * Tests the ECA documentation commands.
+ * Tests the ECA documentation generator.
  */
 #[Group('eca')]
 #[Group('eca_development')]
-class DocsCommandsTest extends UnitTestCase {
+class DocsGeneratorTest extends UnitTestCase {
 
   /**
    * Relative path of the library page template from this test.
@@ -38,19 +38,19 @@ class DocsCommandsTest extends UnitTestCase {
    */
   #[DataProvider('navigationProvider')]
   public function testNavToToc(array $navigation, array $expected): void {
-    $reflection = new \ReflectionClass(DocsCommands::class);
-    $command = $reflection->newInstanceWithoutConstructor();
+    $reflection = new \ReflectionClass(DocsGenerator::class);
+    $generator = $reflection->newInstanceWithoutConstructor();
     $method = $reflection->getMethod('navToToc');
 
-    $this->assertSame($expected, $method->invoke($command, $navigation, TRUE));
+    $this->assertSame($expected, $method->invoke($generator, $navigation, TRUE));
   }
 
   /**
    * Tests append-only merging and the established library TOC format.
    */
   public function testLibraryTocSerialization(): void {
-    $reflection = new \ReflectionClass(DocsCommands::class);
-    $command = $reflection->newInstanceWithoutConstructor();
+    $reflection = new \ReflectionClass(DocsGenerator::class);
+    $generator = $reflection->newInstanceWithoutConstructor();
     $navigation = [
       0 => 'library/index.md',
       '0-ECA' => NULL,
@@ -70,11 +70,11 @@ class DocsCommandsTest extends UnitTestCase {
       ],
     ];
 
-    $existing = $reflection->getMethod('navToToc')->invoke($command, $navigation, TRUE);
-    $reflection->getMethod('mergeTocAppendOnly')->invokeArgs($command, [&$toc, $existing]);
-    $reflection->getMethod('sortNestedArrayAssoc')->invokeArgs($command, [&$toc]);
-    $reflection->getProperty('toc')->setValue($command, $toc);
-    $serialized = $reflection->getMethod('serializeToc')->invoke($command, 'library');
+    $existing = $reflection->getMethod('navToToc')->invoke($generator, $navigation, TRUE);
+    $reflection->getMethod('mergeTocAppendOnly')->invokeArgs($generator, [&$toc, $existing]);
+    $reflection->getMethod('sortNestedArrayAssoc')->invokeArgs($generator, [&$toc]);
+    $reflection->getProperty('toc')->setValue($generator, $toc);
+    $serialized = $reflection->getMethod('serializeToc')->invoke($generator, 'library');
 
     $this->assertSame(<<<'YAML'
 0: library/index.md
@@ -103,13 +103,13 @@ YAML, $serialized);
    */
   #[DataProvider('viewerBindingProvider')]
   public function testLibraryViewerBindings(bool $hasJson, bool $hasBpmn): void {
-    $reflection = new \ReflectionClass(DocsCommands::class);
-    $command = $reflection->newInstanceWithoutConstructor();
+    $reflection = new \ReflectionClass(DocsGenerator::class);
+    $generator = $reflection->newInstanceWithoutConstructor();
     $loader = new TwigLoader();
-    $reflection->getProperty('twigLoader')->setValue($command, $loader);
-    $reflection->getProperty('twigEnvironment')->setValue($command, new TwigEnvironment($loader));
+    $reflection->getProperty('twigLoader')->setValue($generator, $loader);
+    $reflection->getProperty('twigEnvironment')->setValue($generator, new TwigEnvironment($loader));
 
-    $rendered = $reflection->getMethod('render')->invoke($command, self::LIBRARY_TEMPLATE, [
+    $rendered = $reflection->getMethod('render')->invoke($generator, self::LIBRARY_TEMPLATE, [
       'rawid' => 'eca_lib_0001',
       'id' => 'unpublish_expired_content',
       'label' => 'Unpublish expired content',
@@ -124,7 +124,7 @@ YAML, $serialized);
       'dependencies' => [],
       'model_filename' => 'workflow_modeler-eca_lib_0001',
       'library_path' => 'library/content',
-      'namespace' => DocsCommands::NAMESPACE,
+      'namespace' => DocsGenerator::NAMESPACE,
       'has_bpmn' => $hasBpmn,
       'has_json' => $hasJson,
     ]);
@@ -161,8 +161,8 @@ YAML, $serialized);
    * option value, and an empty option list staying a sequence.
    */
   public function testFrontMatterRoundTrip(): void {
-    $reflection = new \ReflectionClass(DocsCommands::class);
-    $command = $reflection->newInstanceWithoutConstructor();
+    $reflection = new \ReflectionClass(DocsGenerator::class);
+    $generator = $reflection->newInstanceWithoutConstructor();
     // This double is a stub because the test never verifies interactions with
     // it. A mock without expectations makes PHPUnit 12.5 emit a notice that
     // failOnPhpunitNotice escalates to a failure in core's next major.
@@ -241,14 +241,14 @@ YAML, $serialized);
     ];
     $docPath = 'plugins/eca/test/actions/eca_test_hostile.md';
 
-    $block = $reflection->getMethod('frontMatter')->invoke($command, $plugin, $values, $docPath);
+    $block = $reflection->getMethod('frontMatter')->invoke($generator, $plugin, $values, $docPath);
 
     $this->assertStringStartsWith("---\n", $block);
     $this->assertStringEndsWith("\n---", $block);
     // PHP cannot tell an empty list from an empty map once decoded, so the
     // only place to assert it is the emitted text. "{  }" here would hand a
     // consumer in any other language an object where the contract promises an
-    // array, see DocsCommands::YAML_DUMP_FLAGS.
+    // array, see DocsGenerator::YAML_DUMP_FLAGS.
     $this->assertStringNotContainsString('{  }', $block);
     $this->assertStringContainsString('options: []', $block);
     $this->assertStringContainsString('default: []', $block);
@@ -350,8 +350,8 @@ YAML, $serialized);
    */
   #[DataProvider('hostileScalarProvider')]
   public function testFrontMatterScalarRoundTrip(string $value): void {
-    $reflection = new \ReflectionClass(DocsCommands::class);
-    $command = $reflection->newInstanceWithoutConstructor();
+    $reflection = new \ReflectionClass(DocsGenerator::class);
+    $generator = $reflection->newInstanceWithoutConstructor();
 
     $data = [
       'title' => $value,
@@ -383,7 +383,7 @@ YAML, $serialized);
       ],
     ];
 
-    $block = $reflection->getMethod('serializeFrontMatter')->invoke($command, $data);
+    $block = $reflection->getMethod('serializeFrontMatter')->invoke($generator, $data);
     $this->assertSame($data, Yaml::decode($this->frontMatterBody($block)));
   }
 
@@ -400,8 +400,8 @@ YAML, $serialized);
    */
   #[DataProvider('trailingLiteralBlockProvider')]
   public function testFrontMatterTrailingLiteralBlock(string $value): void {
-    $reflection = new \ReflectionClass(DocsCommands::class);
-    $command = $reflection->newInstanceWithoutConstructor();
+    $reflection = new \ReflectionClass(DocsGenerator::class);
+    $generator = $reflection->newInstanceWithoutConstructor();
 
     $data = [
       'title' => 'Trailing literal block',
@@ -413,7 +413,7 @@ YAML, $serialized);
       ],
     ];
 
-    $block = $reflection->getMethod('serializeFrontMatter')->invoke($command, $data);
+    $block = $reflection->getMethod('serializeFrontMatter')->invoke($generator, $data);
 
     $lines = explode("\n", $block);
     $this->assertSame('---', array_pop($lines), 'The closing delimiter needs a line of its own.');
@@ -435,10 +435,10 @@ YAML, $serialized);
    */
   #[DataProvider('hostileScalarProvider')]
   public function testProviderFrontMatter(string $value): void {
-    $reflection = new \ReflectionClass(DocsCommands::class);
-    $command = $reflection->newInstanceWithoutConstructor();
+    $reflection = new \ReflectionClass(DocsGenerator::class);
+    $generator = $reflection->newInstanceWithoutConstructor();
 
-    $block = $reflection->getMethod('providerFrontMatter')->invoke($command, $value);
+    $block = $reflection->getMethod('providerFrontMatter')->invoke($generator, $value);
     $decoded = Yaml::decode($this->frontMatterBody($block));
 
     $this->assertSame(['title', 'tags'], array_keys($decoded));
@@ -456,18 +456,18 @@ YAML, $serialized);
    * assertion at the end, so the page body is asserted first.
    */
   public function testProviderPageFrontMatter(): void {
-    $reflection = new \ReflectionClass(DocsCommands::class);
-    $command = $reflection->newInstanceWithoutConstructor();
+    $reflection = new \ReflectionClass(DocsGenerator::class);
+    $generator = $reflection->newInstanceWithoutConstructor();
     $loader = new TwigLoader();
-    $reflection->getProperty('twigLoader')->setValue($command, $loader);
-    $reflection->getProperty('twigEnvironment')->setValue($command, new TwigEnvironment($loader));
+    $reflection->getProperty('twigLoader')->setValue($generator, $loader);
+    $reflection->getProperty('twigEnvironment')->setValue($generator, new TwigEnvironment($loader));
 
     // A module name is free text in its info.yml, and a double quote in one
     // used to corrupt the hand-written "title" line and with it the whole
     // block, which MkDocs then dropped without reporting anything.
     $providerName = 'Acme "Pro" Integration';
-    $rendered = $reflection->getMethod('render')->invoke($command, self::PROVIDER_TEMPLATE, [
-      'front_matter' => $reflection->getMethod('providerFrontMatter')->invoke($command, $providerName),
+    $rendered = $reflection->getMethod('render')->invoke($generator, self::PROVIDER_TEMPLATE, [
+      'front_matter' => $reflection->getMethod('providerFrontMatter')->invoke($generator, $providerName),
       'provider' => 'acme_pro',
       'provider_name' => $providerName,
       'extension_info' => ['standalone' => TRUE, 'module' => 'acme_pro'],

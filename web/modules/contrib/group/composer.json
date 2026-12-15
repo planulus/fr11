@@ -17,12 +17,12 @@
   "license": "GPL-2.0-or-later",
   "minimum-stability": "dev",
   "require": {
-    "drupal/core": "^10.3 || ^11",
+    "drupal/core": "^11.4",
     "drupal/entity": "^1.2",
     "drupal/flexible_permissions": "^2.0"
   },
   "require-dev": {
     "drupal/variationcache": "^1.5",
-    "jangregor/phpstan-prophecy": "^1.0"
+    "jangregor/phpstan-prophecy": "^2.0"
   }
 }

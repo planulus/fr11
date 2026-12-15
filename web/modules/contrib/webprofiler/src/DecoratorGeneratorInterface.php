@@ -19,7 +19,7 @@ interface DecoratorGeneratorInterface {
   /**
    * Return the list of all available decorators.
    *
-   * @return array
+   * @return array<string, string>
    *   The list of all available decorators.
    */
   public function getDecorators(): array;

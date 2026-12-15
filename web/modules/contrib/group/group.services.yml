@@ -154,6 +154,7 @@ services:
     arguments: ['@container.namespaces', '@cache.discovery', '@module_handler', '@entity_type.manager']
     tags:
       - { name: plugin_manager_cache_clear }
+  Drupal\group\Plugin\Group\Relation\GroupRelationTypeManagerInterface: '@group_relation_type.manager'
 
   # Default group relation handlers.
   group.relation_handler.access_control:
@@ -195,3 +196,32 @@ services:
   group.relation_handler.post_install.group_membership:
     class: 'Drupal\group\Plugin\Group\RelationHandler\GroupMembershipPostInstall'
     arguments: ['@group.relation_handler.post_install', '@entity_type.manager', '@string_translation']
+
+  # Hook classes used as services.
+  Drupal\group\Hook\CoreHooks:
+    class: Drupal\group\Hook\CoreHooks
+    autowire: true
+  Drupal\group\Hook\EntityHooks:
+    class: Drupal\group\Hook\EntityHooks
+    autowire: true
+  Drupal\group\Hook\FieldHooks:
+    class: Drupal\group\Hook\FieldHooks
+    autowire: true
+  Drupal\group\Hook\FormHooks:
+    class: Drupal\group\Hook\FormHooks
+    autowire: true
+  Drupal\group\Hook\QueryHooks:
+    class: Drupal\group\Hook\QueryHooks
+    autowire: true
+  Drupal\group\Hook\ThemeHooks:
+    class: Drupal\group\Hook\ThemeHooks
+    autowire: true
+  Drupal\group\Hook\TokenHooks:
+    class: Drupal\group\Hook\TokenHooks
+    autowire: true
+  Drupal\group\Hook\UserHooks:
+    class: Drupal\group\Hook\UserHooks
+    autowire: true
+  Drupal\group\Hook\ViewsHooks:
+    class: Drupal\group\Hook\ViewsHooks
+    autowire: true

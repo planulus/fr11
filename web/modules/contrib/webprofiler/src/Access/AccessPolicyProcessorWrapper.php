@@ -8,7 +8,6 @@ use Drupal\Core\Session\AccessPolicyInterface;
 use Drupal\Core\Session\AccessPolicyProcessorInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\CalculatedPermissionsInterface;
-use Drupal\webprofiler\DataCollector\UserDataCollector;
 
 /**
  * Wraps the access policy processor.
@@ -20,12 +19,14 @@ class AccessPolicyProcessorWrapper implements AccessPolicyProcessorInterface {
    *
    * @param \Drupal\Core\Session\AccessPolicyProcessorInterface $accessPolicyProcessor
    *   The access policy processor.
-   * @param \Drupal\webprofiler\DataCollector\UserDataCollector $userDataCollector
-   *   The user data collector.
+   * @param \Closure(): \Drupal\webprofiler\DataCollector\UserDataCollector $userDataCollector
+   *   Returns the user data collector. The collector is built on first use,
+   *   because its dependencies, such as authentication providers that check
+   *   permissions, need this processor.
    */
   public function __construct(
     private readonly AccessPolicyProcessorInterface $accessPolicyProcessor,
-    private readonly UserDataCollector $userDataCollector,
+    private readonly \Closure $userDataCollector,
   ) {
   }
 
@@ -42,7 +43,7 @@ class AccessPolicyProcessorWrapper implements AccessPolicyProcessorInterface {
   public function processAccessPolicies(AccountInterface $account, string $scope = AccessPolicyInterface::SCOPE_DRUPAL): CalculatedPermissionsInterface {
     $calculated_permission = $this->accessPolicyProcessor->processAccessPolicies($account, $scope);
 
-    return new CalculatedPermissionsWrapper($calculated_permission, $this->userDataCollector);
+    return new CalculatedPermissionsWrapper($calculated_permission, ($this->userDataCollector)());
   }
 
 }

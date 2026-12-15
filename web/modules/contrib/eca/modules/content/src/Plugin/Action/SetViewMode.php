@@ -75,7 +75,7 @@ class SetViewMode extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
+  public function execute(mixed $object = NULL): void {
     $viewMode = $this->tokenService->replaceClear($this->configuration['new_view_mode']);
     /** @var \Drupal\eca_content\Event\ContentEntityViewModeAlter $event */
     $event = $this->getEvent();

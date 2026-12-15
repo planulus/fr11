@@ -22,6 +22,11 @@ class HtmlResponseAttachmentsProcessor implements AttachmentsResponseProcessorIn
 
   /**
    * {@inheritdoc}
+   *
+   * Core declares AttachmentsInterface as the return type, but its own
+   * processor returns a plain response when an enforced response is raised.
+   *
+   * @phpstan-ignore method.childReturnType
    */
   public function processAttachments(AttachmentsInterface $response): AttachmentsInterface|Response {
     $response = $this->original->processAttachments($response);

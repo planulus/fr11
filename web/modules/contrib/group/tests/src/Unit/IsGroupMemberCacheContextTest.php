@@ -155,7 +155,7 @@ class IsGroupMemberCacheContextTest extends UnitTestCase {
    *   The group ID that the group storage will be able to load.
    *
    * @return \Prophecy\Prophecy\ObjectProphecy
-   *   The prophesized entity type manager.
+   *   The mock entity type manager.
    */
   protected function createEntityTypeManager($group_id) {
     $prophecy = $this->prophesize(EntityTypeManagerInterface::class);
@@ -175,7 +175,7 @@ class IsGroupMemberCacheContextTest extends UnitTestCase {
    *   Whether this will find the member or not.
    *
    * @return \Prophecy\Prophecy\ObjectProphecy
-   *   The prophesized group membership loader.
+   *   The mock group membership loader.
    */
   protected function createGroupMembershipLoader($is_member) {
     $prophecy = $this->prophesize(GroupMembershipLoaderInterface::class);

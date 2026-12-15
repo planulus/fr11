@@ -75,17 +75,17 @@ class LoadEntity extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    $entity = $this->doLoadEntity($entity);
+  public function execute(mixed $object = NULL): void {
+    $object = $this->doLoadEntity($object);
 
     $token = $this->tokenService;
     $config = &$this->configuration;
     $tokenName = isset($config['token_name']) ? trim($config['token_name']) : '';
-    if (($tokenName === '') && $entity) {
-      $tokenName = (string) $token->getTokenType($entity);
+    if (($tokenName === '') && $object) {
+      $tokenName = (string) $token->getTokenType($object);
     }
     if ($tokenName !== '') {
-      $token->addTokenData($tokenName, $entity);
+      $token->addTokenData($tokenName, $object);
     }
   }
 

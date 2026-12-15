@@ -4,6 +4,15 @@ services:
     class: 'Drupal\group_test_plugin\Plugin\Group\RelationHandler\FullEntityPermissionProvider'
     arguments: ['@group.relation_handler.permission_provider', '@entity_type.manager']
 
+  group.relation_handler.permission_provider.entity_test_no_langcode_relation:
+    class: 'Drupal\group_test_plugin\Plugin\Group\RelationHandler\FullEntityPermissionProvider'
+    arguments: ['@group.relation_handler.permission_provider', '@entity_type.manager']
+
   group.relation_handler.permission_provider.node_relation:
     class: 'Drupal\group_test_plugin\Plugin\Group\RelationHandler\FullEntityPermissionProvider'
     arguments: ['@group.relation_handler.permission_provider', '@entity_type.manager']
+
+  # Hook classes used as services.
+  Drupal\group_test_plugin\Hook\EntityHooks:
+    class: Drupal\group_test_plugin\Hook\EntityHooks
+    autowire: true

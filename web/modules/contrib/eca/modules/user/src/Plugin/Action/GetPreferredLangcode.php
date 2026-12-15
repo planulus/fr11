@@ -72,8 +72,8 @@ class GetPreferredLangcode extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    $user = $entity ?? $this->currentUser;
+  public function execute(mixed $object = NULL): void {
+    $user = $object ?? $this->currentUser;
     if (!($user instanceof AccountInterface)) {
       throw new \InvalidArgumentException("The provided object is not a user account.");
     }

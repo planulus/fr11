@@ -82,6 +82,8 @@ class GroupTypeFormTest extends GroupBrowserTestBase {
     $edit = ['Title field label' => $title_field_label] + $this->commonValues;
     $this->submitForm($edit, $this->setUpAddFormAndGetSubmitButton());
 
+    // Clear the cache because the form was submitted in another request.
+    $this->entityFieldManager->clearCachedFieldDefinitions();
     $fields = $this->entityFieldManager->getFieldDefinitions('group', $this->groupTypeId);
     $this->assertEquals($title_field_label, $fields['label']->getLabel());
   }

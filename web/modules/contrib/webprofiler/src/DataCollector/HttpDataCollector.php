@@ -23,7 +23,7 @@ class HttpDataCollector extends DataCollector implements HasPanelInterface {
    *   The http client middleware.
    */
   public function __construct(
-    private readonly HttpClientMiddleware $middleware,
+    protected HttpClientMiddleware $middleware,
   ) {
     $this->data['completed'] = [];
     $this->data['failed'] = [];
@@ -111,7 +111,7 @@ class HttpDataCollector extends DataCollector implements HasPanelInterface {
         ],
       ];
 
-      if ($response != NULL) {
+      if ($response !== NULL) {
         $failureData['response'] = [
           'phrase' => $response->getReasonPhrase(),
           'status' => $response->getStatusCode(),
@@ -137,7 +137,7 @@ class HttpDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Returns the completed requests.
    *
-   * @return array
+   * @return list<array<string, mixed>>
    *   The completed requests.
    */
   public function getCompletedRequests(): array {
@@ -157,7 +157,7 @@ class HttpDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Returns the failed requests.
    *
-   * @return array
+   * @return list<array<string, mixed>>
    *   The failed requests.
    */
   public function getFailedRequests(): array {
@@ -177,16 +177,16 @@ class HttpDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render a list of blocks.
    *
-   * @param array $calls
+   * @param list<array<string, mixed>> $calls
    *   The list of blocks to render.
    * @param string $label
    *   The list's label.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the list of blocks.
    */
   private function renderHttpCalls(array $calls, string $label): array {
-    if (\count($calls) == 0) {
+    if (\count($calls) === 0) {
       return [
         $label => [
           '#markup' => '<p>' . $this->t('No @label HTTP calls collected',

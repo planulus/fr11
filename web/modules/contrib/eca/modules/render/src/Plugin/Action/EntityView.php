@@ -87,11 +87,11 @@ class EntityView extends RenderElementActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    if (!($entity instanceof EntityInterface)) {
+  public function execute(mixed $object = NULL): void {
+    if (!($object instanceof EntityInterface)) {
       return;
     }
-    $this->entity = $entity;
+    $this->entity = $object;
     parent::execute();
   }
 

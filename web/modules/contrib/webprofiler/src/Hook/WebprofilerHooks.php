@@ -22,6 +22,9 @@ class WebprofilerHooks {
 
   /**
    * Implements hook_theme().
+   *
+   * @return array<string, array<string, mixed>>
+   *   The theme hooks, keyed by name.
    */
   #[Hook('theme')]
   public function theme(): array {

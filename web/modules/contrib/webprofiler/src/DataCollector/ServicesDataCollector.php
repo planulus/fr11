@@ -22,7 +22,7 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
    *
    * @var \Symfony\Component\DependencyInjection\ContainerInterface
    */
-  private ContainerInterface $container;
+  protected ContainerInterface $container;
 
   /**
    * ServicesDataCollector constructor.
@@ -61,7 +61,7 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Set services.
    *
-   * @param array $services
+   * @param array<string, array<string, mixed>> $services
    *   Array of services.
    */
   public function setServices(array $services): void {
@@ -71,7 +71,7 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Returns services.
    *
-   * @return array
+   * @return array<string, array<string, mixed>>
    *   Array of services.
    */
   public function getServices(): array {
@@ -91,7 +91,7 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Returns array of services that are initialized.
    *
-   * @return array
+   * @return array<string, array<string, mixed>>
    *   Array of services that are initialized.
    */
   public function getInitializedServices(): array {
@@ -113,7 +113,7 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Return all services but the ones from Webprofiler itself.
    *
-   * @return array
+   * @return array<string, array<string, mixed>>
    *   All services but the ones from Webprofiler itself.
    */
   public function getInitializedServicesWithoutWebprofiler(): array {
@@ -143,6 +143,8 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
    * {@inheritdoc}
    */
   public function getPanel(): array {
+    \assert(\is_array($this->data));
+
     return [
       '#theme' => 'webprofiler_dashboard_tabs',
       '#tabs' => [
@@ -161,10 +163,10 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Extract middlewares from the data.
    *
-   * @param array $data
+   * @param array<string, mixed> $data
    *   All the services collected.
    *
-   * @return array
+   * @return array<string, array<string, mixed>>
    *   Only services that are middlewares.
    */
   private function extractMiddlewares(array $data): array {
@@ -180,10 +182,7 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
       $va = $a['value']['tags']['http_middleware'][0]['priority'];
       $vb = $b['value']['tags']['http_middleware'][0]['priority'];
 
-      if ($va == $vb) {
-        return 0;
-      }
-      return ($va > $vb) ? -1 : 1;
+      return $vb <=> $va;
     });
 
     return $middlewares;
@@ -192,7 +191,7 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render tags data.
    *
-   * @param array $tags
+   * @param array<string, array<int, array<string, mixed>>> $tags
    *   A list of service's tags.
    *
    * @return string
@@ -200,14 +199,14 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
    */
   private function renderTags(array $tags): string {
     return \implode(', ', \array_keys(\array_filter($tags, static function ($tag) {
-      return $tag != '_provider';
+      return $tag !== '_provider';
     }, ARRAY_FILTER_USE_KEY)));
   }
 
   /**
    * Render the provider of a service.
    *
-   * @param array $tags
+   * @param array<string, array<int, array<string, mixed>>> $tags
    *   A list of service's tags.
    *
    * @return string
@@ -215,7 +214,7 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
    */
   private function renderProvider(array $tags): string {
     $tags = \array_filter($tags, static function ($tag) {
-      return $tag == '_provider';
+      return $tag === '_provider';
     }, ARRAY_FILTER_USE_KEY);
 
     return $tags['_provider'][0]['provider'] ?? '';
@@ -224,10 +223,10 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render a table of services.
    *
-   * @param array $data
+   * @param array<string, array<string, mixed>> $data
    *   Services data.
    *
-   * @return array
+   * @return array<string, mixed>
    *   A render array for the services table.
    */
   private function renderServices(array $data): array {
@@ -244,9 +243,9 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
           'data' => $class_link,
         ],
         $this->renderProvider($service['value']['tags']),
-        $service['initialized'] ? 'Yes' : 'No',
-        $service['value']['public'] ? 'Yes' : 'No',
-        $service['value']['synthetic'] ? 'Yes' : 'No',
+        (bool) $service['initialized'] ? 'Yes' : 'No',
+        (bool) $service['value']['public'] ? 'Yes' : 'No',
+        (bool) $service['value']['synthetic'] ? 'Yes' : 'No',
         $this->renderTags($service['value']['tags']),
       ];
     }
@@ -278,10 +277,10 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render a table of middlewares.
    *
-   * @param array $extractMiddlewares
+   * @param array<string, array<string, mixed>> $extractMiddlewares
    *   Middlewares data.
    *
-   * @return array
+   * @return array<string, mixed>
    *   A render array for the middlewares table.
    */
   private function renderMiddlewares(array $extractMiddlewares): array {
@@ -298,9 +297,9 @@ class ServicesDataCollector extends DataCollector implements HasPanelInterface {
           'data' => $class_link,
         ],
         $this->renderProvider($middleware['value']['tags']),
-        $middleware['initialized'] ? 'Yes' : 'No',
-        $middleware['value']['public'] ? 'Yes' : 'No',
-        $middleware['value']['synthetic'] ? 'Yes' : 'No',
+        (bool) $middleware['initialized'] ? 'Yes' : 'No',
+        (bool) $middleware['value']['public'] ? 'Yes' : 'No',
+        (bool) $middleware['value']['synthetic'] ? 'Yes' : 'No',
         $middleware['value']['tags']['http_middleware'][0]['priority'],
       ];
     }

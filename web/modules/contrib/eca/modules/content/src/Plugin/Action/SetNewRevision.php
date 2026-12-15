@@ -98,13 +98,13 @@ class SetNewRevision extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    if (!($entity instanceof RevisionableInterface)) {
+  public function execute(mixed $object = NULL): void {
+    if (!($object instanceof RevisionableInterface)) {
       return;
     }
     $new_revision = $this->configuration['new_revision'];
-    $entity->setNewRevision($new_revision);
-    if ($new_revision && $entity instanceof RevisionLogInterface) {
+    $object->setNewRevision($new_revision);
+    if ($new_revision && $object instanceof RevisionLogInterface) {
       $uid = $this->tokenService->replace($this->configuration['revision_uid']);
       if ($uid instanceof AccountInterface) {
         $uid = $uid->id();
@@ -115,15 +115,15 @@ class SetNewRevision extends ConfigurableActionBase {
       else {
         $uid = $this->currentUser->id();
       }
-      $entity->setRevisionUserId($uid);
+      $object->setRevisionUserId($uid);
       $log = $this->tokenService->replace($this->configuration['revision_log']);
       if ($log instanceof DataTransferObject) {
         $log = $log->getString();
       }
       if ($log) {
-        $entity->setRevisionLogMessage($log);
+        $object->setRevisionLogMessage($log);
       }
-      $entity->setRevisionCreationTime($this->time->getRequestTime());
+      $object->setRevisionCreationTime($this->time->getRequestTime());
     }
   }
 

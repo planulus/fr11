@@ -12,6 +12,9 @@ use Drupal\webprofiler\Hook\WebprofilerHooks;
 
 /**
  * Implements hook_theme().
+ *
+ * @return array<string, array<string, mixed>>
+ *   The theme hooks, keyed by name.
  */
 #[LegacyHook]
 function webprofiler_theme(): array {

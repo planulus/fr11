@@ -111,11 +111,11 @@ class FileRename extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    if (!($entity instanceof FileInterface)) {
+  public function execute(mixed $object = NULL): void {
+    if (!($object instanceof FileInterface)) {
       return;
     }
-    $file_uri = $entity->getFileUri();
+    $file_uri = $object->getFileUri();
     $old_filename = pathinfo($file_uri, PATHINFO_FILENAME) . '.' . pathinfo($file_uri, PATHINFO_EXTENSION);
     $new_filename = $this->tokenService->replace($this->configuration['new_filename']);
     $filepath_new = str_replace($old_filename, $new_filename, $file_uri);
@@ -129,7 +129,7 @@ class FileRename extends ConfigurableActionBase {
       default => FileExists::Rename,
     };
     $filepath_new = $this->fileSystem->move($file_uri, $filepath_new, $behavior);
-    $entity
+    $object
       ->set('filename', $new_filename)
       ->set('uri', $filepath_new)
       ->save();

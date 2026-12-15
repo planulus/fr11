@@ -62,7 +62,7 @@ class ConfigDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Callback to display the config names.
    *
-   * @return array
+   * @return array<string, array{count: int, data: mixed}>
    *   The config data.
    */
   public function getConfigs(): array {

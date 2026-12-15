@@ -46,7 +46,14 @@ class EntityFieldIsAccessible extends ConditionBase {
       $field_op = $this->getTokenValue('operation', 'view');
     }
     $entity_op = $field_op === 'edit' ? 'update' : $field_op;
-    return $this->negationCheck($entity->access($entity_op) && $entity->$field_name->access($field_op));
+    $access = $entity->access($entity_op, NULL, TRUE);
+    $this->addCacheableDependency($access);
+    if (!$access->isAllowed()) {
+      return $this->negationCheck(FALSE);
+    }
+    $field_access = $entity->$field_name->access($field_op, NULL, TRUE);
+    $this->addCacheableDependency($field_access);
+    return $this->negationCheck($field_access->isAllowed());
   }
 
   /**

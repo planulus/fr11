@@ -27,12 +27,12 @@ class EntityQueryAlterComplexTest extends EntityQueryAlterTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $isPublishable = TRUE;
+  protected static $isPublishable = TRUE;
 
   /**
    * {@inheritdoc}
    */
-  protected $pluginId = 'node_relation:page';
+  protected static $pluginId = 'node_relation:page';
 
   /**
    * {@inheritdoc}
@@ -46,6 +46,7 @@ class EntityQueryAlterComplexTest extends EntityQueryAlterTestBase {
     parent::setUp();
     $this->installSchema('node', ['node_access']);
     $this->installEntitySchema('node');
+    $this->createNodeType(['id' => 'page']);
   }
 
   /**
@@ -55,22 +56,15 @@ class EntityQueryAlterComplexTest extends EntityQueryAlterTestBase {
     $group = parent::setUpContent($group_type);
 
     // Add two nodes, one of which belongs to a group.
-    $this->createNodeType(['id' => 'page']);
-    $this->createNode(['type' => 'page']);
-    $group->addRelationship($this->createNode(['type' => 'page']), $this->pluginId);
+    $this->createTestEntity(['type' => 'page']);
+    $group->addRelationship($this->createTestEntity(['type' => 'page']), self::$pluginId);
     return $group;
   }
 
   /**
-   * Creates a node.
-   *
-   * @param array $values
-   *   (optional) The values used to create the entity.
-   *
-   * @return \Drupal\node\Entity\Node
-   *   The created node entity.
+   * {@inheritdoc}
    */
-  protected function createNode(array $values = []) {
+  protected function createTestEntity(array $values = []) {
     $storage = $this->entityTypeManager->getStorage('node');
     $node = $storage->create($values + [
       'title' => $this->randomString(),

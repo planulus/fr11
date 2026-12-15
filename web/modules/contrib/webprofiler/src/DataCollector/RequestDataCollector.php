@@ -20,9 +20,9 @@ class RequestDataCollector extends BaseRequestDataCollector implements HasPanelI
   use DataCollectorTrait;
   use PanelTrait;
 
-  public const SERVICE_ID = 'service_id';
+  public const string SERVICE_ID = 'service_id';
 
-  public const CALLABLE = 'callable';
+  public const string CALLABLE = 'callable';
 
   /**
    * The Controller resolver service.
@@ -34,7 +34,7 @@ class RequestDataCollector extends BaseRequestDataCollector implements HasPanelI
   /**
    * The list of access checks applied to this request.
    *
-   * @var array
+   * @var list<array{service_id: string, callable: \Drupal\webprofiler\MethodData|null}>
    */
   private array $accessChecks;
 
@@ -59,14 +59,18 @@ class RequestDataCollector extends BaseRequestDataCollector implements HasPanelI
 
     $this->data['big_pipe'] = $response->headers->get('X-Drupal-BigPipe-Placeholder');
 
-    if ($controller = $this->controllerResolver->getController($request)) {
+    $controller = $this->controllerResolver->getController($request);
+    if ($controller !== FALSE) {
       if (\is_object($controller)) {
         $this->data['controller'] = \get_class($controller);
       }
-      else {
+      elseif (\is_array($controller)) {
         $this->data['controller'] = $this->getMethodData(
           $controller[0], $controller[1],
         ) ?? 'no controller';
+      }
+      else {
+        $this->data['controller'] = 'no controller';
       }
       $this->data['access_checks'] = $this->accessChecks;
     }
@@ -109,10 +113,12 @@ class RequestDataCollector extends BaseRequestDataCollector implements HasPanelI
       ];
     }
 
-    if ($this->getContent() !== '') {
+    $content = $this->getContent();
+    if ($content !== '') {
+      \assert(\is_string($content));
       $tabs[] = [
         'label' => 'Raw content',
-        'content' => $this->renderContent($this->getContent()),
+        'content' => $this->renderContent($content),
       ];
     }
 
@@ -179,7 +185,7 @@ class RequestDataCollector extends BaseRequestDataCollector implements HasPanelI
    *
    * @param string $service_id
    *   The service id of the service implementing the access check.
-   * @param array $callable
+   * @param array<mixed> $callable
    *   The callable that implement the access check.
    */
   public function addAccessCheck(
@@ -208,11 +214,11 @@ class RequestDataCollector extends BaseRequestDataCollector implements HasPanelI
    * @param string|null $big_pipe
    *   The BigPipe placeholder.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array with BigPipe data.
    */
   private function renderBigPipe(?string $big_pipe): array {
-    if ($big_pipe == NULL) {
+    if ($big_pipe === NULL || $big_pipe === '') {
       return [];
     }
 
@@ -234,7 +240,7 @@ class RequestDataCollector extends BaseRequestDataCollector implements HasPanelI
    * @param string $content
    *   The content of a POST request.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the content.
    */
   private function renderContent(string $content): array {

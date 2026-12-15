@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Collects database data.
  */
-class DatabaseDataCollector extends DataCollector implements HasPanelInterface {
+class DatabaseDataCollector extends DataCollector implements HasPanelInterface, StructuredDataCollectorInterface {
 
   /**
    * DatabaseDataCollector constructor.
@@ -24,7 +24,7 @@ class DatabaseDataCollector extends DataCollector implements HasPanelInterface {
    *   The config factory.
    */
   public function __construct(
-    private readonly Connection $database,
+    protected Connection $database,
     public ConfigFactoryInterface $configFactory,
   ) {
     $this->data['queries'] = [];
@@ -89,7 +89,7 @@ class DatabaseDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Return the database info.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The database info.
    */
   public function getDatabase(): array {
@@ -111,7 +111,7 @@ class DatabaseDataCollector extends DataCollector implements HasPanelInterface {
    *
    * Queries are sorted by the value of query_sort config option.
    *
-   * @return array
+   * @return list<array<string, mixed>>
    *   A list of execute queries.
    */
   public function getQueries(): array {
@@ -144,6 +144,49 @@ class DatabaseDataCollector extends DataCollector implements HasPanelInterface {
     }
 
     return $time;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getMetrics(): array {
+    return [
+      'query_count' => $this->getQueryCount(),
+      'query_time_ms' => \round($this->getTime() * 1000, 2),
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * Queries are sorted by duration, slowest first. Their id is the position
+   * in execution order, which is stable across calls.
+   */
+  public function getStructuredData(): array {
+    $queries = [];
+    foreach ($this->data['queries'] ?? [] as $id => $query) {
+      $class = $query['caller']['class'] ?? '';
+      $function = $query['caller']['function'] ?? '';
+      $caller = $class !== '' ? $class . '::' . $function : $function;
+
+      $queries[] = [
+        'id' => $id,
+        'query' => $query['query'],
+        'args' => $query['args'],
+        'database' => $query['database'],
+        'target' => $query['target'],
+        'caller' => $caller,
+        'time_ms' => \round($query['time'] * 1000, 2),
+      ];
+    }
+
+    \usort($queries, static fn(array $a, array $b): int => $b['time_ms'] <=> $a['time_ms']);
+
+    return [
+      'query_count' => $this->getQueryCount(),
+      'total_time_ms' => \round($this->getTime() * 1000, 2),
+      'queries' => $queries,
+    ];
   }
 
   /**

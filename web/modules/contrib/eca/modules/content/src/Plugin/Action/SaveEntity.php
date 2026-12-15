@@ -71,12 +71,12 @@ class SaveEntity extends ConfigurableActionBase {
    *
    * @throws \Drupal\Core\Entity\EntityStorageException
    */
-  public function execute(mixed $entity = NULL): void {
-    if (!($entity instanceof ContentEntityInterface)) {
+  public function execute(mixed $object = NULL): void {
+    if (!($object instanceof ContentEntityInterface)) {
       return;
     }
 
-    $this->saveEntity($entity);
+    $this->saveEntity($object);
   }
 
 }

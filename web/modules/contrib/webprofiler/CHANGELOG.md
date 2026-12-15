@@ -11,6 +11,75 @@ The `11.x` and `10.x` branches are maintained in parallel: `11.x` targets Drupal
 
 ## [Unreleased]
 
+## [11.3.0] - 2026-12-14
+
+### Added
+
+- Compatibility with Drupal 12.
+- The WebProfiler Tool submodule exposes profiles to AI agents and other
+  callers as Tool API tools, to find profiles, read their metrics, collector
+  data and database queries, explain a query, and enable or disable data
+  collectors.
+- The WebProfiler Tool submodule exposes its tools as MCP tools when MCP
+  Server Tool Bridge is enabled.
+- The time, memory, database, cache, events, blocks, views and frontend
+  collectors expose their data as plain values through
+  `StructuredDataCollectorInterface`.
+- A `logo.png` that Project Browser and drupal.org show for the module.
+
+### Changed
+
+- **Breaking:** `lateCollect()` on the data collectors and
+  `ServicePass::process()` declare a `void` return type, and the public class
+  constants declare native types.
+- **Breaking:** The wrappers of the entity type manager, entity storages, view
+  builders, config factory, state, mail manager, theme negotiator and calculated
+  permissions, and the token converter, declare native return types.
+- **Breaking:** `TraceableBigPipe::renderPlaceholder()` and
+  `TraceableBigPipe::filterEmbeddedResponse()` declare native return types.
+- **Breaking:** The config entity storage and view builder decorators extend the
+  class of the decorated handler instead of wrapping it, so they no longer have
+  `getOriginalObject()`, and `EntityTypeManagerWrapper::getLoaded()` and
+  `getRendered()` return an `EntitiesCollectionDecoratorInterface`.
+
+### Removed
+
+- The theme collector no longer records the theme engine path of the active
+  theme (`owner`).
+- **Breaking:** The `EntityDecorator` class.
+
+### Fixed
+
+- Enabling a module whose services carry a percent sign in a tag value, such
+  as Tool API with its deprecated service aliases, no longer breaks the
+  container rebuild.
+- Services that take a memory cache, such as the module admin links on
+  Drupal 11.3 and later, no longer fail with a type error.
+- The HTTP client collector records failed requests with Guzzle 8.
+- Enabling an authentication provider that checks permissions, such as Simple
+  OAuth, no longer stops the site with a circular reference error.
+- The entity view builder decorator returns the cache tags of the decorated view
+  builder instead of failing.
+- The settings form skips data collectors that have no template instead of
+  adding an empty template option.
+- `drush webprofiler:export-database-data` reports its result with Drush 14
+  instead of failing after it writes the file.
+- With Locale on Drupal 11.5 and later, translated strings use the plural forms
+  of their language instead of always the second form.
+- The translations panel opens on sites without the Locale module, and lists
+  the strings without the links to the translation page.
+- The dashboard follows the color scheme of the Admin theme: panel backgrounds,
+  text, borders, tabs, buttons, SQL highlighting and variable dumps read the
+  Admin theme color variables and stay readable in dark mode. Claro and Gin
+  keep the current colors.
+- Installing a module whose config entity storage builds its instances through
+  its own static factory, such as Drupal Canvas, no longer stops with a fatal
+  error.
+- The Assets panel opens for profiles of responses without libraries, such as
+  JSON responses, instead of failing with a type error.
+- `drush webprofiler:export-database-data` no longer triggers a deprecation
+  notice on PHP 8.4 and later.
+
 ## [11.2.3] - 2026-09-09
 
 ### Changed
@@ -90,6 +159,16 @@ The `11.x` and `10.x` branches are maintained in parallel: `11.x` targets Drupal
 ### Added
 
 - Drupal 11 support.
+
+## [10.3.2] - 2026-12-14
+
+### Fixed
+
+- Access checks that declare scalar parameter types, such as the password reset
+  check of Simple Password Reset, no longer fail with a type error.
+- BigPipe placeholder errors no longer trigger a deprecation notice on PHP 8.4.
+- `drush webprofiler:export-database-data` no longer triggers a deprecation
+  notice on PHP 8.4.
 
 ## [10.3.1] - 2025-05-27
 
@@ -314,7 +393,8 @@ available on drupal.org.
 - `8.x-1.1-beta2` - 2014-10-13
 - `8.x-1.1-beta1` - 2014-09-30
 
-[Unreleased]: https://git.drupalcode.org/project/webprofiler/-/compare/11.2.3...11.0.x
+[Unreleased]: https://git.drupalcode.org/project/webprofiler/-/compare/11.3.0...11.0.x
+[11.3.0]: https://git.drupalcode.org/project/webprofiler/-/compare/11.2.3...11.3.0
 [11.2.3]: https://git.drupalcode.org/project/webprofiler/-/compare/11.2.2...11.2.3
 [11.2.2]: https://git.drupalcode.org/project/webprofiler/-/compare/11.2.1...11.2.2
 [11.2.1]: https://git.drupalcode.org/project/webprofiler/-/compare/11.2.0...11.2.1
@@ -322,6 +402,7 @@ available on drupal.org.
 [11.1.1]: https://git.drupalcode.org/project/webprofiler/-/compare/11.1.0...11.1.1
 [11.1.0]: https://git.drupalcode.org/project/webprofiler/-/compare/11.0.0...11.1.0
 [11.0.0]: https://git.drupalcode.org/project/webprofiler/-/compare/10.1.10...11.0.0
+[10.3.2]: https://git.drupalcode.org/project/webprofiler/-/compare/10.3.1...10.3.2
 [10.3.1]: https://git.drupalcode.org/project/webprofiler/-/compare/10.3.0...10.3.1
 [10.3.0]: https://git.drupalcode.org/project/webprofiler/-/compare/10.1.10...10.3.0
 [10.1.10]: https://git.drupalcode.org/project/webprofiler/-/compare/10.1.9...10.1.10

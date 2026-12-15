@@ -12,7 +12,7 @@ use Symfony\Component\HttpKernel\DataCollector\LateDataCollectorInterface;
 /**
  * Collects timed events data.
  */
-class TimeDataCollector extends DataCollector implements HasPanelInterface, LateDataCollectorInterface {
+class TimeDataCollector extends DataCollector implements HasPanelInterface, LateDataCollectorInterface, StructuredDataCollectorInterface {
 
   use PanelTrait;
 
@@ -22,7 +22,7 @@ class TimeDataCollector extends DataCollector implements HasPanelInterface, Late
    * @param \Drupal\tracer\TracerFactory $tracerFactory
    *   The tracer factory.
    */
-  public function __construct(private readonly TracerFactory $tracerFactory) {
+  public function __construct(protected TracerFactory $tracerFactory) {
   }
 
   /**
@@ -54,7 +54,7 @@ class TimeDataCollector extends DataCollector implements HasPanelInterface, Late
   /**
    * {@inheritdoc}
    */
-  public function lateCollect() {
+  public function lateCollect(): void {
     $this->setEvents($this->tracerFactory->getEvents());
   }
 
@@ -122,6 +122,62 @@ class TimeDataCollector extends DataCollector implements HasPanelInterface, Late
    */
   public function getStartTime(): float {
     return $this->data['start_time'];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getMetrics(): array {
+    $metrics = ['events' => \count($this->getTracedEvents())];
+
+    if (isset($this->data['events']['__section__'])) {
+      $metrics['total_ms'] = \round($this->getDuration(), 2);
+      $metrics['initialization_ms'] = \round($this->getInitTime(), 2);
+    }
+
+    return $metrics;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getStructuredData(): array {
+    $data = [];
+
+    if (isset($this->data['events']['__section__'])) {
+      $data['total_ms'] = \round($this->getDuration(), 2);
+      $data['initialization_ms'] = \round($this->getInitTime(), 2);
+    }
+
+    $events = [];
+    foreach ($this->getTracedEvents() as $name => $event) {
+      $events[] = [
+        'name' => (string) $name,
+        'category' => $event->getCategory(),
+        'start_ms' => \round($event->getOrigin() + $event->getStartTime() - $this->getStartTime(), 2),
+        'duration_ms' => \round($event->getDuration(), 2),
+        'memory_bytes' => $event->getMemory(),
+      ];
+    }
+
+    \usort($events, static fn(array $a, array $b): int => $b['duration_ms'] <=> $a['duration_ms']);
+    $data['events'] = $events;
+
+    return $data;
+  }
+
+  /**
+   * Returns the traced events, without the events of the request section.
+   *
+   * @return \Symfony\Component\Stopwatch\StopwatchEvent[]
+   *   The traced events keyed by name.
+   */
+  private function getTracedEvents(): array {
+    return \array_filter(
+      $this->data['events'] ?? [],
+      static fn(string|int $name): bool => !\str_starts_with((string) $name, '__section__'),
+      \ARRAY_FILTER_USE_KEY,
+    );
   }
 
   /**

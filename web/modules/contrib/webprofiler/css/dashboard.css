@@ -1,3 +1,13 @@
+/**
+ * Dashboard styles.
+ *
+ * Colors read the Admin theme semantic variables (--admin-color-*) with the
+ * Claro literal as fallback, so the dashboard follows the light or dark color
+ * scheme of the Admin theme and keeps the current colors on Claro and Gin.
+ * Links use --admin-color-primary, the variable the Admin theme uses for its
+ * own links: --admin-color-link is the same blue in both schemes.
+ */
+
 .webprofiler__dashboard {
   display: flex;
 }
@@ -5,45 +15,45 @@
 .webprofiler__info {
   margin-bottom: 24px;
   padding: 22px;
-  border: 1px solid #dedfe4;
-  box-shadow: 0 4px 10px 0 #0000001a;
+  border: 1px solid var(--admin-color-border, #dedfe4);
+  box-shadow: var(--admin-shadow-1, 0 4px 10px 0 #0000001a);
   font-size: 18px;
 }
 
-.webprofiler__collectors h4 {
+.webprofiler__collectors h2 {
   font-size: 22px;
 }
 
 .webprofiler_collectors_list {
   display: flex;
   flex-direction: column;
-  background-color: #fafbfd;
+  background-color: var(--admin-color-bg-surface-nested, #fafbfd);
 }
 
 .webprofiler__collector {
   padding: 11px 42px 11px 22px;
-  color: #55565b;
+  color: var(--admin-color-text, #55565b);
   font-size: 14px;
   font-weight: bold;
 }
 
 .webprofiler__collector.active {
-  background: #f3f4f9;
+  background: var(--admin-color-bg-surface, #f3f4f9);
   box-shadow: inset 0 2px 5px rgb(0, 0, 0, 0.05);
 }
 
 .webprofiler__collector.active a {
-  color: #003ecc;
+  color: var(--admin-color-primary, #003ecc);
 }
 
 .webprofiler__collector:hover {
   padding: 10px 41px 10px 21px;
-  border: 1px solid #d4d4d8;
+  border: 1px solid var(--admin-color-border, #d4d4d8);
 }
 
 .webprofiler__collector a {
   text-decoration: none;
-  color: #55565b;
+  color: var(--admin-color-text, #55565b);
 }
 
 .webprofiler__panels {
@@ -52,12 +62,12 @@
 }
 
 .webprofiler__panels h2 {
-  color: #232429;
+  color: var(--admin-color-text-loud, #232429);
   font-size: 28px;
 }
 
 .webprofiler__panels h3 {
-  color: #232429;
+  color: var(--admin-color-text-loud, #232429);
   font-size: 22px;
 }
 
@@ -98,8 +108,8 @@
 
 .webprofiler__card__title {
   padding: 5px 10px;
-  color: #fff;
-  background-color: #003ecc;
+  color: var(--admin-color-text-on-primary, #fff);
+  background-color: var(--admin-color-primary, #003ecc);
 }
 
 .webprofiler__card_content {
@@ -124,7 +134,7 @@
   display: flex;
   margin-bottom: 40px;
   padding-bottom: 40px;
-  border-bottom: 1px solid #d4d4d8;
+  border-bottom: 1px solid var(--admin-color-border, #d4d4d8);
   gap: 10px;
 }
 
@@ -133,18 +143,18 @@
 .wp-query-explain {
   padding: 14px 24px;
   cursor: pointer;
-  color: #fff;
+  color: var(--admin-color-text-on-primary, #fff);
   border: none;
   border-radius: 2px;
-  background-color: #003ecc;
+  background-color: var(--admin-color-primary, #003ecc);
   box-shadow: 0 1px 2px rgb(0, 0, 0, 0.25);
 }
 
 .wp-executable-toggle:hover,
 .wp-query-copy:hover,
 .wp-query-explain:hover {
-  color: #fff;
-  background-color: #002e9a;
+  color: var(--admin-color-text-on-primary, #fff);
+  background-color: var(--admin-color-primary-hover, #002e9a);
 }
 
 .wp-query-explain {
@@ -153,8 +163,8 @@
 
 #twig-dump pre {
   padding: 15px;
-  border: 1px solid #e0e0e0;
-  background-color: #fff;
+  border: 1px solid var(--admin-color-border, #e0e0e0);
+  background-color: var(--admin-color-bg-surface, #fff);
   box-shadow: 0 0 1px rgb(128, 128, 128, 0.2);
   font-size: 12px;
   line-height: 1.7;
@@ -165,8 +175,20 @@
   border-radius: 2px;
 }
 
+/* The Twig call graph paints template, block and macro names on pale inline
+   backgrounds, so the text stays dark whatever the page text color is. */
+#twig-dump span[style*='background-color'] {
+  color: #232429;
+}
+
+/* Slow template timings carry an inline red that fails contrast on a dark
+   page, so the dark scheme gets a lighter red. */
+#twig-dump span[style*='color: #d44'] {
+  color: light-dark(#c62828, #ff8a80) !important;
+}
+
 #twig-dump .status-error {
-  color: #b0413e;
+  color: var(--admin-color-text-error, #b0413e);
   background: transparent;
 }
 
@@ -180,4 +202,59 @@
 
 #twig-dump .status-info {
   background: #ddf;
+}
+
+/* Symfony VarDumper output. The light theme has a transparent background, so
+   property names and references take the page text colors, and the token
+   colors get a darker light value that reaches 4.5:1 on a white page while
+   the dark value keeps the original palette. */
+.webprofiler pre.sf-dump,
+.webprofiler pre.sf-dump .sf-dump-default,
+.webprofiler pre.sf-dump .sf-dump-ellipsis {
+  color: light-dark(#a85a10, #cc7832);
+}
+
+.webprofiler pre.sf-dump .sf-dump-num,
+.webprofiler pre.sf-dump .sf-dump-index {
+  color: light-dark(#0b6fa3, #1299da);
+}
+
+.webprofiler pre.sf-dump .sf-dump-str {
+  color: light-dark(#3f7a2a, #629755);
+}
+
+.webprofiler pre.sf-dump .sf-dump-key {
+  color: light-dark(#5a7a1f, #789339);
+}
+
+.webprofiler pre.sf-dump .sf-dump-note {
+  color: light-dark(#3d6f9a, #6897bb);
+}
+
+.webprofiler pre.sf-dump .sf-dump-public,
+.webprofiler pre.sf-dump .sf-dump-protected,
+.webprofiler pre.sf-dump .sf-dump-private {
+  color: var(--admin-color-text, #262626);
+}
+
+.webprofiler pre.sf-dump .sf-dump-ref {
+  color: var(--admin-color-text-soft, #6e6e6e);
+}
+
+.webprofiler pre.sf-dump .sf-dump-search-wrapper > * {
+  color: var(--admin-color-text-soft, #757575);
+  border-color: var(--admin-color-border-input, #bbb);
+  background: var(--admin-color-bg-input, #fff);
+}
+
+.webprofiler pre.sf-dump .sf-dump-search-wrapper > input.sf-dump-search-input {
+  color: var(--admin-color-text, #000);
+}
+
+.webprofiler pre.sf-dump .sf-dump-search-wrapper > .sf-dump-search-input-next,
+.webprofiler
+  pre.sf-dump
+  .sf-dump-search-wrapper
+  > .sf-dump-search-input-previous {
+  background: var(--admin-color-bg-surface-nested, #f2f2f2);
 }

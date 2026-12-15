@@ -52,32 +52,32 @@ class WorkflowTransition extends ConfigurableActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    if (!($entity instanceof ContentEntityInterface)) {
+  public function execute(mixed $object = NULL): void {
+    if (!($object instanceof ContentEntityInterface)) {
       return;
     }
     /** @var \Drupal\Core\Entity\ContentEntityStorageInterface $storage */
-    $storage = $this->entityTypeManager->getStorage($entity->getEntityTypeId());
-    /** @var \Drupal\Core\Entity\ContentEntityInterface $entity */
-    $entity = $storage->createRevision($entity, $entity->isDefaultRevision());
+    $storage = $this->entityTypeManager->getStorage($object->getEntityTypeId());
+    /** @var \Drupal\Core\Entity\ContentEntityInterface $object */
+    $object = $storage->createRevision($object, $object->isDefaultRevision());
     $new_state = $this->configuration['new_state'];
     if ($new_state === '_eca_token') {
       $new_state = $this->getTokenValue('new_state', '');
     }
-    $entity->set('moderation_state', $new_state);
-    if ($entity instanceof RevisionLogInterface) {
-      $entity->setRevisionCreationTime($this->time->getRequestTime());
-      $entity->setRevisionUserId($this->currentUser->id());
+    $object->set('moderation_state', $new_state);
+    if ($object instanceof RevisionLogInterface) {
+      $object->setRevisionCreationTime($this->time->getRequestTime());
+      $object->setRevisionUserId($this->currentUser->id());
 
       $log = $this->tokenService->replace($this->configuration['revision_log']);
       if ($log instanceof DataTransferObject) {
         $log = $log->getString();
       }
       if ($log) {
-        $entity->setRevisionLogMessage($log);
+        $object->setRevisionLogMessage($log);
       }
     }
-    $entity->save();
+    $object->save();
   }
 
   /**

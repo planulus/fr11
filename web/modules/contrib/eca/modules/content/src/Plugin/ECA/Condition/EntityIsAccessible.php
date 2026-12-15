@@ -44,7 +44,9 @@ class EntityIsAccessible extends ConditionBase {
     if (!$entity->isNew() && ($operation === 'create')) {
       return FALSE;
     }
-    return $this->negationCheck($entity->access($operation));
+    $access = $entity->access($operation, NULL, TRUE);
+    $this->addCacheableDependency($access);
+    return $this->negationCheck($access->isAllowed());
   }
 
   /**

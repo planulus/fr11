@@ -24,6 +24,18 @@ class CurrentUserRole extends BaseUser {
   /**
    * {@inheritdoc}
    */
+  protected function getCurrentUserCacheContexts(): array {
+    // For a fixed role, vary only by whether the user has that role.
+    $role = $this->configuration['role'] ?? '';
+    if ($role === '' || $role === '_eca_token') {
+      return ['user.roles'];
+    }
+    return ['user.roles:' . $role];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function evaluate(): bool {
     $userRoles = $this->currentUser->getRoles();
     $role = $this->configuration['role'];

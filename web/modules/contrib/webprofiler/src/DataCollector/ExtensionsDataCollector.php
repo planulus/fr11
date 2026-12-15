@@ -29,9 +29,9 @@ class ExtensionsDataCollector extends DataCollector implements HasPanelInterface
    *   The app root.
    */
   public function __construct(
-    private readonly ModuleHandlerInterface $moduleHandler,
-    private readonly ThemeHandlerInterface $themeHandler,
-    private readonly string $root,
+    protected ModuleHandlerInterface $moduleHandler,
+    protected ThemeHandlerInterface $themeHandler,
+    protected readonly string $root,
   ) {
     $this->data['modules'] = [];
     $this->data['themes'] = [];
@@ -59,10 +59,10 @@ class ExtensionsDataCollector extends DataCollector implements HasPanelInterface
   /**
    * Extracts data from extensions.
    *
-   * @param array $extensions
+   * @param \Drupal\Core\Extension\Extension[] $extensions
    *   The extensions.
    *
-   * @return array
+   * @return array<array{name: string, path: string, info: string, experimental: bool, obsolete: bool}>
    *   The extracted data.
    */
   private function extractData(array $extensions): array {
@@ -136,10 +136,10 @@ class ExtensionsDataCollector extends DataCollector implements HasPanelInterface
   /**
    * Render a list of CSS files.
    *
-   * @param array $data
+   * @param array<array{name: string, path: string, info: string, experimental: bool, obsolete: bool}> $data
    *   A list of CSS files.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the list of CSS files.
    */
   private function renderExtensions(array $data): array {

@@ -36,8 +36,8 @@ class GetDefaultFieldValue extends GetFieldValue {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    parent::execute($this->prepareEntity($entity));
+  public function execute(mixed $object = NULL): void {
+    parent::execute($this->prepareEntity($object));
   }
 
   /**

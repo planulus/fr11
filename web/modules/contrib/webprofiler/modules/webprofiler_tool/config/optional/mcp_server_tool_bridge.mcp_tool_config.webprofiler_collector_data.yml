@@ -1,0 +1,9 @@
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - webprofiler_tool
+id: webprofiler_collector_data
+tool_id: webprofiler_collector_data
+description: null

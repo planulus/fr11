@@ -55,13 +55,14 @@ class GroupPermissionHandlerTest extends GroupKernelTestBase {
 
     $permissions_from_yaml = $this->getGroupPermissionsFromYaml();
     $group_module_permissions = $permissions_from_yaml['group'];
-    $group_test_callback_permissions = (new GroupTestPermissions)->buildPermissions();
+    $group_test_callback_permissions = (new GroupTestPermissions())->buildPermissions();
     $expected = count($group_module_permissions) + count($group_test_callback_permissions);
     $this->assertCount($expected, $permissions, 'Permission count matches what is in Yaml files, including permission callbacks.');
 
     $permissions = $this->permissionHandler->getPermissions(TRUE);
     $expected += count($this->pluginManager->getPermissionProvider('group_membership')->buildPermissions());
     $expected += count($this->pluginManager->getPermissionProvider('entity_test_relation')->buildPermissions());
+    $expected += count($this->pluginManager->getPermissionProvider('entity_test_no_langcode_relation')->buildPermissions());
     $expected += count($this->pluginManager->getPermissionProvider('group_relation')->buildPermissions());
     $expected += count($this->pluginManager->getPermissionProvider('user_relation')->buildPermissions());
     $expected += count($this->pluginManager->getPermissionProvider('user_relation_shared_bundle_class')->buildPermissions());
@@ -83,7 +84,7 @@ class GroupPermissionHandlerTest extends GroupKernelTestBase {
 
     $permissions_from_yaml = $this->getGroupPermissionsFromYaml();
     $group_module_permissions = $permissions_from_yaml['group'];
-    $group_test_callback_permissions = (new GroupTestPermissions)->buildPermissions();
+    $group_test_callback_permissions = (new GroupTestPermissions())->buildPermissions();
     $expected = count($group_module_permissions) + count($group_test_callback_permissions);
 
     $expected += count($this->pluginManager->getPermissionProvider('group_membership')->buildPermissions());

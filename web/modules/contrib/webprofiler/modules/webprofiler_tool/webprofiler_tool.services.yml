@@ -1,0 +1,4 @@
+services:
+  webprofiler_tool.collector_settings:
+    class: Drupal\webprofiler_tool\CollectorSettings
+    arguments: ['@config.factory', '@service_container', '%webprofiler.templates%']

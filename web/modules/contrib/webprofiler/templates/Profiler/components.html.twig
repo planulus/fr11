@@ -4,7 +4,7 @@
     <div class="webprofiler__card_content">
       <div><b>{{ 'Status'|t }}</b>: {{ component.status }}</div>
       <div><b>{{ 'Path'|t }}</b>: {{ component.path }}</div>
-      <div><b>{{ 'Documentation'|t }}</b>: <pre style="height: 200px;overflow: scroll;border: 1px solid #ccc;">{{ component.documentation|raw }}</pre></div>
+      <div><b>{{ 'Documentation'|t }}</b>: <pre style="height: 200px;overflow: scroll;border: 1px solid var(--admin-color-border, #ccc);">{{ component.documentation|raw }}</pre></div>
       <div><b>{{ 'Group'|t }}</b>: {{ component.group }}</div>
       <div><b>{{ 'Thumbnail'|t }}</b>: {{ component.thumbnail|default('none'|t) }}</div>
       <div><b>{{ 'Provider'|t }}</b>: {{ component.provider }}</div>

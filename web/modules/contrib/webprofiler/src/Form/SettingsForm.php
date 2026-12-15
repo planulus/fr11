@@ -19,14 +19,14 @@ class SettingsForm extends ConfigFormBase {
    *
    * @var \Symfony\Component\HttpKernel\Profiler\Profiler
    */
-  private Profiler $profiler;
+  protected Profiler $profiler;
 
   /**
    * A list of registered data collector templates.
    *
-   * @var array
+   * @var array<string, array{string, string, string}|null>
    */
-  private array $templates;
+  protected array $templates;
 
   /**
    * {@inheritdoc}
@@ -35,7 +35,9 @@ class SettingsForm extends ConfigFormBase {
     $instance = parent::create($container);
 
     $instance->profiler = $container->get('webprofiler.profiler');
-    $instance->templates = $container->getParameter('webprofiler.templates');
+    /** @var array<string, array{string, string, string}|null> $templates */
+    $templates = $container->getParameter('webprofiler.templates');
+    $instance->templates = $templates;
 
     return $instance;
   }
@@ -49,6 +51,9 @@ class SettingsForm extends ConfigFormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return string[]
+   *   An array of configuration object names that are editable.
    */
   protected function getEditableConfigNames(): array {
     return [
@@ -58,6 +63,14 @@ class SettingsForm extends ConfigFormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @param array<mixed> $form
+   *   An associative array containing the structure of the form.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
+   *
+   * @return array<string, mixed>
+   *   The form structure.
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $config = $this->config('webprofiler.settings');
@@ -184,6 +197,11 @@ class SettingsForm extends ConfigFormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @param array<mixed> $form
+   *   An associative array containing the structure of the form.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $this->config('webprofiler.settings')
@@ -206,7 +224,7 @@ class SettingsForm extends ConfigFormBase {
   /**
    * Purges profiles.
    *
-   * @param array $form
+   * @param array<string, mixed> $form
    *   The form structure.
    * @param \Drupal\Core\Form\FormStateInterface $form_state
    *   The form state object.
@@ -219,14 +237,14 @@ class SettingsForm extends ConfigFormBase {
   /**
    * Return a list of defined collectors.
    *
-   * @return array
+   * @return array<string, string>
    *   A list of defined collectors.
    */
   private function getCollectors(): array {
     $options = [];
     foreach ($this->templates as $template) {
       // Drupal collector should not be disabled.
-      if ($template[0] != 'drupal') {
+      if ($template !== NULL && $template[0] !== 'drupal') {
         $options[$template[0]] = $template[2];
       }
     }
@@ -239,7 +257,7 @@ class SettingsForm extends ConfigFormBase {
   /**
    * Return a list of IDE URL template for open files.
    *
-   * @return array
+   * @return array<string, string>
    *   A list of IDE URL template for open files.
    */
   private function getIdes(): array {

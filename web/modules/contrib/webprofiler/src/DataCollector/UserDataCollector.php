@@ -34,10 +34,10 @@ class UserDataCollector extends DataCollector implements HasPanelInterface {
    *   The authentication collector.
    */
   public function __construct(
-    private readonly AccountInterface $currentUser,
-    private readonly EntityTypeManagerInterface $entityManager,
-    private readonly ConfigFactoryInterface $configFactory,
-    private readonly AuthenticationCollectorInterface $providerCollector,
+    protected AccountInterface $currentUser,
+    protected EntityTypeManagerInterface $entityManager,
+    protected ConfigFactoryInterface $configFactory,
+    protected AuthenticationCollectorInterface $providerCollector,
   ) {
     $this->data['permissions'] = [];
   }
@@ -67,7 +67,7 @@ class UserDataCollector extends DataCollector implements HasPanelInterface {
     $storage = $this->entityManager->getStorage('user_role');
     foreach ($this->currentUser->getRoles() as $role) {
       $entity = $storage->load($role);
-      if ($entity != NULL) {
+      if ($entity !== NULL) {
         $this->data['roles'][] = $entity->label();
       }
     }
@@ -105,7 +105,7 @@ class UserDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Return the user roles.
    *
-   * @return array
+   * @return list<string>
    *   The user roles.
    */
   public function getRoles(): array {
@@ -178,6 +178,8 @@ class UserDataCollector extends DataCollector implements HasPanelInterface {
    * {@inheritdoc}
    */
   public function getPanel(): array {
+    \assert(\is_array($this->data));
+
     return [
       '#theme' => 'webprofiler_dashboard_tabs',
       '#tabs' => [
@@ -196,10 +198,10 @@ class UserDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render user data.
    *
-   * @param array $data
+   * @param array<string, mixed> $data
    *   Collected data.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array for the user data.
    */
   private function renderUser(array $data): array {
@@ -210,7 +212,7 @@ class UserDataCollector extends DataCollector implements HasPanelInterface {
         '#header' => [$this->t('Name'), $this->t('Value')],
         '#rows' => [
           [$this->t('Name'), $data['name']],
-          [$this->t('Authenticated'), $data['authenticated'] ? $this->t('Yes') : $this->t('No')],
+          [$this->t('Authenticated'), (bool) $data['authenticated'] ? $this->t('Yes') : $this->t('No')],
           [$this->t('Roles'), \implode(', ', $data['roles'])],
           [$this->t('Provider'), $data['provider']],
           [$this->t('Anonymous name'), $data['anonymous']],
@@ -229,10 +231,10 @@ class UserDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render a list of permissions.
    *
-   * @param array $data
+   * @param array<string, array<int|string, array<string, array{item: \Drupal\Core\Session\CalculatedPermissionsItemInterface, has_permission: bool}>>> $data
    *   A list of permissions.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the list of permissions.
    */
   private function renderPermissions(array $data): array {

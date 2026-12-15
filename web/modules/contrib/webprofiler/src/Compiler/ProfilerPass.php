@@ -33,7 +33,7 @@ class ProfilerPass implements CompilerPassInterface {
       $template = NULL;
 
       $collector_class = $container->findDefinition($id)->getClass();
-      $is_template_aware = \is_subclass_of($collector_class, TemplateAwareDataCollectorInterface::class);
+      $is_template_aware = $collector_class !== NULL && \is_subclass_of($collector_class, TemplateAwareDataCollectorInterface::class);
       if (isset($attributes[0]['template']) || $is_template_aware) {
         $id_for_template = $attributes[0]['id'] ?? $collector_class;
         if (!$id_for_template) {
@@ -45,7 +45,7 @@ class ProfilerPass implements CompilerPassInterface {
         $template =
           [
             $id_for_template,
-            $attributes[0]['template'] ?? $collector_class::getTemplate(),
+            $attributes[0]['template'] ?? ($is_template_aware ? $collector_class::getTemplate() : NULL),
             $attributes[0]['label'] ?? '',
           ];
       }

@@ -14,7 +14,7 @@ use Symfony\Component\HttpKernel\DataCollector\LateDataCollectorInterface;
 /**
  * Collects events data.
  */
-class EventsDataCollector extends DataCollector implements LateDataCollectorInterface, HasPanelInterface {
+class EventsDataCollector extends DataCollector implements LateDataCollectorInterface, HasPanelInterface, StructuredDataCollectorInterface {
 
   use StringTranslationTrait, DataCollectorTrait, PanelTrait;
 
@@ -25,7 +25,7 @@ class EventsDataCollector extends DataCollector implements LateDataCollectorInte
    *   The event dispatcher.
    */
   public function __construct(
-    private readonly EventDispatcherInterface $eventDispatcher,
+    protected EventDispatcherInterface $eventDispatcher,
   ) {
   }
 
@@ -51,7 +51,7 @@ class EventsDataCollector extends DataCollector implements LateDataCollectorInte
   /**
    * {@inheritdoc}
    */
-  public function lateCollect() {
+  public function lateCollect(): void {
     if ($this->eventDispatcher instanceof EventDispatcherTraceableInterface) {
       [$called, $count_called] = $this->normalizeListeners(
         $this->eventDispatcher->getCalledListeners(),
@@ -79,10 +79,10 @@ class EventsDataCollector extends DataCollector implements LateDataCollectorInte
    * allowed"). Reduce every entry to class/method names so the collected data
    * stays serializable.
    *
-   * @param array $listeners
+   * @param array<string, array<int, array<int, array<string, mixed>>>> $listeners
    *   A tracer listeners tree keyed by event name and priority.
    *
-   * @return array
+   * @return array{array<string, array<int, array<int, array<string, mixed>>>>, int}
    *   A tuple of [normalized listeners tree, total listener count].
    */
   private function normalizeListeners(array $listeners): array {
@@ -132,7 +132,7 @@ class EventsDataCollector extends DataCollector implements LateDataCollectorInte
   /**
    * Return an array of all the events that have been dispatched.
    *
-   * @return array
+   * @return array<string, array<int, array<int, array<string, mixed>>>>
    *   An array of all the events that have been dispatched.
    */
   public function getCalledListeners(): array {
@@ -142,7 +142,7 @@ class EventsDataCollector extends DataCollector implements LateDataCollectorInte
   /**
    * Return an array of all the events that have not been dispatched.
    *
-   * @return array
+   * @return array<string, array<int, array<int, array<string, mixed>>>>
    *   An array of all the events that have not been dispatched.
    */
   public function getNotCalledListeners(): array {
@@ -172,6 +172,54 @@ class EventsDataCollector extends DataCollector implements LateDataCollectorInte
   /**
    * {@inheritdoc}
    */
+  public function getMetrics(): array {
+    return [
+      'called_listeners' => $this->data['called_listeners_count'] ?? 0,
+      'not_called_listeners' => $this->data['not_called_listeners_count'] ?? 0,
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getStructuredData(): array {
+    return [
+      'called_listeners' => $this->flattenListeners($this->data['called_listeners'] ?? []),
+      'not_called_listeners' => $this->flattenListeners($this->data['not_called_listeners'] ?? []),
+    ];
+  }
+
+  /**
+   * Flattens a normalized listeners tree to one row per listener.
+   *
+   * @param array<string, array<int, array<int, array<string, mixed>>>> $listeners
+   *   A normalized listeners tree keyed by event name and priority.
+   *
+   * @return list<array{event: string, priority: int, listener: string}>
+   *   A list of listeners with their event and priority.
+   */
+  private function flattenListeners(array $listeners): array {
+    $rows = [];
+    foreach ($listeners as $event_name => $priorities) {
+      foreach ($priorities as $priority => $entries) {
+        foreach ($entries as $entry) {
+          $method = $entry['method'] ?? '';
+
+          $rows[] = [
+            'event' => (string) $event_name,
+            'priority' => (int) $priority,
+            'listener' => $entry['class'] === 'Closure' || $method === '' ? $entry['class'] : $entry['class'] . '::' . $method,
+          ];
+        }
+      }
+    }
+
+    return $rows;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function getPanel(): array {
     $tabs = [
       [
@@ -193,18 +241,18 @@ class EventsDataCollector extends DataCollector implements LateDataCollectorInte
   /**
    * Render a list of listeners.
    *
-   * @param array $listeners
+   * @param array<string, array<int, array<int, array<string, mixed>>>> $listeners
    *   The list of listeners to render.
    * @param string $label
    *   The list's label.
    * @param bool $called
    *   TRUE if the table is for called listeners, FALSE otherwise.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the list of blocks.
    */
   private function renderListeners(array $listeners, string $label, bool $called): array {
-    if (\count($listeners) == 0) {
+    if (\count($listeners) === 0) {
       return [
         $label => [
           '#markup' => '<p>' . $this->t('No @label listeners collected',
@@ -262,15 +310,15 @@ class EventsDataCollector extends DataCollector implements LateDataCollectorInte
    *
    * The class can be a regular class, a service or a closure.
    *
-   * @param array $subscriber
+   * @param array<string, mixed> $subscriber
    *   Event subscriber data.
    *
-   * @return array
+   * @return array<string, mixed>
    *   A render array of the link to the class.
    */
   private function classLink(array $subscriber): array {
     if (isset($subscriber['class'])) {
-      if ($subscriber['class'] == 'Closure') {
+      if ($subscriber['class'] === 'Closure') {
         return [
           '#markup' => $this->t('Closure'),
         ];
@@ -297,7 +345,7 @@ class EventsDataCollector extends DataCollector implements LateDataCollectorInte
    * @param mixed $callable
    *   The listener callable.
    *
-   * @return array
+   * @return array{class: string, method: string}
    *   An array with 'class' and 'method' keys.
    */
   private function normalizeListener(mixed $callable): array {

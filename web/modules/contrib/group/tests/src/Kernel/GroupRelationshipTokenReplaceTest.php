@@ -59,7 +59,7 @@ class GroupRelationshipTokenReplaceTest extends GroupTokenReplaceKernelTestBase 
     foreach ($tests as $token => $expected) {
       $bubbleable_metadata = new BubbleableMetadata();
       $output = $this->tokenService->replace($token, ['group_relationship' => $group_relationship], ['langcode' => $this->interfaceLanguage->getId()], $bubbleable_metadata);
-      $this->assertEquals($output, $expected, sprintf('Group relationship token %s replaced.', $token));
+      $this->assertEquals($expected, $output, sprintf('Group relationship token %s replaced.', $token));
       $this->assertEquals($bubbleable_metadata, $metadata_tests[$token]);
     }
   }

@@ -125,16 +125,16 @@
         },
         {
             "name": "composer/installers",
-            "version": "v2.3.0",
+            "version": "v2.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/composer/installers.git",
-                "reference": "12fb2dfe5e16183de69e784a7b84046c43d97e8e"
+                "reference": "d4ed731e9e1a7c13de31273d536a718f3dffcb16"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/composer/installers/zipball/12fb2dfe5e16183de69e784a7b84046c43d97e8e",
-                "reference": "12fb2dfe5e16183de69e784a7b84046c43d97e8e",
+                "url": "https://api.github.com/repos/composer/installers/zipball/d4ed731e9e1a7c13de31273d536a718f3dffcb16",
+                "reference": "d4ed731e9e1a7c13de31273d536a718f3dffcb16",
                 "shasum": ""
             },
             "require": {
@@ -142,12 +142,12 @@
                 "php": "^7.2 || ^8.0"
             },
             "require-dev": {
-                "composer/composer": "^1.10.27 || ^2.7",
-                "composer/semver": "^1.7.2 || ^3.4.0",
-                "phpstan/phpstan": "^1.11",
-                "phpstan/phpstan-phpunit": "^1",
-                "symfony/phpunit-bridge": "^7.1.1",
-                "symfony/process": "^5 || ^6 || ^7"
+                "composer/composer": "^1.10.27 || ^2.7.8",
+                "composer/semver": "^1.7.2 || ^3.4.2",
+                "phpstan/phpstan": "^1.11.11",
+                "phpstan/phpstan-phpunit": "^1.4",
+                "phpunit/phpunit": "^8.5.39 || ^9.6.20",
+                "symfony/process": "^5 || ^6 || ^7.1.3"
             },
             "type": "composer-plugin",
             "extra": {
@@ -174,7 +174,6 @@
                 }
             ],
             "description": "A multi-framework Composer library installer",
-            "homepage": "https://composer.github.io/installers/",
             "keywords": [
                 "Dolibarr",
                 "Eliasis",
@@ -251,7 +250,7 @@
             ],
             "support": {
                 "issues": "https://github.com/composer/installers/issues",
-                "source": "https://github.com/composer/installers/tree/v2.3.0"
+                "source": "https://github.com/composer/installers/tree/v2.4.0"
             },
             "funding": [
                 {
@@ -261,26 +260,22 @@
                 {
                     "url": "https://github.com/composer",
                     "type": "github"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/composer/composer",
-                    "type": "tidelift"
                 }
             ],
-            "time": "2024-06-24T20:46:46+00:00"
+            "time": "2026-12-14T08:57:49+00:00"
         },
         {
             "name": "composer/semver",
-            "version": "3.6.0",
+            "version": "3.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/composer/semver.git",
-                "reference": "d92543b7ede9c4ec6b59853cefb061e39866d2cf"
+                "reference": "043e838aba4411bd027634927a363aede5cf6c0e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/composer/semver/zipball/d92543b7ede9c4ec6b59853cefb061e39866d2cf",
-                "reference": "d92543b7ede9c4ec6b59853cefb061e39866d2cf",
+                "url": "https://api.github.com/repos/composer/semver/zipball/043e838aba4411bd027634927a363aede5cf6c0e",
+                "reference": "043e838aba4411bd027634927a363aede5cf6c0e",
                 "shasum": ""
             },
             "require": {
@@ -332,7 +327,7 @@
             "support": {
                 "irc": "ircs://irc.libera.chat:6697/composer",
                 "issues": "https://github.com/composer/semver/issues",
-                "source": "https://github.com/composer/semver/tree/3.6.0"
+                "source": "https://github.com/composer/semver/tree/3.6.1"
             },
             "funding": [
                 {
@@ -344,7 +339,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-29T09:13:34+00:00"
+            "time": "2026-12-14T15:35:00+00:00"
         },
         {
             "name": "consolidation/annotated-command",
@@ -2935,17 +2930,17 @@
         },
         {
             "name": "drupal/dxpr_theme",
-            "version": "8.2.3",
+            "version": "8.2.4",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/dxpr_theme.git",
-                "reference": "8.2.3"
+                "reference": "8.2.4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/dxpr_theme-8.2.3.zip",
-                "reference": "8.2.3",
-                "shasum": "c76e6025b58043c58c7437bad74c5ac902176e88"
+                "url": "https://ftp.drupal.org/files/projects/dxpr_theme-8.2.4.zip",
+                "reference": "8.2.4",
+                "shasum": "1d39d3017be2126fdd44390484a14eed4b4c045f"
             },
             "require": {
                 "drupal/bootstrap5": "^3 || ^4",
@@ -2956,8 +2951,8 @@
             "type": "drupal-theme",
             "extra": {
                 "drupal": {
-                    "version": "8.2.3",
-                    "datestamp": "1793170155",
+                    "version": "8.2.4",
+                    "datestamp": "1797286614",
                     "security-coverage": {
                         "status": "covered",
                         "message": "Covered by Drupal's security advisory policy"
@@ -3058,17 +3053,17 @@
         },
         {
             "name": "drupal/eca",
-            "version": "3.1.11",
+            "version": "3.1.12",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/eca.git",
-                "reference": "3.1.11"
+                "reference": "3.1.12"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/eca-3.1.11.zip",
-                "reference": "3.1.11",
-                "shasum": "98d78fa9d05ebdb6f7e23438c006485630da35df"
+                "url": "https://ftp.drupal.org/files/projects/eca-3.1.12.zip",
+                "reference": "3.1.12",
+                "shasum": "11dae7526d6dde08fe1c15985d1eed1bda0a6e16"
             },
             "require": {
                 "dragonmantank/cron-expression": "^3.1",
@@ -3088,8 +3083,8 @@
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "3.1.11",
-                    "datestamp": "1794047091",
+                    "version": "3.1.12",
+                    "datestamp": "1797242077",
                     "security-coverage": {
                         "status": "covered",
                         "message": "Covered by Drupal's security advisory policy"
@@ -3783,32 +3778,32 @@
         },
         {
             "name": "drupal/group",
-            "version": "3.3.5",
+            "version": "3.4.0",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/group.git",
-                "reference": "3.3.5"
+                "reference": "3.4.0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/group-3.3.5.zip",
-                "reference": "3.3.5",
-                "shasum": "5e8df19cf48ef171bbe042e4d4b2f8107a339530"
+                "url": "https://ftp.drupal.org/files/projects/group-3.4.0.zip",
+                "reference": "3.4.0",
+                "shasum": "cdf02e722098c68889d7a87628b44efa33332c7e"
             },
             "require": {
-                "drupal/core": "^10.3 || ^11",
+                "drupal/core": "^11.4",
                 "drupal/entity": "^1.2",
                 "drupal/flexible_permissions": "^2.0"
             },
             "require-dev": {
                 "drupal/variationcache": "^1.5",
-                "jangregor/phpstan-prophecy": "^1.0"
+                "jangregor/phpstan-prophecy": "^2.0"
             },
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "3.3.5",
-                    "datestamp": "1746519542",
+                    "version": "3.4.0",
+                    "datestamp": "1797262979",
                     "security-coverage": {
                         "status": "covered",
                         "message": "Covered by Drupal's security advisory policy"
@@ -4801,17 +4796,17 @@
         },
         {
             "name": "drupal/webprofiler",
-            "version": "11.2.3",
+            "version": "11.3.0",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/webprofiler.git",
-                "reference": "11.2.3"
+                "reference": "11.3.0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/webprofiler-11.2.3.zip",
-                "reference": "11.2.3",
-                "shasum": "4052346983cc93a4afeb4cdd47c7a998e52abc43"
+                "url": "https://ftp.drupal.org/files/projects/webprofiler-11.3.0.zip",
+                "reference": "11.3.0",
+                "shasum": "06a1a160759f4c95dd706406d95ba755b750ca27"
             },
             "require": {
                 "drupal/core": ">=11",
@@ -4822,30 +4817,34 @@
                 "php": ">=8.3",
                 "scrivo/highlight.php": "^9.18",
                 "symfony/stopwatch": "^6 || ^7 || ^8",
-                "symfony/var-dumper": "^6 || ^7"
+                "symfony/var-dumper": "^6 || ^7 || ^8"
             },
             "require-dev": {
+                "drupal/mcp_server": "^2.0@beta",
+                "drupal/mcp_server_tool_bridge": "^1.0@beta",
                 "drupal/monolog": "^3.0",
-                "drush/drush": "^13",
-                "mglaman/phpstan-drupal": "^1.1",
+                "drupal/tool": "^1.0@beta",
+                "drush/drush": "^13 || ^14",
+                "mglaman/phpstan-drupal": "^1.1 || ^2",
                 "mockery/mockery": "^1.5",
                 "phpstan/extension-installer": "^1.3",
-                "phpstan/phpstan": "^1.11",
+                "phpstan/phpstan": "^1.11 || ^2",
                 "phpstan/phpstan-deprecation-rules": "*",
-                "phpstan/phpstan-phpunit": "1.4.x-dev",
-                "phpstan/phpstan-strict-rules": "^1.5",
+                "phpstan/phpstan-phpunit": "1.4.x-dev || ^2.1",
+                "phpstan/phpstan-strict-rules": "^1.5 || ^2",
                 "phpunit/phpunit": ">=9",
                 "previousnext/coding-standard": "^1.0",
-                "symfony/messenger": "^6 || ^7"
+                "symfony/messenger": "^6 || ^7 || ^8"
             },
             "suggest": {
+                "drupal/tool": "Required by the WebProfiler Tool submodule, which exposes profiles to AI agents as Tool API tools.",
                 "symfony/messenger": "Enables the Messenger panel that collects messages dispatched through Symfony Messenger buses."
             },
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "11.2.3",
-                    "datestamp": "1788970830",
+                    "version": "11.3.0",
+                    "datestamp": "1797245220",
                     "security-coverage": {
                         "status": "covered",
                         "message": "Covered by Drupal's security advisory policy"

@@ -24,8 +24,8 @@ class ListAddEntity extends ListAddBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    $this->addItem($entity);
+  public function execute(mixed $object = NULL): void {
+    $this->addItem($object);
   }
 
 }

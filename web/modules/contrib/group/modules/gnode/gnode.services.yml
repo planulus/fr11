@@ -8,3 +8,8 @@ services:
   group.relation_handler.permission_provider.group_node:
     class: 'Drupal\gnode\Plugin\Group\RelationHandler\GroupNodePermissionProvider'
     arguments: ['@group.relation_handler.permission_provider']
+
+  # Hook classes used as services.
+  Drupal\gnode\Hook\EntityHooks:
+    class: Drupal\gnode\Hook\EntityHooks
+    autowire: true

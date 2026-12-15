@@ -1,3 +1,8 @@
+# The Drush 13 command classes cannot be analyzed without Drush 13, see the
+# included file.
+includes:
+  - tests/phpstan/drush.php
+
 parameters:
   level: 6
   reportUnmatchedIgnoredErrors: false
@@ -5,8 +10,6 @@ parameters:
   # installed major version is only known at runtime.
   dynamicConstantNames:
     - GuzzleHttp\ClientInterface::MAJOR_VERSION
-  scanDirectories:
-    - ../../../../vendor/drush/drush/src-symfony-compatibility
   ignoreErrors:
     - identifier: missingType.iterableValue
     - identifier: missingType.generics

@@ -103,7 +103,7 @@ dxpr_builder_classes:
   dxpr-theme-util-text-uppercase: 'Text Uppercase'
   dxpr-theme-util-vcenter: 'Vertical centering'
 
-# Information added by Drupal.org packaging script on 2026-10-28
-version: '8.2.3'
+# Information added by Drupal.org packaging script on 2026-12-14
+version: '8.2.4'
 project: 'dxpr_theme'
-datestamp: 1793170159
+datestamp: 1797286618

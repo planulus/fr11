@@ -19,9 +19,9 @@ class MailDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Collected messages.
    *
-   * @var array
+   * @var list<array{message: array<string, mixed>, method: \Drupal\webprofiler\MethodData|null}>
    */
-  private array $messages;
+  protected array $messages;
 
   /**
    * MailDataCollector constructor.
@@ -40,7 +40,7 @@ class MailDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Add a message to the collector.
    *
-   * @param array $message
+   * @param array<string, mixed> $message
    *   The message to add.
    * @param \Drupal\Core\Mail\MailInterface $mail
    *   The mail plugin used to send the message.

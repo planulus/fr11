@@ -1,0 +1,23 @@
+# Deprecations that tests ignore, on top of the ones core ignores.
+# See https://www.drupal.org/node/3594014 for the format.
+
+# The request collector extends Symfony's, which Symfony marks as final.
+%The "Symfony\\Component\\HttpKernel\\DataCollector\\RequestDataCollector" class is considered final\. It may change without further notice as of its next major version\. You should not extend it from "Drupal\\webprofiler\\DataCollector\\RequestDataCollector"\.%
+
+# Devel, which WebProfiler requires.
+%devel_requirements without a \#\[LegacyRequirementsHook\] attribute is deprecated%
+%Method "Twig\\Extension\\ExtensionInterface::[^"]+" might add "array" as a native return type declaration in the future\. Do the same in implementation "Drupal\\devel\\Twig\\Extension\\Debug"%
+%Not supporting attribute discovery in Drupal\\devel\\DevelDumperPluginManager is deprecated%
+%Calling Drupal\\Core\\Config\\Config::save\(\) with the \$has_trusted_data argument is deprecated%
+%Code in devel\.module is deprecated in drupal:11\.5\.0%
+
+# Tool API and MCP Server, which WebProfiler Tool requires.
+%might add "[^"]+" as a native return type declaration in the future\. Do the same in (child class|implementation) "Drupal\\(tool|mcp_server)\\%
+%Setting \\Drupal\\Core\\TypedData\\TypedDataManager::\$prototypes to anything other than a \\WeakMap or NULL is deprecated%
+%Method ReflectionProperty::setAccessible\(\) is deprecated%
+
+# Drush, whose command classes the unit tests load.
+%might add "[^"]+" as a native return type declaration in the future\. Do the same in (child class|implementation) "Drush\\%
+# The export command extends DrushCommands, which Drush 14 deprecates in
+# favor of Symfony Console commands.
+%Since drush/drush 14\.0\.0: Convert to a Console command%

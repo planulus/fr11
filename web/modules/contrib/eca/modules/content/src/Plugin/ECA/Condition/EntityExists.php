@@ -48,7 +48,18 @@ class EntityExists extends ConditionBase {
    */
   public function evaluate(): bool {
     if ($entity = $this->entityLoader()->loadEntity($this->getValueFromContext('entity'), $this->configuration, 'eca_entity_exists')) {
-      return $this->negationCheck($entity->access('view'));
+      $access = $entity->access('view', NULL, TRUE);
+      $this->addCacheableDependency($entity);
+      $this->addCacheableDependency($access);
+      return $this->negationCheck($access->isAllowed());
+    }
+    // Creating a matching entity later changes the result.
+    $entity_type_id = $this->configuration['entity_type'] ?? '_none';
+    if ($entity_type_id === '_eca_token') {
+      $entity_type_id = $this->getTokenValue('entity_type', '_none');
+    }
+    if ($entity_type_id !== '_none' && $this->entityTypeManager->hasDefinition($entity_type_id)) {
+      $this->addCacheTags($this->entityTypeManager->getDefinition($entity_type_id)->getListCacheTags());
     }
     return $this->negationCheck(FALSE);
   }

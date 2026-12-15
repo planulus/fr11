@@ -8,6 +8,7 @@
 use Drupal\Core\Config\ExtensionInstallStorage;
 use Drupal\Core\Config\InstallStorage;
 use Drupal\Core\Config\StorageInterface;
+use Drupal\node\NodeAccessRebuild;
 
 /**
  * Update the group nodes view to use the argument provided title.
@@ -119,7 +120,7 @@ function gnode_update_8004() {
  * Flag node access for rebuild to reflect recent changes to node access realms.
  */
 function gnode_update_8005() {
-  node_access_needs_rebuild(TRUE);
+  \Drupal::service(NodeAccessRebuild::class)->setNeedsRebuild();
 }
 
 /**
@@ -138,6 +139,23 @@ function gnode_update_8007(&$sandbox) {
     if (!$view->isNew()) {
       $view->clear('display.default.display_options.arguments.gid.default_argument_skip_url');
       $view->save(TRUE);
+    }
+  }
+}
+
+/**
+ * Updates group_nodes view argument to use 'group_id' plugin.
+ */
+function gnode_update_8008() {
+  if (\Drupal::moduleHandler()->moduleExists('views')) {
+    $view = \Drupal::configFactory()->getEditable('views.view.group_nodes');
+    if (!$view->isNew()) {
+      // Only update if the view was still using the original plugin ID.
+      $config_key = 'display.default.display_options.arguments.gid.plugin_id';
+      if ($view->get($config_key) === 'numeric') {
+        $view->set($config_key, 'group_id');
+        $view->save();
+      }
     }
   }
 }

@@ -1,0 +1,9 @@
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - webprofiler_tool
+id: webprofiler_database_queries
+tool_id: webprofiler_database_queries
+description: null

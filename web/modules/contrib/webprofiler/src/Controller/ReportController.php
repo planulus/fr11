@@ -47,7 +47,7 @@ class ReportController extends ControllerBase {
    * @param \Symfony\Component\HttpFoundation\Request $request
    *   A request object.
    *
-   * @return array
+   * @return array<string, mixed>
    *   A render array for the profile list table.
    */
   public function list(Request $request): array {
@@ -57,7 +57,7 @@ class ReportController extends ControllerBase {
     $url = $request->query->get('url');
     $limit = \intval($request->query->get('limit', 10));
     $method = $request->query->get('method');
-    $method = $method != '- any -' ? $method : NULL;
+    $method = $method !== '- any -' ? $method : NULL;
 
     $profiles = $this->profiler->find($ip, $url, $limit, $method, '', '');
 
@@ -67,7 +67,7 @@ class ReportController extends ControllerBase {
         $row = [];
         $row[] = Link::fromTextAndUrl($profile['token'], new Url('webprofiler.dashboard', ['token' => $profile['token']]))
           ->toString();
-        $row[] = $profile['parent'] != $profile['token'] ? 'Yes' : 'No';
+        $row[] = $profile['parent'] !== $profile['token'] ? 'Yes' : 'No';
         $row[] = $profile['ip'];
         $row[] = $profile['method'];
         $row[] = $profile['url'];

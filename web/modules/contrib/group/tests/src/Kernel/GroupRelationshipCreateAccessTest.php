@@ -64,7 +64,6 @@ class GroupRelationshipCreateAccessTest extends GroupKernelTestBase {
 
     $this->installSchema('node', ['node_access']);
     $this->installEntitySchema('node');
-    $this->installEntitySchema('entity_test_with_owner');
     $this->createNodeType(['type' => 'page']);
 
     $this->accessManager = $this->container->get('access_manager');
@@ -126,7 +125,7 @@ class GroupRelationshipCreateAccessTest extends GroupKernelTestBase {
    * @return array
    *   A list of testPageAccess method arguments.
    */
-  public function pageAccessProvider() {
+  public static function pageAccessProvider() {
     $cases = [];
 
     $cases['create-page-access-one'] = [
@@ -231,7 +230,7 @@ class GroupRelationshipCreateAccessTest extends GroupKernelTestBase {
    * @return array
    *   A list of testFormAccess method arguments.
    */
-  public function formAccessProvider() {
+  public static function formAccessProvider() {
     $cases = [];
 
     $cases['create-form-access'] = [

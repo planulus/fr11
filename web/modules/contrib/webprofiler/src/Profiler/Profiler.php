@@ -27,9 +27,9 @@ class Profiler extends SymfonyProfiler {
   /**
    * The logger service.
    *
-   * @var \Psr\Log\LoggerInterface|null
+   * @var \Psr\Log\LoggerInterface
    */
-  private ?LoggerInterface $localLogger;
+  private LoggerInterface $localLogger;
 
   /**
    * Profiler constructor.
@@ -62,7 +62,7 @@ class Profiler extends SymfonyProfiler {
       ->get('active_toolbar_items');
 
     // Drupal collector should not be disabled.
-    if ($collector->getName() == 'drupal') {
+    if ($collector->getName() === 'drupal') {
       parent::add($collector);
     }
     else {
@@ -82,7 +82,7 @@ class Profiler extends SymfonyProfiler {
    *   True if the profile was updated successfully.
    */
   public function updateProfile(Profile $profile): bool {
-    if (!($ret = $this->localStorage->write($profile)) && NULL !== $this->localLogger) {
+    if (!($ret = $this->localStorage->write($profile))) {
       $this->localLogger->warning('Unable to store the profiler information.');
     }
 

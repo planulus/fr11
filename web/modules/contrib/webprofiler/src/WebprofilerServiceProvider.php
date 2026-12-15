@@ -9,6 +9,8 @@ use Drupal\Core\DependencyInjection\ServiceProviderBase;
 use Drupal\Core\Site\Settings;
 use Drupal\webprofiler\Compiler\ProfilerPass;
 use Drupal\webprofiler\Compiler\ServicePass;
+use Drupal\webprofiler\Compiler\TranslationManagerPass;
+use Symfony\Component\DependencyInjection\Argument\ServiceClosureArgument;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\Reference;
 
@@ -26,6 +28,10 @@ class WebprofilerServiceProvider extends ServiceProviderBase {
 
     $container->addCompilerPass(new ServicePass(), PassConfig::TYPE_AFTER_REMOVING);
 
+    // Replace the regular string_translation service with a traceable one.
+    $container->addCompilerPass(new TranslationManagerPass());
+
+    /** @var array<string, mixed> $modules */
     $modules = $container->getParameter('container.modules');
 
     // Add BlockDataCollector only if Block module is enabled.
@@ -115,7 +121,7 @@ class WebprofilerServiceProvider extends ServiceProviderBase {
     // Decorate the access policy processor to collect checked permissions.
     $container->register('webprofiler.debug.access_policy_processor', 'Drupal\webprofiler\Access\AccessPolicyProcessorWrapper')
       ->addArgument(new Reference('webprofiler.debug.access_policy_processor.inner'))
-      ->addArgument(new Reference('webprofiler.user'))
+      ->addArgument(new ServiceClosureArgument(new Reference('webprofiler.user')))
       ->setDecoratedService('access_policy_processor')
       ->setPublic(FALSE);
   }
@@ -124,6 +130,7 @@ class WebprofilerServiceProvider extends ServiceProviderBase {
    * {@inheritdoc}
    */
   public function alter(ContainerBuilder $container): void {
+    /** @var array<string, mixed> $modules */
     $modules = $container->getParameter('container.modules');
 
     // Alter the views.executable service only if Views module is enabled.
@@ -156,10 +163,6 @@ class WebprofilerServiceProvider extends ServiceProviderBase {
     // Replace the regular theme.negotiator service with a traceable one.
     $container->getDefinition('theme.negotiator')
       ->setClass('Drupal\webprofiler\Theme\ThemeNegotiatorWrapper');
-
-    // Replace the regular string_translation service with a traceable one.
-    $container->getDefinition('string_translation')
-      ->setClass('Drupal\webprofiler\StringTranslation\TranslationManagerWrapper');
   }
 
 }

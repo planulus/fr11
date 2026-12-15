@@ -72,8 +72,21 @@ class EcaRender extends FieldPluginBase {
    * {@inheritdoc}
    */
   public function render(ResultRow $values) {
-    $relationship_entities = $values->_relationship_entities;
+    // A row has no entity when the view's base table is no entity table, or
+    // when Views cannot load the entity, e.g. because it got deleted after the
+    // view's query ran, although ResultRow documents the property as an
+    // entity. There is nothing to dispatch the event for.
+    /** @var \Drupal\Core\Entity\EntityInterface|null $entity */
     $entity = $values->_entity;
+    if ($entity === NULL) {
+      return '';
+    }
+    // Views also sets a relationship entity it cannot load to NULL, e.g. a
+    // deleted one. The event only receives the loaded ones, keyed by
+    // relationship.
+    /** @var array<string, \Drupal\Core\Entity\EntityInterface|null> $relationship_entities */
+    $relationship_entities = $values->_relationship_entities;
+    $relationship_entities = array_filter($relationship_entities);
     $build = [];
     $event = $this->triggerEvent->dispatchFromPlugin('eca_render:views_field', $this, $build, $entity, $relationship_entities);
     if ($event instanceof RenderEventInterface) {

@@ -16,14 +16,14 @@ class FormBuilderWrapper extends FormBuilder {
   /**
    * List of build forms.
    *
-   * @var array
+   * @var array<string, array<string, mixed>>
    */
   private array $buildForms = [];
 
   /**
    * Return the list of build forms.
    *
-   * @return array
+   * @return array<string, array<string, mixed>>
    *   The list of build forms.
    */
   public function getBuildForm(): array {
@@ -32,6 +32,18 @@ class FormBuilderWrapper extends FormBuilder {
 
   /**
    * {@inheritdoc}
+   *
+   * @param string $form_id
+   *   A unique string identifying the form for validation, submission,
+   *   theming, and hook_form_alter functions.
+   * @param array<mixed> $form
+   *   An associative array containing the structure of the form.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form. Passed in here so that hook_form_alter()
+   *   calls can use it, as well.
+   *
+   * @return array<mixed>
+   *   The prepared form structure.
    */
   public function prepareForm($form_id, &$form, FormStateInterface &$form_state) {
     parent::prepareForm($form_id, $form, $form_state);
@@ -39,6 +51,7 @@ class FormBuilderWrapper extends FormBuilder {
     $elements = $this->extractElement($form);
     $buildInfo = $form_state->getBuildInfo();
 
+    \assert(\is_object($buildInfo['callback_object']));
     $class = \get_class($buildInfo['callback_object']);
     try {
       $method = new \ReflectionMethod($class, 'buildForm');
@@ -64,10 +77,10 @@ class FormBuilderWrapper extends FormBuilder {
   /**
    * Extract element information from the form.
    *
-   * @param array $form
+   * @param array<mixed> $form
    *   The form.
    *
-   * @return array
+   * @return array<int|string, array<string, mixed>>
    *   Element information from the form.
    */
   private function extractElement(array $form): array {

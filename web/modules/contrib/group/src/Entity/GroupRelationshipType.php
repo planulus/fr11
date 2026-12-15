@@ -220,6 +220,8 @@ class GroupRelationshipType extends ConfigEntityBundleBase implements GroupRelat
    * {@inheritdoc}
    */
   public static function postDelete(EntityStorageInterface $storage, array $entities) {
+    parent::postDelete($storage, $entities);
+
     // When a GroupRelationshipType is deleted, we clear the views data cache to
     // make sure that all of the views data which relies on relationship types
     // is up-to-date.
@@ -232,6 +234,16 @@ class GroupRelationshipType extends ConfigEntityBundleBase implements GroupRelat
 
     // We need to reset the plugin ID map cache as it will be out of date now.
     $plugin_manager->clearCachedPluginMaps();
+
+    // If the plugin handles config entities, it might affect the available
+    // bundles for ConfigWrapper, so we need to clear the bundle info cache.
+    foreach ($entities as $entity) {
+      assert($entity instanceof GroupRelationshipType);
+      if ($plugin_manager->getDefinition($entity->getPluginId())->handlesConfigEntityType()) {
+        \Drupal::service('entity_type.bundle.info')->clearCachedBundles();
+        break;
+      }
+    }
   }
 
   /**

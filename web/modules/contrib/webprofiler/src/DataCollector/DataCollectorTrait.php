@@ -24,23 +24,22 @@ trait DataCollectorTrait {
    */
   public function getMethodData($class, string $method): ?MethodData {
     $class = \is_object($class) ? \get_class($class) : $class;
-    $data = NULL;
 
     try {
       $reflectedMethod = new \ReflectionMethod($class, $method);
+    }
+    catch (\ReflectionException) {
+      return NULL;
+    }
 
-      $data = new MethodData(
-        $class,
-        $method,
-        $reflectedMethod->getFileName(),
-        $reflectedMethod->getStartLine() ? $reflectedMethod->getStartLine() : '',
-      );
+    // Methods of internal classes have no file and no line.
+    $file = $reflectedMethod->getFileName();
+    $line = $reflectedMethod->getStartLine();
+    if ($file === FALSE || $line === FALSE) {
+      return NULL;
     }
-    catch (\ReflectionException $re) {
-    }
-    finally {
-      return $data;
-    }
+
+    return new MethodData($class, $method, $file, $line);
   }
 
   /**
@@ -54,7 +53,7 @@ trait DataCollectorTrait {
    */
   private function getCallableContext(callable $callable): string {
     switch (TRUE) {
-      case \is_string($callable) && \strpos($callable, '::'):
+      case \is_string($callable) && \str_contains($callable, '::'):
         $parts = \explode('::', $callable);
         return \sprintf('class: %s, static method: %s', $parts[0], $parts[1]);
 
@@ -79,8 +78,8 @@ trait DataCollectorTrait {
 
         return \sprintf(
             'closure this: %s, closure scope: %s, static variables: %s',
-            $closureThis ? \get_class($closureThis) : $reflectedFunction->name,
-            $closureClass != NULL ? $closureClass->getName() : $reflectedFunction->name,
+            $closureThis !== NULL ? \get_class($closureThis) : $reflectedFunction->name,
+            $closureClass?->getName() ?? $reflectedFunction->name,
             $this->formatVariablesArray($reflectedFunction->getStaticVariables()),
           );
 
@@ -130,7 +129,7 @@ trait DataCollectorTrait {
   /**
    * Format variables array in order to avoid huge objects dumping.
    *
-   * @param array $data
+   * @param array<mixed> $data
    *   The array to format.
    *
    * @return string
@@ -159,7 +158,7 @@ trait DataCollectorTrait {
    *   A human-readable string.
    */
   private function convertToBytes(string $value): int {
-    if ('-1' == $value) {
+    if ('-1' === $value) {
       return -1;
     }
 

@@ -21,6 +21,15 @@ class EcaState extends StringComparisonBase {
   /**
    * {@inheritdoc}
    */
+  public function getCacheMaxAge(): int {
+    // ECA's key value store has no cache tags to invalidate a result that
+    // depends on a stored value.
+    return 0;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   protected function getLeftValue(): string {
     return $this->state->get($this->configuration['key'], '');
   }

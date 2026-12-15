@@ -34,8 +34,8 @@ class ListRemoveEntity extends ListRemoveBase {
   /**
    * {@inheritdoc}
    */
-  public function execute(mixed $entity = NULL): void {
-    $this->entity = $entity;
+  public function execute(mixed $object = NULL): void {
+    $this->entity = $object;
     $token_name = trim((string) $this->configuration['token_name']);
     $item = $this->removeItem();
     if ($item instanceof EntityAdapter) {

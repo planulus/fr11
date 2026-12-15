@@ -17,12 +17,23 @@ use Drupal\user\UserInterface;
 trait UserTrait {
 
   /**
+   * {@inheritdoc}
+   *
+   * The configured account is usually the current user, given by token, so
+   * vary by user. The role or permission contexts would not cover an account
+   * other than the current user.
+   */
+  protected function getCurrentUserCacheContexts(): array {
+    return ['user'];
+  }
+
+  /**
    * Loads the user specified in the "account" field of the configuration.
    *
    * The configuration value could either be a user ID or a token. This method
    * loads the user entity from the token environment and if it either receives
    * an AccountInterface or numeric ID, it loads the associated user entity
-   * from there.
+   * from there. A loaded user entity is added as a cacheable dependency.
    *
    * @return \Drupal\user\UserInterface|null
    *   The configured user entity if found, NULL otherwise.
@@ -54,7 +65,11 @@ trait UserTrait {
         $account = NULL;
       }
     }
-    return ($account instanceof UserInterface) ? $account : NULL;
+    if (!($account instanceof UserInterface)) {
+      return NULL;
+    }
+    $this->addCacheableDependency($account);
+    return $account;
   }
 
   /**

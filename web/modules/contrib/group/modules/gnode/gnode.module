@@ -6,38 +6,30 @@
  */
 
 use Drupal\Core\Entity\EntityInterface;
-use Drupal\Core\Url;
-use Drupal\group\Entity\GroupInterface;
+use Drupal\Core\Hook\Attribute\LegacyHook;
 use Drupal\node\NodeTypeInterface;
-use Symfony\Component\Routing\RouterInterface;
+use Drupal\gnode\Hook\EntityHooks;
 
 /**
  * Implements hook_ENTITY_TYPE_insert().
  */
+#[LegacyHook]
 function gnode_node_type_insert(NodeTypeInterface $node_type) {
-  \Drupal::service('group_relation_type.manager')->clearCachedDefinitions();
+  \Drupal::service(EntityHooks::class)->nodeTypeInsert($node_type);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_update().
+ */
+#[LegacyHook]
+function gnode_node_type_update(NodeTypeInterface $node_type) {
+  \Drupal::service(EntityHooks::class)->nodeTypeUpdate($node_type);
 }
 
 /**
  * Implements hook_entity_operation().
  */
+#[LegacyHook]
 function gnode_entity_operation(EntityInterface $entity) {
-  $operations = [];
-
-  if ($entity->getEntityTypeId() == 'group' && \Drupal::moduleHandler()->moduleExists('views')) {
-    assert($entity instanceof GroupInterface);
-    if ($entity->hasPermission('access group_node overview', \Drupal::currentUser())) {
-      $router = \Drupal::service('router.no_access_checks');
-      assert($router instanceof RouterInterface);
-      if ($router->getRouteCollection()->get('view.group_nodes.page_1') !== NULL) {
-        $operations['nodes'] = [
-          'title' => t('Nodes'),
-          'weight' => 20,
-          'url' => Url::fromRoute('view.group_nodes.page_1', ['group' => $entity->id()]),
-        ];
-      }
-    }
-  }
-
-  return $operations;
+  return \Drupal::service(EntityHooks::class)->entityOperation($entity);
 }

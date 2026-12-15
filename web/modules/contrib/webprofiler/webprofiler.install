@@ -35,3 +35,11 @@ function webprofiler_update_8003(): void {
     ->set('query_detailed_output_threshold', 1000)
     ->save();
 }
+
+/**
+ * Delete generated decorators that delegate to a wrapped storage object.
+ */
+function webprofiler_update_8004(): void {
+  $storage = PhpStorageFactory::get('webprofiler');
+  $storage->deleteAll();
+}

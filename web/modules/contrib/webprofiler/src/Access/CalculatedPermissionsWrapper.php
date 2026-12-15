@@ -31,21 +31,21 @@ class CalculatedPermissionsWrapper implements CalculatedPermissionsInterface {
   /**
    * {@inheritdoc}
    */
-  public function getCacheContexts() {
+  public function getCacheContexts(): array {
     return $this->calculatedPermissions->getCacheContexts();
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getCacheTags() {
+  public function getCacheTags(): array {
     return $this->calculatedPermissions->getCacheTags();
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getCacheMaxAge() {
+  public function getCacheMaxAge(): int {
     return $this->calculatedPermissions->getCacheMaxAge();
   }
 
@@ -55,7 +55,7 @@ class CalculatedPermissionsWrapper implements CalculatedPermissionsInterface {
   public function getItem(string $scope = AccessPolicyInterface::SCOPE_DRUPAL, int|string $identifier = AccessPolicyInterface::SCOPE_DRUPAL): CalculatedPermissionsItemInterface|false {
     $item = $this->calculatedPermissions->getItem($scope, $identifier);
 
-    return $item ? new CalculatedPermissionsItemWrapper($item, $this->userDataCollector) : FALSE;
+    return $item !== FALSE ? new CalculatedPermissionsItemWrapper($item, $this->userDataCollector) : FALSE;
   }
 
   /**

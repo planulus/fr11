@@ -2,11 +2,11 @@ name: 'WebProfiler service closure test'
 type: module
 description: 'Provides services with service closure arguments to test WebProfiler container processing.'
 package: Testing
-core_version_requirement: ^11
+core_version_requirement: ^11 || ^12
 dependencies:
   - webprofiler:webprofiler
 
-# Information added by Drupal.org packaging script on 2026-09-09
-version: '11.2.3'
+# Information added by Drupal.org packaging script on 2026-12-14
+version: '11.3.0'
 project: 'webprofiler'
-datestamp: 1788970832
+datestamp: 1797245185

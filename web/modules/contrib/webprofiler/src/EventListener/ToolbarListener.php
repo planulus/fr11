@@ -79,7 +79,7 @@ class ToolbarListener implements EventSubscriberInterface {
     $response = $event->getResponse();
     $request = $event->getRequest();
 
-    if ($response->headers->has('X-Debug-Token') && NULL != $this->urlGenerator) {
+    if ($response->headers->has('X-Debug-Token')) {
       try {
         $response->headers->set(
           'X-Debug-Token-Link',
@@ -120,9 +120,9 @@ class ToolbarListener implements EventSubscriberInterface {
 
     if (!$response->headers->has('X-Debug-Token')
       || $response->isRedirection()
-      || ($response->headers->has('Content-Type') && !\str_contains($response->headers->get('Content-Type'), 'html'))
+      || ($response->headers->has('Content-Type') && !\str_contains($response->headers->get('Content-Type') ?? '', 'html'))
       || 'html' !== $request->getRequestFormat()
-      || FALSE !== \stripos($response->headers->get('Content-Disposition', ''), 'attachment;')
+      || FALSE !== \stripos($response->headers->get('Content-Disposition', '') ?? '', 'attachment;')
     ) {
       return;
     }
@@ -150,7 +150,7 @@ class ToolbarListener implements EventSubscriberInterface {
    *   A response.
    * @param \Symfony\Component\HttpFoundation\Request $request
    *   A request.
-   * @param array $nonces
+   * @param array<string, string|null> $nonces
    *   Nonces used in Content-Security-Policy header.
    */
   protected function injectToolbar(Response $response, Request $request, array $nonces): void {

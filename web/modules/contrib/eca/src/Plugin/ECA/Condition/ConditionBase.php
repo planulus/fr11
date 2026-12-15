@@ -4,6 +4,9 @@ namespace Drupal\eca\Plugin\ECA\Condition;
 
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Component\Plugin\Exception\ContextException;
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
+use Drupal\Core\Cache\RefinableCacheableDependencyTrait;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
@@ -20,10 +23,22 @@ use Symfony\Contracts\EventDispatcher\Event;
 
 /**
  * Base class for ECA provided conditions.
+ *
+ * Conditions report what their result depends on through the cacheability
+ * methods. A condition whose dependencies are known from its configuration
+ * alone, such as the current user's roles, overrides ::getCacheContexts().
+ * A condition whose dependencies are only known while evaluating, such as a
+ * loaded entity, adds them in ::evaluate() with ::addCacheableDependency()
+ * and friends. ::reset() clears what was added during evaluation.
  */
-abstract class ConditionBase extends PluginBase implements ConditionInterface, ContainerFactoryPluginInterface {
+abstract class ConditionBase extends PluginBase implements ConditionInterface, ContainerFactoryPluginInterface, RefinableCacheableDependencyInterface {
 
-  use ContextAwarePluginTrait;
+  use ContextAwarePluginTrait {
+    ContextAwarePluginTrait::getCacheContexts as protected getContextsCacheContexts;
+    ContextAwarePluginTrait::getCacheTags as protected getContextsCacheTags;
+    ContextAwarePluginTrait::getCacheMaxAge as protected getContextsCacheMaxAge;
+  }
+  use RefinableCacheableDependencyTrait;
   use PluginFormTrait;
 
   /**
@@ -137,7 +152,36 @@ abstract class ConditionBase extends PluginBase implements ConditionInterface, C
    * {@inheritdoc}
    */
   public function reset(): ConditionInterface {
+    // Drop cacheability collected by a previous evaluation. Cacheability of
+    // the plugin contexts is kept. Setting a context again carries the old
+    // context's cacheability over, but that only adds dependencies, and
+    // \Drupal\eca\Service\Conditions::assertCondition() creates a fresh
+    // instance for each evaluation anyway.
+    $this->cacheContexts = [];
+    $this->cacheTags = [];
+    $this->cacheMaxAge = Cache::PERMANENT;
     return $this;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheContexts() {
+    return Cache::mergeContexts($this->getContextsCacheContexts(), $this->cacheContexts);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheTags() {
+    return Cache::mergeTags($this->getContextsCacheTags(), $this->cacheTags);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheMaxAge() {
+    return Cache::mergeMaxAges($this->getContextsCacheMaxAge(), $this->cacheMaxAge);
   }
 
   /**

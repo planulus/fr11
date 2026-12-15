@@ -1,0 +1,6 @@
+services:
+  webprofiler_authentication_test.authentication:
+    class: Drupal\webprofiler_authentication_test\PermissionCheckingAuthenticationProvider
+    arguments: ['@permission_checker']
+    tags:
+      - { name: authentication_provider, provider_id: webprofiler_authentication_test, priority: 0 }

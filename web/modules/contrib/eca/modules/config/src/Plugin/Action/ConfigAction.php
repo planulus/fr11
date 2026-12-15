@@ -6,6 +6,9 @@ use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Action\Attribute\Action;
 use Drupal\Core\Config\Action\ConfigActionManager;
+use Drupal\Core\Config\ConfigManagerInterface;
+use Drupal\Core\Extension\ModuleExtensionList;
+use Drupal\Core\Extension\ThemeExtensionList;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
@@ -46,12 +49,36 @@ class ConfigAction extends ConfigurableActionBase {
   protected YamlParser $yamlParser;
 
   /**
+   * The config manager.
+   *
+   * @var \Drupal\Core\Config\ConfigManagerInterface
+   */
+  protected ConfigManagerInterface $configManager;
+
+  /**
+   * The module extension list.
+   *
+   * @var \Drupal\Core\Extension\ModuleExtensionList
+   */
+  protected ModuleExtensionList $moduleExtensionList;
+
+  /**
+   * The theme extension list.
+   *
+   * @var \Drupal\Core\Extension\ThemeExtensionList
+   */
+  protected ThemeExtensionList $themeExtensionList;
+
+  /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->configActionManager = $container->get('plugin.manager.config_action');
     $instance->yamlParser = $container->get('eca.service.yaml_parser');
+    $instance->configManager = $container->get('config.manager');
+    $instance->moduleExtensionList = $container->get('extension.list.module');
+    $instance->themeExtensionList = $container->get('extension.list.theme');
     return $instance;
   }
 
@@ -134,6 +161,56 @@ class ConfigAction extends ConfigurableActionBase {
       'config_name' => '',
       'data' => '',
     ] + parent::defaultConfiguration();
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * The literal config name is the dependency, built without loading the
+   * target: a recipe or config import may save the model before its target
+   * exists, and only this dependency makes the installer order the two.
+   *
+   * Core only links config entities to their provider. Simple config is
+   * therefore also linked to its owning extension, taken from the name
+   * prefix, so that uninstalling that extension reaches the model.
+   */
+  public function calculateDependencies(): array {
+    $dependencies = parent::calculateDependencies();
+    $configName = trim((string) $this->configuration['config_name']);
+    $actionId = trim((string) $this->configuration['action_id']);
+    if ($configName === '' || $actionId === '' || $actionId === '_eca_token') {
+      return $dependencies;
+    }
+    // Tokens are only known at execution time.
+    if ($this->tokenService->scan($configName) || $this->tokenService->scan($actionId)) {
+      return $dependencies;
+    }
+    // Core skips an optional ("?") target when it is missing, and a wildcard
+    // ("*") is an expression, not a single config name.
+    if (str_starts_with($configName, '?') || str_contains($configName, '*')) {
+      return $dependencies;
+    }
+    // The entity_create actions create their target themselves, also when
+    // given by their shorthand IDs.
+    if (in_array($actionId, [
+      'entity_create:create',
+      'entity_create:createIfNotExists',
+      'create',
+      'createIfNotExists',
+    ], TRUE)) {
+      return $dependencies;
+    }
+    $dependencies['config'][] = $configName;
+    if ($this->configManager->getEntityTypeIdByName($configName) === NULL) {
+      $extension = explode('.', $configName, 2)[0];
+      if ($this->moduleExtensionList->exists($extension)) {
+        $dependencies['module'][] = $extension;
+      }
+      elseif ($this->themeExtensionList->exists($extension)) {
+        $dependencies['theme'][] = $extension;
+      }
+    }
+    return $dependencies;
   }
 
   /**

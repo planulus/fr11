@@ -11,13 +11,13 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Collects cache data.
  */
-class CacheDataCollector extends DataCollector implements HasPanelInterface {
+class CacheDataCollector extends DataCollector implements HasPanelInterface, StructuredDataCollectorInterface {
 
   use StringTranslationTrait, DataCollectorTrait, PanelTrait;
 
-  const WEBPROFILER_CACHE_HIT = 'bin_cids_hit';
+  const string WEBPROFILER_CACHE_HIT = 'bin_cids_hit';
 
-  const WEBPROFILER_CACHE_MISS = 'bin_cids_miss';
+  const string WEBPROFILER_CACHE_MISS = 'bin_cids_miss';
 
   /**
    * CacheDataCollector constructor.
@@ -53,13 +53,13 @@ class CacheDataCollector extends DataCollector implements HasPanelInterface {
    *
    * @param string $bin
    *   The bin name.
-   * @param object $cache
+   * @param \stdClass $cache
    *   The cache object.
    */
   public function registerCacheHit(string $bin, object $cache): void {
     $current = $this->data['cache'][$bin][$cache->cid] ?? NULL;
 
-    if (!$current) {
+    if ($current === NULL) {
       $current = [
         'cache' => [
           'cid' => $cache->cid,
@@ -89,7 +89,7 @@ class CacheDataCollector extends DataCollector implements HasPanelInterface {
   public function registerCacheMiss(string $bin, string $cid): void {
     $current = $this->data['cache'][$bin][$cid] ?? NULL;
 
-    if (!$current) {
+    if ($current === NULL) {
       $current = [
         'cache' => [
           'cid' => $cid,
@@ -147,7 +147,7 @@ class CacheDataCollector extends DataCollector implements HasPanelInterface {
    * @param string $type
    *   The type of collected data.
    *
-   * @return array
+   * @return array<string, int>
    *   The total amount of hit cache CIDs keyed by bin.
    */
   public function cacheCids(string $type): array {
@@ -165,7 +165,7 @@ class CacheDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Callback to return hit cache CIDs keyed by bin.
    *
-   * @return array
+   * @return array<string, int>
    *   Hit cache CIDs keyed by bin.
    */
   public function getCacheHits(): array {
@@ -175,11 +175,56 @@ class CacheDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Callback to return miss cache CIDs keyed by bin.
    *
-   * @return array
+   * @return array<string, int>
    *   Miss cache CIDs keyed by bin.
    */
   public function getCacheMisses(): array {
     return $this->cacheCids(CacheDataCollector::WEBPROFILER_CACHE_MISS);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getMetrics(): array {
+    return [
+      'hits' => $this->data['total'][CacheDataCollector::WEBPROFILER_CACHE_HIT] ?? 0,
+      'misses' => $this->data['total'][CacheDataCollector::WEBPROFILER_CACHE_MISS] ?? 0,
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * Entries are sorted by misses, then by hits, most first.
+   */
+  public function getStructuredData(): array {
+    $bins = [];
+    $entries = [];
+    foreach ($this->data['cache'] ?? [] as $bin => $caches) {
+      $bins[$bin] = ['hits' => 0, 'misses' => 0];
+
+      foreach ($caches as $cache) {
+        $hits = $cache['count'][CacheDataCollector::WEBPROFILER_CACHE_HIT];
+        $misses = $cache['count'][CacheDataCollector::WEBPROFILER_CACHE_MISS];
+        $bins[$bin]['hits'] += $hits;
+        $bins[$bin]['misses'] += $misses;
+
+        $entries[] = [
+          'bin' => (string) $bin,
+          'cid' => (string) $cache['cache']['cid'],
+          'hits' => $hits,
+          'misses' => $misses,
+          'tags' => \array_values($cache['cache']['tags']),
+        ];
+      }
+    }
+
+    \usort($entries, static fn(array $a, array $b): int => [$b['misses'], $b['hits']] <=> [$a['misses'], $a['hits']]);
+
+    return $this->getMetrics() + [
+      'bins' => $bins,
+      'entries' => $entries,
+    ];
   }
 
   /**
@@ -203,10 +248,10 @@ class CacheDataCollector extends DataCollector implements HasPanelInterface {
   /**
    * Render cache bin table.
    *
-   * @param array $data
+   * @param array<string, array{cache: array{cid: string, tags: string[]}, count: array<string, int>}> $data
    *   The cache data for the bin.
    *
-   * @return array
+   * @return array<string, mixed>
    *   A render array for the cache bin table.
    */
   public function renderTable(array $data): array {

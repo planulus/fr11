@@ -20,7 +20,7 @@ class ReportFilterForm extends FormBase {
    *
    * @var \Drupal\webprofiler\Profiler\Profiler
    */
-  private Profiler $profiler;
+  protected Profiler $profiler;
 
   /**
    * ReportFilterForm constructor.
@@ -50,6 +50,14 @@ class ReportFilterForm extends FormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @param array<mixed> $form
+   *   An associative array containing the structure of the form.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
+   *
+   * @return array<string, mixed>
+   *   The form structure.
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $form['ip'] = [
@@ -106,6 +114,11 @@ class ReportFilterForm extends FormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @param array<mixed> $form
+   *   An associative array containing the structure of the form.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $ip = $form_state->getValue('ip');
@@ -128,7 +141,7 @@ class ReportFilterForm extends FormBase {
   /**
    * Clear the filters.
    *
-   * @param array $form
+   * @param array<string, mixed> $form
    *   An associative array containing the structure of the form.
    * @param \Drupal\Core\Form\FormStateInterface $form_state
    *   The current state of the form.

@@ -95,7 +95,10 @@ class CodeExtension extends AbstractExtension {
    */
   public function dump(mixed $value): string {
     try {
-      return $this->dumpData($this->cloneVar($value));
+      $dump = $this->dumpData($this->cloneVar($value));
+      \assert(\is_string($dump));
+
+      return $dump;
     }
     catch (\ErrorException $e) {
       return '';

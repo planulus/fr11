@@ -49,7 +49,7 @@ class Decorator {
    * @param bool $checkSelf
    *   TRUE to check this decorator, FALSE to check the original object.
    *
-   * @return bool|object
+   * @return object|false
    *   The object if $method is a PHP callable, FALSE otherwise.
    */
   public function isCallable(string $method, bool $checkSelf = FALSE): bool|object {
@@ -77,7 +77,7 @@ class Decorator {
    *
    * @param string $method
    *   The method to call.
-   * @param array $args
+   * @param array<mixed> $args
    *   The args to pass to the method.
    *
    * @return mixed
@@ -86,8 +86,12 @@ class Decorator {
    * @throws \Exception
    */
   public function __call(string $method, array $args): mixed {
-    if ($object = $this->isCallable($method)) {
-      return \call_user_func_array([$object, $method], $args);
+    $object = $this->isCallable($method);
+    if ($object !== FALSE) {
+      $callable = [$object, $method];
+      \assert(\is_callable($callable));
+
+      return \call_user_func_array($callable, $args);
     }
 
     throw new \Exception(

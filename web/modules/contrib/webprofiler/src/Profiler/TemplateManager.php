@@ -31,7 +31,7 @@ class TemplateManager {
   /**
    * Data collector templates retrieved by ProfilerPass class.
    *
-   * @var array
+   * @var array<string, array{string, string, string}|null>
    */
   protected array $templates;
 
@@ -42,7 +42,7 @@ class TemplateManager {
    *   The profiler service.
    * @param \Twig\Environment $twig
    *   The Twig environment service.
-   * @param array $templates
+   * @param array<string, array{string, string, string}|null> $templates
    *   Data collector templates retrieved by ProfilerPass class.
    */
   public function __construct(
@@ -84,7 +84,7 @@ class TemplateManager {
    * @param \Symfony\Component\HttpKernel\Profiler\Profile $profile
    *   A profile.
    *
-   * @return array
+   * @return array<string, string>
    *   Template names of templates that are present in the viewed profile.
    */
   public function getNames(Profile $profile): array {

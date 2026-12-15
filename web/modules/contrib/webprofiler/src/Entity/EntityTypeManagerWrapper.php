@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace Drupal\webprofiler\Entity;
 
 use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\Core\Config\Entity\ConfigEntityStorage;
 use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
 use Drupal\Core\DependencyInjection\ClassResolverInterface;
 use Drupal\Core\Entity\EntityLastInstalledSchemaRepositoryInterface;
+use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Entity\EntityTypeManager;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Entity\EntityViewBuilder;
 use Drupal\Core\Entity\EntityViewBuilderInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
-use Drupal\Core\PhpStorage\PhpStorageFactory;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -25,14 +27,14 @@ class EntityTypeManagerWrapper extends EntityTypeManager implements EntityTypeMa
   /**
    * Loaded entities.
    *
-   * @var array
+   * @var array<string, array<string, \Drupal\Core\Entity\EntityStorageInterface>>
    */
   private array $loaded;
 
   /**
    * Rendered entities.
    *
-   * @var array
+   * @var array<string, \Drupal\Core\Entity\EntityViewBuilderInterface>
    */
   private array $rendered;
 
@@ -48,7 +50,7 @@ class EntityTypeManagerWrapper extends EntityTypeManager implements EntityTypeMa
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_manager
    *   The original entity manager service.
-   * @param \Traversable $namespaces
+   * @param \Traversable<string, string|string[]> $namespaces
    *   An object that implements \Traversable which contains the root paths
    *   keyed by the corresponding namespace to look for plugin implementations.
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
@@ -93,7 +95,7 @@ class EntityTypeManagerWrapper extends EntityTypeManager implements EntityTypeMa
   /**
    * {@inheritdoc}
    */
-  public function getStorage($entity_type_id) {
+  public function getStorage($entity_type_id): EntityStorageInterface {
     /** @var \Drupal\Core\Entity\EntityStorageInterface $handler */
     $handler = $this->entityManager->getHandler($entity_type_id, 'storage');
     $entity_kind = ($handler instanceof ConfigEntityStorageInterface) ? 'config' : 'content';
@@ -112,18 +114,16 @@ class EntityTypeManagerWrapper extends EntityTypeManager implements EntityTypeMa
   /**
    * {@inheritdoc}
    */
-  public function getViewBuilder($entity_type_id) {
-    /** @var \Drupal\Core\Entity\EntityViewBuilderInterface $handler */
+  public function getViewBuilder($entity_type_id): EntityViewBuilderInterface {
     $handler = $this->entityManager->getHandler($entity_type_id, 'view_builder');
+    \assert($handler instanceof EntityViewBuilderInterface);
 
-    if ($handler instanceof EntityViewBuilderInterface) {
-      if (!isset($this->rendered[$entity_type_id])) {
-        $handler = new EntityViewBuilderDecorator($handler);
-        $this->rendered[$entity_type_id] = $handler;
-      }
-      else {
-        $handler = $this->rendered[$entity_type_id];
-      }
+    if (!isset($this->rendered[$entity_type_id])) {
+      $handler = $this->getViewBuilderDecorator($entity_type_id, $handler);
+      $this->rendered[$entity_type_id] = $handler;
+    }
+    else {
+      $handler = $this->rendered[$entity_type_id];
     }
 
     return $handler;
@@ -132,7 +132,7 @@ class EntityTypeManagerWrapper extends EntityTypeManager implements EntityTypeMa
   /**
    * {@inheritdoc}
    */
-  public function getHandler($entity_type_id, $handler_type) {
+  public function getHandler($entity_type_id, $handler_type): object {
     return $this->entityManager->getHandler($entity_type_id, $handler_type);
   }
 
@@ -142,12 +142,14 @@ class EntityTypeManagerWrapper extends EntityTypeManager implements EntityTypeMa
   public function createHandlerInstance(
     $class,
     ?EntityTypeInterface $definition = NULL,
-  ) {
+  ): object {
     return $this->entityManager->createHandlerInstance($class, $definition);
   }
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function clearCachedDefinitions() {
     parent::clearCachedDefinitions();
@@ -156,6 +158,8 @@ class EntityTypeManagerWrapper extends EntityTypeManager implements EntityTypeMa
 
   /**
    * {@inheritdoc}
+   *
+   * @return void
    */
   public function useCaches($use_caches = FALSE) {
     parent::useCaches($use_caches);
@@ -170,14 +174,13 @@ class EntityTypeManagerWrapper extends EntityTypeManager implements EntityTypeMa
    * @param string $entity_type
    *   The entity's type.
    *
-   * @return ConfigEntityStorageDecorator|null
+   * @return \Drupal\webprofiler\Entity\EntitiesCollectionDecoratorInterface|null
    *   Loaded entities.
    */
-  public function getLoaded(
-    string $entity_kind,
-    string $entity_type,
-  ): ConfigEntityStorageDecorator | null {
-    return $this->loaded[$entity_kind][$entity_type] ?? NULL;
+  public function getLoaded(string $entity_kind, string $entity_type): EntitiesCollectionDecoratorInterface|null {
+    $handler = $this->loaded[$entity_kind][$entity_type] ?? NULL;
+
+    return $handler instanceof EntitiesCollectionDecoratorInterface ? $handler : NULL;
   }
 
   /**
@@ -186,13 +189,13 @@ class EntityTypeManagerWrapper extends EntityTypeManager implements EntityTypeMa
    * @param string $entity_type
    *   The entity's type.
    *
-   * @return EntityViewBuilderDecorator|null
+   * @return \Drupal\webprofiler\Entity\EntitiesCollectionDecoratorInterface|null
    *   Rendered entities.
    */
-  public function getRendered(
-    string $entity_type,
-  ): EntityViewBuilderDecorator | null {
-    return $this->rendered[$entity_type] ?? NULL;
+  public function getRendered(string $entity_type): EntitiesCollectionDecoratorInterface|null {
+    $handler = $this->rendered[$entity_type] ?? NULL;
+
+    return $handler instanceof EntitiesCollectionDecoratorInterface ? $handler : NULL;
   }
 
   /**
@@ -221,54 +224,94 @@ class EntityTypeManagerWrapper extends EntityTypeManager implements EntityTypeMa
    * Restores the service container after serialization.
    */
   public function setContainer(?ContainerInterface $container = NULL): void {
+    \assert($container !== NULL);
     $this->container = $container;
   }
 
   /**
    * Return a decorator for the storage handler.
    *
-   * @param string $entity_type
+   * @param string $entity_type_id
    *   The entity's type.
-   * @param object $handler
+   * @param \Drupal\Core\Entity\EntityStorageInterface $handler
    *   The original storage handler.
    *
-   * @return object
-   *   A decorator for the storage handler.
+   * @return \Drupal\Core\Entity\EntityStorageInterface
+   *   A decorator for the storage handler, or the original handler when its
+   *   class cannot be decorated.
    */
-  private function getStorageDecorator(
-    string $entity_type,
-    object $handler,
-  ): object {
-    // Loaded this way to avoid circular references.
-    /** @var \Drupal\webprofiler\DecoratorGeneratorInterface $decoratorGenerator */
-    // @phpstan-ignore-next-line
-    $decoratorGenerator = \Drupal::service(
-      'webprofiler.config_entity_storage_decorator_generator',
-    );
-
-    $decorators = $decoratorGenerator->getDecorators();
-
-    $storage = PhpStorageFactory::get('webprofiler');
-    if ($handler instanceof ConfigEntityStorageInterface) {
-      if (\array_key_exists($entity_type, $decorators)) {
-        $storage->load($entity_type);
-        if (!\class_exists($decorators[$entity_type])) {
-          try {
-            $decoratorGenerator->generate();
-            $storage->load($entity_type);
-          }
-          catch (\Exception $e) {
-            return $handler;
-          }
-        }
-
-        return new $decorators[$entity_type]($handler);
-      }
-
-      return new ConfigEntityStorageDecorator($handler);
+  private function getStorageDecorator(string $entity_type_id, EntityStorageInterface $handler): EntityStorageInterface {
+    if (!$handler instanceof ConfigEntityStorageInterface) {
+      return $handler;
     }
 
-    return $handler;
+    // Loaded this way to avoid circular references.
+    // @phpstan-ignore-next-line
+    $generator = \Drupal::service('webprofiler.config_entity_storage_decorator_generator');
+    \assert($generator instanceof EntityHandlerDecoratorGeneratorBase);
+
+    $decorator = $this->createDecorator($entity_type_id, $handler, $generator, ConfigEntityStorage::class, ConfigEntityStorageDecorator::class);
+    \assert($decorator instanceof EntityStorageInterface);
+
+    return $decorator;
+  }
+
+  /**
+   * Return a decorator for the view builder handler.
+   *
+   * @param string $entity_type_id
+   *   The entity's type.
+   * @param \Drupal\Core\Entity\EntityViewBuilderInterface $handler
+   *   The original view builder handler.
+   *
+   * @return \Drupal\Core\Entity\EntityViewBuilderInterface
+   *   A decorator for the view builder handler, or the original handler when
+   *   its class cannot be decorated.
+   */
+  private function getViewBuilderDecorator(string $entity_type_id, EntityViewBuilderInterface $handler): EntityViewBuilderInterface {
+    // Loaded this way to avoid circular references.
+    // @phpstan-ignore-next-line
+    $generator = \Drupal::service('webprofiler.entity_view_builder_decorator_generator');
+    \assert($generator instanceof EntityHandlerDecoratorGeneratorBase);
+
+    $decorator = $this->createDecorator($entity_type_id, $handler, $generator, EntityViewBuilder::class, EntityViewBuilderDecorator::class);
+    \assert($decorator instanceof EntityViewBuilderInterface);
+
+    return $decorator;
+  }
+
+  /**
+   * Create a decorator that extends the class of an entity handler.
+   *
+   * @param string $entity_type_id
+   *   The entity's type.
+   * @param object $handler
+   *   The original handler.
+   * @param \Drupal\webprofiler\Entity\EntityHandlerDecoratorGeneratorBase $generator
+   *   The generator of the decorators for this kind of handler.
+   * @param string $base_class
+   *   The core class of this kind of handler.
+   * @param string $base_decorator
+   *   The decorator of the core class.
+   *
+   * @return object
+   *   A new handler of the decorator class, or the original handler when its
+   *   class has no decorator.
+   */
+  private function createDecorator(string $entity_type_id, object $handler, EntityHandlerDecoratorGeneratorBase $generator, string $base_class, string $base_decorator): object {
+    $decorator = $generator->getDecoratorClass($entity_type_id);
+
+    // The decorator of the core class extends exactly that class, so it only
+    // replaces handlers of that class.
+    if ($decorator === NULL && \get_class($handler) === $base_class) {
+      $decorator = $base_decorator;
+    }
+
+    if ($decorator === NULL) {
+      return $handler;
+    }
+
+    return $this->createHandlerInstance($decorator, $this->getDefinition($entity_type_id));
   }
 
 }

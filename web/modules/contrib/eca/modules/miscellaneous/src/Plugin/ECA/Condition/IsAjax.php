@@ -3,6 +3,8 @@
 namespace Drupal\eca_misc\Plugin\ECA\Condition;
 
 use Drupal\Core\Ajax\AjaxHelperTrait;
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\EventSubscriber\MainContentViewSubscriber;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\eca\Attribute\EcaCondition;
 use Drupal\eca\Plugin\ECA\Condition\ConditionBase;
@@ -19,6 +21,15 @@ use Drupal\eca\Plugin\ECA\Condition\ConditionBase;
 class IsAjax extends ConditionBase {
 
   use AjaxHelperTrait;
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheContexts(): array {
+    // \Drupal\Core\Ajax\AjaxHelperTrait::isAjax() reads the wrapper format
+    // from the query string.
+    return Cache::mergeContexts(parent::getCacheContexts(), ['url.query_args:' . MainContentViewSubscriber::WRAPPER_FORMAT]);
+  }
 
   /**
    * {@inheritdoc}

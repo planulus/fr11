@@ -19,14 +19,14 @@ class DebugProcessor implements DebugLoggerInterface, ResetInterface {
   /**
    * Collected logs.
    *
-   * @var array
+   * @var array<int|string, list<array{timestamp: int, timestamp_rfc3339: string, message: mixed, priority: mixed, priorityName: mixed, context: mixed, channel: mixed}>>
    */
   private array $records = [];
 
   /**
    * Number of log of type error.
    *
-   * @var array
+   * @var array<int|string, int>
    */
   private array $errorCount = [];
 
@@ -50,26 +50,24 @@ class DebugProcessor implements DebugLoggerInterface, ResetInterface {
   /**
    * Store the log record.
    *
-   * @param array|\Monolog\LogRecord $record
+   * @param array<string, mixed>|\Monolog\LogRecord $record
    *   The log record.
    *
-   * @return array|\Monolog\LogRecord
+   * @return array<string, mixed>|\Monolog\LogRecord
    *   The log record.
    *
    * @throws \Exception
    */
   public function __invoke(array|LogRecord $record): array|LogRecord {
     $request = $this->requestStack?->getCurrentRequest();
-    $key = $request != NULL ? \spl_object_id($request) : '';
+    $key = $request !== NULL ? \spl_object_id($request) : '';
 
-    $timestamp = $timestampRfc3339 = FALSE;
-    if ($record['datetime'] instanceof \DateTimeInterface) {
-      $timestamp = $record['datetime']->getTimestamp();
-      $timestampRfc3339 = $record['datetime']->format(\DateTimeInterface::RFC3339_EXTENDED);
-    }
-    elseif (FALSE !== $timestamp = \strtotime($record['datetime'])) {
-      $timestampRfc3339 = (new \DateTimeImmutable($record['datetime']))->format(\DateTimeInterface::RFC3339_EXTENDED);
-    }
+    // The LogRecord built at the end needs the date as a DateTimeImmutable,
+    // which is what Monolog 3 records carry.
+    $datetime = $record['datetime'];
+    \assert($datetime instanceof \DateTimeImmutable);
+    $timestamp = $datetime->getTimestamp();
+    $timestampRfc3339 = $datetime->format(\DateTimeInterface::RFC3339_EXTENDED);
 
     // Convert the record to an array if it is a LogRecord.
     if ($record instanceof LogRecord) {
@@ -99,14 +97,14 @@ class DebugProcessor implements DebugLoggerInterface, ResetInterface {
       $this->errorCount[$key] = 0;
     }
 
-    match($record['level']) {
+    match ($record['level']) {
       Level::Error, Level::Critical, Level::Alert, Level::Emergency => ++$this->errorCount[$key],
       default => NULL,
     };
 
     // Convert the record back to a LogRecord.
     return new LogRecord(
-      $record['datetime'],
+      $datetime,
       $record['channel'],
       Level::fromValue($record['level']),
       $record['message'],

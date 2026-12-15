@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\webprofiler\DataCollector;
 
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\Core\Url;
-use Drupal\webprofiler\StringTranslation\TranslationManagerWrapper;
+use Drupal\webprofiler\StringTranslation\TraceableTranslationInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -23,9 +24,12 @@ class TranslationsDataCollector extends DataCollector implements HasPanelInterfa
    *
    * @param \Drupal\Core\StringTranslation\TranslationInterface $translation
    *   The translation service.
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
+   *   The module handler.
    */
   public function __construct(
-    private readonly TranslationInterface $translation,
+    protected TranslationInterface $translation,
+    protected ModuleHandlerInterface $moduleHandler,
   ) {
     $this->data['translations']['translated'] = [];
     $this->data['translations']['untranslated'] = [];
@@ -35,7 +39,7 @@ class TranslationsDataCollector extends DataCollector implements HasPanelInterfa
    * {@inheritdoc}
    */
   public function collect(Request $request, Response $response, ?\Throwable $exception = NULL): void {
-    if ($this->translation instanceof TranslationManagerWrapper) {
+    if ($this->translation instanceof TraceableTranslationInterface) {
       $this->data['translations']['translated'] = $this->translation->getTranslated();
       $this->data['translations']['untranslated'] = $this->translation->getUntranslated();
     }
@@ -97,20 +101,25 @@ class TranslationsDataCollector extends DataCollector implements HasPanelInterfa
   /**
    * Render a list of translated strings.
    *
-   * @param array $translated
+   * @param array<string, string> $translated
    *   A list of translated strings.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the list of translated strings.
    */
   private function renderTranslated(array $translated): array {
+    $has_locale = $this->hasLocaleModule();
+
     \array_walk(
       $translated,
-      static function (&$key, $data): void {
+      static function (&$key, $data) use ($has_locale): void {
         $key = [
           $data,
           $key,
-          [
+        ];
+
+        if ($has_locale) {
+          $key[] = [
             'data' => [
               '#type' => 'inline_template',
               '#template' => '<a href="{{ link }}" target="_blank">{{ "Edit"|t }}</a>',
@@ -119,20 +128,24 @@ class TranslationsDataCollector extends DataCollector implements HasPanelInterfa
                   ->toString(),
               ],
             ],
-          ],
-        ];
+          ];
+        }
       },
     );
+
+    $header = [
+      $this->t('Original'),
+      $this->t('Translation'),
+    ];
+    if ($has_locale) {
+      $header[] = $this->t('Action');
+    }
 
     return [
       '#theme' => 'webprofiler_dashboard_section',
       '#data' => [
         '#type' => 'table',
-        '#header' => [
-          $this->t('Original'),
-          $this->t('Translation'),
-          $this->t('Action'),
-        ],
+        '#header' => $header,
         '#rows' => $translated,
         '#attributes' => [
           'class' => [
@@ -147,19 +160,24 @@ class TranslationsDataCollector extends DataCollector implements HasPanelInterfa
   /**
    * Render a list of untranslated strings.
    *
-   * @param array $untranslated
+   * @param array<string, string> $untranslated
    *   A list of untranslated strings.
    *
-   * @return array
+   * @return array<string, mixed>
    *   The render array of the list of untranslated strings.
    */
   private function renderUntranslated(array $untranslated): array {
+    $has_locale = $this->hasLocaleModule();
+
     \array_walk(
       $untranslated,
-      static function (&$key, $data): void {
+      static function (&$key, $data) use ($has_locale): void {
         $key = [
           $data,
-          [
+        ];
+
+        if ($has_locale) {
+          $key[] = [
             'data' => [
               '#type' => 'inline_template',
               '#template' => '<a href="{{ link }}" target="_blank">{{ "Translate"|t }}</a>',
@@ -168,19 +186,23 @@ class TranslationsDataCollector extends DataCollector implements HasPanelInterfa
                   ->toString(),
               ],
             ],
-          ],
-        ];
+          ];
+        }
       },
     );
+
+    $header = [
+      $this->t('Original'),
+    ];
+    if ($has_locale) {
+      $header[] = $this->t('Action');
+    }
 
     return [
       '#theme' => 'webprofiler_dashboard_section',
       '#data' => [
         '#type' => 'table',
-        '#header' => [
-          $this->t('Original'),
-          $this->t('Action'),
-        ],
+        '#header' => $header,
         '#rows' => $untranslated,
         '#attributes' => [
           'class' => [
@@ -190,6 +212,16 @@ class TranslationsDataCollector extends DataCollector implements HasPanelInterfa
         '#sticky' => TRUE,
       ],
     ];
+  }
+
+  /**
+   * Return TRUE if the Locale module is enabled.
+   *
+   * @return bool
+   *   TRUE if the Locale module is enabled.
+   */
+  private function hasLocaleModule(): bool {
+    return $this->moduleHandler->moduleExists('locale');
   }
 
 }
