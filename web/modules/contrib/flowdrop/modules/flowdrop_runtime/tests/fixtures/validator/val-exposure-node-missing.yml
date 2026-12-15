@@ -1,0 +1,49 @@
+description: >
+  An exposure entry whose node is not in the graph is refused (R4.c) — and the
+  refusal is the entry's last word: with no node there is no plugin, so the
+  port-declaration check is skipped rather than reporting a second,
+  derived complaint about a port of a node that is not there. The entry's
+  port is also undeclared anywhere, so a regression that stopped skipping
+  would add R4_PORT_MISSING and fail the `rules_absent` below.
+
+covers:
+  - "spec-registry: R4.c (exposure node_id must exist; the entry's other checks are skipped)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_exposure_node_missing
+  nodes:
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges: []
+  input_ports:
+    - name: question
+      node_id: deleted_node
+      port: message
+  output_ports:
+    - name: answer
+      node_id: deleted_node
+      port: result
+
+expect:
+  launch:
+    refused: true
+    rule: R4_NODE_MISSING
+    ports: [schema.input.0, schema.output.0, deleted_node]
+    rules_absent: [R4_PORT_MISSING, R4_NAME_FORMAT, R4_NAME_DUPLICATE, R4_NAME_RESERVED, R10]

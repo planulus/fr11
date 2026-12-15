@@ -1,0 +1,186 @@
+# FlowDrop Trigger Routes
+# All routes under /admin/flowdrop/triggers namespace
+
+# ============================================================================
+# TRIGGER ENTITY ROUTES
+# ============================================================================
+
+flowdrop.triggers:
+  alias: entity.flowdrop_trigger_config.collection
+  deprecated:
+    package: drupal/flowdrop
+    version: 2.7.0
+    message: 'The "%alias_id%" route is deprecated in flowdrop:2.7.0 and is removed from flowdrop:3.0.0. Use "entity.flowdrop_trigger_config.collection". See https://www.drupal.org/node/TBD'
+
+flowdrop.trigger.configure:
+  path: '/admin/flowdrop/triggers/configure'
+  defaults:
+    _controller: '\Drupal\flowdrop_trigger\Controller\TriggerConfigViewController::configure'
+  requirements:
+    _permission: 'administer flowdrop triggers'
+
+flowdrop.trigger.view:
+  path: '/admin/flowdrop/triggers/{flowdrop_trigger_config}'
+  defaults:
+    _controller: '\Drupal\flowdrop_trigger\Controller\TriggerConfigViewController::view'
+  requirements:
+    _permission: 'view flowdrop triggers'
+  options:
+    parameters:
+      flowdrop_trigger_config:
+        type: entity:flowdrop_trigger_config
+
+# ============================================================================
+# TRIGGER SETTINGS ROUTES (under /admin/flowdrop/config/triggers)
+# ============================================================================
+
+flowdrop.config.triggers:
+  path: '/admin/flowdrop/config/triggers'
+  defaults:
+    _form: '\Drupal\flowdrop_trigger\Form\TriggerSettingsGeneralForm'
+    _title: 'Trigger Settings'
+  requirements:
+    _permission: 'administer flowdrop triggers'
+
+flowdrop.config.triggers.entity:
+  path: '/admin/flowdrop/config/triggers/entity'
+  defaults:
+    _form: '\Drupal\flowdrop_trigger\Form\TriggerSettingsEntityForm'
+    _title: 'Entity Events'
+  requirements:
+    _permission: 'administer flowdrop triggers'
+
+flowdrop.config.triggers.form:
+  path: '/admin/flowdrop/config/triggers/form'
+  defaults:
+    _form: '\Drupal\flowdrop_trigger\Form\TriggerSettingsFormEventsForm'
+    _title: 'Form Events'
+  requirements:
+    _permission: 'administer flowdrop triggers'
+
+flowdrop.config.triggers.user:
+  path: '/admin/flowdrop/config/triggers/user'
+  defaults:
+    _form: '\Drupal\flowdrop_trigger\Form\TriggerSettingsUserForm'
+    _title: 'User Events'
+  requirements:
+    _permission: 'administer flowdrop triggers'
+
+flowdrop.config.triggers.cron:
+  path: '/admin/flowdrop/config/triggers/cron'
+  defaults:
+    _form: '\Drupal\flowdrop_trigger\Form\TriggerSettingsCronForm'
+    _title: 'Cron Events'
+  requirements:
+    _permission: 'administer flowdrop triggers'
+
+# ============================================================================
+# API ROUTES - Used by workflow editor for trigger configuration
+# ============================================================================
+
+flowdrop_trigger.api.triggers.create:
+  path: '/api/flowdrop/triggers'
+  defaults:
+    _controller: '\Drupal\flowdrop_trigger\Controller\TriggerConfigApiController::createTriggerConfig'
+  methods: [POST]
+  requirements:
+    _permission: 'administer flowdrop triggers'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    _format: json
+    no_cache: TRUE
+
+flowdrop_trigger.api.triggers.get:
+  path: '/api/flowdrop/triggers/{id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_trigger\Controller\TriggerConfigApiController::get'
+  methods: [GET]
+  requirements:
+    _permission: 'view flowdrop triggers'
+    id: '[a-z0-9_]+'
+  options:
+    _format: json
+    parameters:
+      id:
+        type: string
+
+flowdrop_trigger.api.triggers.update:
+  path: '/api/flowdrop/triggers/{id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_trigger\Controller\TriggerConfigApiController::update'
+  methods: [PATCH]
+  requirements:
+    _permission: 'administer flowdrop triggers'
+    _csrf_request_header_token: 'TRUE'
+    id: '[a-z0-9_]+'
+  options:
+    _format: json
+    parameters:
+      id:
+        type: string
+
+flowdrop_trigger.api.triggers.delete:
+  path: '/api/flowdrop/triggers/{id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_trigger\Controller\TriggerConfigApiController::delete'
+  methods: [DELETE]
+  requirements:
+    _permission: 'administer flowdrop triggers'
+    _csrf_request_header_token: 'TRUE'
+    id: '[a-z0-9_]+'
+  options:
+    _format: json
+    parameters:
+      id:
+        type: string
+
+flowdrop_trigger.api.triggers.schema:
+  path: '/api/flowdrop/triggers/schema'
+  defaults:
+    _controller: '\Drupal\flowdrop_trigger\Controller\TriggerConfigApiController::schema'
+  methods: [GET]
+  requirements:
+    _permission: 'view flowdrop triggers'
+  options:
+    _format: json
+
+flowdrop_trigger.api.triggers.event_types:
+  path: '/api/flowdrop/triggers/event-types'
+  defaults:
+    _controller: '\Drupal\flowdrop_trigger\Controller\TriggerConfigApiController::eventTypes'
+  methods: [GET]
+  requirements:
+    _permission: 'view flowdrop triggers'
+  options:
+    _format: json
+
+# Cron trigger execution history endpoint.
+flowdrop_trigger.api.triggers.history:
+  path: '/api/flowdrop/triggers/{id}/history'
+  defaults:
+    _controller: '\Drupal\flowdrop_trigger\Controller\TriggerConfigApiController::history'
+  methods: [GET]
+  requirements:
+    _permission: 'view flowdrop triggers'
+    id: '[a-z0-9_]+'
+  options:
+    _format: json
+    parameters:
+      id:
+        type: string
+
+# Cron trigger state reset endpoint.
+flowdrop_trigger.api.triggers.reset_state:
+  path: '/api/flowdrop/triggers/{id}/reset-state'
+  defaults:
+    _controller: '\Drupal\flowdrop_trigger\Controller\TriggerConfigApiController::resetState'
+  methods: [POST]
+  requirements:
+    _permission: 'administer flowdrop triggers'
+    _csrf_request_header_token: 'TRUE'
+    id: '[a-z0-9_]+'
+  options:
+    _format: json
+    parameters:
+      id:
+        type: string

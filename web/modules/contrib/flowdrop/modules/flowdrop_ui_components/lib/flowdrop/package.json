@@ -1,0 +1,55 @@
+{
+	"name": "@drupal/flowdrop",
+	"description": "Shared FlowDrop library for Drupal SDC components - provides workflow editor and schema form functionality",
+	"private": true,
+	"version": "2.15.2",
+	"scripts": {
+		"build": "vite build",
+		"watch": "vite build --watch",
+		"lint": "eslint . && prettier --check .",
+		"format": "prettier --write ."
+	},
+	"files": [
+		"build/*.js",
+		"build/*.css",
+		"build/*.map",
+		"build/fonts/*",
+		"build/library-defaults.json",
+		"README.md"
+	],
+	"type": "module",
+	"devDependencies": {
+		"@codemirror/autocomplete": "^6.20.1",
+		"@codemirror/commands": "^6.10.2",
+		"@codemirror/lang-json": "^6.0.2",
+		"@codemirror/lang-markdown": "^6.5.0",
+		"@codemirror/language": "^6.12.2",
+		"@codemirror/lint": "^6.9.5",
+		"@codemirror/state": "^6.5.4",
+		"@codemirror/theme-one-dark": "^6.1.3",
+		"@codemirror/view": "^6.39.16",
+		"@flowdrop/flowdrop": "^2.15.2",
+		"@sveltejs/vite-plugin-svelte": "^7.1.2",
+		"@types/node": "^20",
+		"@xyflow/svelte": "^1.5.1",
+		"codemirror": "^6.0.2",
+		"eslint": "^10.0.1",
+		"eslint-config-prettier": "^10.0.1",
+		"prettier": "^3.4.2",
+		"svelte": "^5.0.0",
+		"terser": "^5.43.1",
+		"typescript": "^5.0.0",
+		"vite": "^8.0.16"
+	},
+	"keywords": [
+		"flowdrop",
+		"workflow",
+		"drupal",
+		"svelte",
+		"visual-workflow",
+		"schema-form"
+	],
+	"dependencies": {
+		"@iconify/svelte": "^5.1.0"
+	}
+}

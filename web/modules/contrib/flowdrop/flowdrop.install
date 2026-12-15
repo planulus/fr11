@@ -1,0 +1,156 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the flowdrop module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Field\FieldItemListInterface;
+use Drupal\flowdrop_workflow\Entity\FlowDropWorkflow;
+
+/**
+ * Migrate FlowDropNodeType executor_plugin values to namespaced format.
+ *
+ * This update converts executor_plugin values from the old format (e.g.,
+ * "text_input") to the new namespaced format (e.g.,
+ * "flowdrop_node_processor:text_input").
+ *
+ * The namespacing is determined by looking up which module provides each
+ * FlowDropNodeProcessor plugin and prefixing the ID accordingly.
+ *
+ * @return string
+ *   A message describing the update result.
+ */
+function flowdrop_update_10001(): string {
+  /** @var \Drupal\flowdrop\Service\FlowDropNodeProcessorPluginManager $pluginManager */
+  $pluginManager = \Drupal::service("flowdrop.node_processor_plugin_manager");
+
+  // Build a mapping from original IDs to their new namespaced IDs.
+  $idMapping = [];
+  foreach ($pluginManager->getDefinitions() as $namespacedId => $definition) {
+    $originalId = is_array($definition) ? ($definition["original_id"] ?? $namespacedId) : $namespacedId;
+    // Only map if the ID was actually namespaced.
+    if (is_string($originalId) && $originalId !== $namespacedId) {
+      $idMapping[$originalId] = $namespacedId;
+    }
+  }
+
+  // Update all flowdrop_node_type config entities.
+  $configFactory = \Drupal::configFactory();
+  $updatedCount = 0;
+  $configs = $configFactory->listAll("flowdrop_node_type.flowdrop_node_type.");
+
+  foreach ($configs as $configName) {
+    if (!is_string($configName)) {
+      continue;
+    }
+    $config = $configFactory->getEditable($configName);
+    $executorPlugin = $config->get("executor_plugin");
+
+    if (is_string($executorPlugin) && isset($idMapping[$executorPlugin])) {
+      $newId = $idMapping[$executorPlugin];
+      $config->set("executor_plugin", $newId);
+      $config->save();
+      $updatedCount++;
+    }
+  }
+
+  return (string) t("Updated @count FlowDropNodeType configurations to use namespaced executor_plugin IDs.", [
+    "@count" => $updatedCount,
+  ]);
+}
+
+/**
+ * Migrate workflow graph data to use namespaced processor type references.
+ *
+ * This update converts processor type references in workflow graph JSON data
+ * from the old format to the new namespaced format.
+ *
+ * @return string
+ *   A message describing the update result.
+ */
+function flowdrop_update_10002(): string {
+  /** @var \Drupal\flowdrop\Service\FlowDropNodeProcessorPluginManager $pluginManager */
+  $pluginManager = \Drupal::service("flowdrop.node_processor_plugin_manager");
+
+  // Build a mapping from original IDs to their new namespaced IDs.
+  $idMapping = [];
+  foreach ($pluginManager->getDefinitions() as $namespacedId => $definition) {
+    $originalId = is_array($definition) ? ($definition["original_id"] ?? $namespacedId) : $namespacedId;
+    if (is_string($originalId) && $originalId !== $namespacedId) {
+      $idMapping[$originalId] = $namespacedId;
+    }
+  }
+
+  // Check if the flowdrop_workflow module is installed.
+  $moduleHandler = \Drupal::moduleHandler();
+  if (!$moduleHandler->moduleExists("flowdrop_workflow")) {
+    return (string) t("Workflow module not installed. Skipping workflow graph migration.");
+  }
+
+  // Update all workflow entities.
+  $entityTypeManager = \Drupal::entityTypeManager();
+  $storage = $entityTypeManager->getStorage("flowdrop_workflow");
+  $workflows = $storage->loadMultiple();
+  $updatedCount = 0;
+
+  foreach ($workflows as $workflow) {
+    if (!$workflow instanceof FlowDropWorkflow) {
+      continue;
+    }
+
+    $graphDataField = $workflow->get("graph_data");
+    if (!$graphDataField instanceof FieldItemListInterface || $graphDataField->isEmpty()) {
+      continue;
+    }
+    $graphData = $graphDataField->value;
+    if (empty($graphData)) {
+      continue;
+    }
+
+    $modified = FALSE;
+    $graph = is_string($graphData) ? json_decode($graphData, TRUE) : $graphData;
+
+    if (!is_array($graph)) {
+      continue;
+    }
+
+    // Update node types in the graph.
+    if (isset($graph["nodes"]) && is_array($graph["nodes"])) {
+      foreach ($graph["nodes"] as &$node) {
+        if (!is_array($node)) {
+          continue;
+        }
+        // Update 'type' field if it matches an old ID.
+        $type = $node["type"] ?? NULL;
+        if (is_string($type) && isset($idMapping[$type])) {
+          $node["type"] = $idMapping[$type];
+          $modified = TRUE;
+        }
+        // Also check 'data.processorType' if present.
+        $nodeData = $node["data"] ?? NULL;
+        if (is_array($nodeData)) {
+          $processorType = $nodeData["processorType"] ?? NULL;
+          if (is_string($processorType) && isset($idMapping[$processorType])) {
+            $nodeData["processorType"] = $idMapping[$processorType];
+            $node["data"] = $nodeData;
+            $modified = TRUE;
+          }
+        }
+      }
+      unset($node);
+    }
+
+    if ($modified) {
+      $workflow->set("graph_data", json_encode($graph));
+      $workflow->save();
+      $updatedCount++;
+    }
+  }
+
+  return (string) t("Updated @count workflow(s) to use namespaced processor type references.", [
+    "@count" => $updatedCount,
+  ]);
+}

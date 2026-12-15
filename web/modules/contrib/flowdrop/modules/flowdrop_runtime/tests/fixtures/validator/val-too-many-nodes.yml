@@ -1,0 +1,34 @@
+description: >
+  A workflow of 501 nodes is refused: the limit is 500. The nodes are
+  generated (`generate: 501`, `{i}` is the copy index) because a minimal
+  fixture cannot be written by hand at this size. They are real, valid
+  nodes of a real node type with no edges, so the count is the only thing
+  wrong with the graph, and the refusal is located at `workflow` — a limit
+  has no node to point at.
+
+covers:
+  - "spec-registry: R5.a (more than 500 nodes refused)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_too_many_nodes
+  nodes:
+    - generate: 501
+      id: node_{i}
+      type: emitter
+      data:
+        config: {}
+  edges: []
+
+expect:
+  launch:
+    refused: true
+    rule: R5_TOO_MANY_NODES
+    ports: [workflow]
+    rules_absent: [R5_TOO_MANY_EDGES, R5_NODE_MISSING_ID, R2, R9, R1]

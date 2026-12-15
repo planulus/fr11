@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "76ce796244746358bb86142f34abbb43",
+    "content-hash": "f65611c80070fa48881d4e8ac348f52d",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -924,6 +924,38 @@
                 }
             ],
             "time": "2025-10-30T23:44:22+00:00"
+        },
+        {
+            "name": "d34dman/vanilla-icon-picker",
+            "version": "1.4.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/d34dman/vanilla-icon-picker.git",
+                "reference": "b707836e9f4998028627ab297b56b9ede443f3b5"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/d34dman/vanilla-icon-picker/zipball/b707836e9f4998028627ab297b56b9ede443f3b5",
+                "reference": "b707836e9f4998028627ab297b56b9ede443f3b5",
+                "shasum": ""
+            },
+            "type": "drupal-library",
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Shibin Das",
+                    "email": "shibinkidd@gmail.com"
+                }
+            ],
+            "description": "Package appolodev/vanilla-icon-picker as \"drupal-library\" type composer library",
+            "support": {
+                "issues": "https://github.com/d34dman/vanilla-icon-picker/issues",
+                "source": "https://github.com/d34dman/vanilla-icon-picker/tree/1.4.2"
+            },
+            "time": "2026-01-17T01:04:22+00:00"
         },
         {
             "name": "dflydev/dot-access-data",
@@ -3644,6 +3676,192 @@
             }
         },
         {
+            "name": "drupal/flowdrop",
+            "version": "2.7.3",
+            "source": {
+                "type": "git",
+                "url": "https://git.drupalcode.org/project/flowdrop.git",
+                "reference": "2.7.3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://ftp.drupal.org/files/projects/flowdrop-2.7.3.zip",
+                "reference": "2.7.3",
+                "shasum": "ec2dfe0d4e3ce536daac9ed45a6f66087be31c17"
+            },
+            "require": {
+                "d34dman/vanilla-icon-picker": "^1.4",
+                "dragonmantank/cron-expression": "^3.3",
+                "drupal/core": "^11.3",
+                "drupal/flowdrop_ui_components": "*",
+                "league/html-to-markdown": "^5.1",
+                "loilo/jsonpath": "^0.3.1",
+                "php": ">=8.3",
+                "symfony/expression-language": "^7.0 || ^8.0",
+                "symfony/property-access": "^7.0 || ^8.0"
+            },
+            "require-dev": {
+                "drupal/coffee": "^2.0",
+                "drupal/flowdrop_ai_provider": "*",
+                "drupal/flowdrop_interrupt": "*",
+                "drupal/flowdrop_job": "*",
+                "drupal/flowdrop_memory": "*",
+                "drupal/flowdrop_node_category": "*",
+                "drupal/flowdrop_node_processor": "*",
+                "drupal/flowdrop_node_type": "*",
+                "drupal/flowdrop_orchestration": "*",
+                "drupal/flowdrop_pipeline": "*",
+                "drupal/flowdrop_runtime": "*",
+                "drupal/flowdrop_session": "*",
+                "drupal/flowdrop_stategraph": "*",
+                "drupal/flowdrop_trigger": "*",
+                "drupal/flowdrop_ui_components": "*",
+                "drupal/flowdrop_workflow": "*",
+                "drupal/flowdrop_workflow_executor": "*",
+                "drupal/key": "^1.18",
+                "drupal/orchestration": "^1.0",
+                "drush/drush": "^13.0",
+                "jangregor/phpstan-prophecy": "^2.2",
+                "nikic/php-parser": "^5.0",
+                "phpdocumentor/reflection-docblock": "^5.0"
+            },
+            "suggest": {
+                "drupal/key": "^1.18 -- Enables ${{ secrets.NAME }} references in node configuration, so credentials are never stored in workflow config or job records. Without it, references are left as written.",
+                "league/commonmark": "^2.4 -- Enables spec-compliant markdown-to-HTML conversion in the Markdown to HTML node. Without it, a regex-based fallback is used."
+            },
+            "type": "drupal-module",
+            "extra": {
+                "drupal": {
+                    "version": "2.7.3",
+                    "datestamp": "1794226614",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Drupal\\flowdrop\\": "src/",
+                    "Drupal\\flowdrop_interrupt\\": "modules/flowdrop_interrupt/src/",
+                    "Drupal\\flowdrop_job\\": "modules/flowdrop_job/src/",
+                    "Drupal\\flowdrop_memory\\": "modules/flowdrop_memory/src/",
+                    "Drupal\\flowdrop_node_category\\": "modules/flowdrop_node_category/src/",
+                    "Drupal\\flowdrop_node_processor\\": "modules/flowdrop_node_processor/src/",
+                    "Drupal\\flowdrop_node_type\\": "modules/flowdrop_node_type/src/",
+                    "Drupal\\flowdrop_orchestration\\": "modules/flowdrop_orchestration/src/",
+                    "Drupal\\flowdrop_orchestration_connector\\": "modules/flowdrop_orchestration_connector/src/",
+                    "Drupal\\flowdrop_pipeline\\": "modules/flowdrop_pipeline/src/",
+                    "Drupal\\flowdrop_playground\\": "modules/flowdrop_playground/src/",
+                    "Drupal\\flowdrop_runtime\\": "modules/flowdrop_runtime/src/",
+                    "Drupal\\flowdrop_session\\": "modules/flowdrop_session/src/",
+                    "Drupal\\flowdrop_stategraph\\": "modules/flowdrop_stategraph/src/",
+                    "Drupal\\flowdrop_chat\\": "modules/flowdrop_chat/src/",
+                    "Drupal\\flowdrop_trigger\\": "modules/flowdrop_trigger/src/",
+                    "Drupal\\flowdrop_ui_components\\": "modules/flowdrop_ui_components/src/",
+                    "Drupal\\flowdrop_workflow\\": "modules/flowdrop_workflow/src/",
+                    "Drupal\\flowdrop_workflow_executor\\": "modules/flowdrop_workflow_executor/src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Drupal\\Tests\\flowdrop\\": "tests/src/",
+                    "Drupal\\Tests\\flowdrop_chat\\": "modules/flowdrop_chat/tests/src/",
+                    "Drupal\\Tests\\flowdrop_interrupt\\": "modules/flowdrop_interrupt/tests/src/",
+                    "Drupal\\Tests\\flowdrop_memory\\": "modules/flowdrop_memory/tests/src/",
+                    "Drupal\\Tests\\flowdrop_node_processor\\": "modules/flowdrop_node_processor/tests/src/",
+                    "Drupal\\Tests\\flowdrop_node_type\\": "modules/flowdrop_node_type/tests/src/",
+                    "Drupal\\Tests\\flowdrop_orchestration\\": "modules/flowdrop_orchestration/tests/src/",
+                    "Drupal\\Tests\\flowdrop_orchestration_connector\\": "modules/flowdrop_orchestration_connector/tests/src/",
+                    "Drupal\\Tests\\flowdrop_pipeline\\": "modules/flowdrop_pipeline/tests/src/",
+                    "Drupal\\Tests\\flowdrop_playground\\": "modules/flowdrop_playground/tests/src/",
+                    "Drupal\\Tests\\flowdrop_runtime\\": "modules/flowdrop_runtime/tests/src/",
+                    "Drupal\\Tests\\flowdrop_session\\": "modules/flowdrop_session/tests/src/",
+                    "Drupal\\Tests\\flowdrop_stategraph\\": "modules/flowdrop_stategraph/tests/src/",
+                    "Drupal\\Tests\\flowdrop_trigger\\": "modules/flowdrop_trigger/tests/src/",
+                    "Drupal\\Tests\\flowdrop_workflow\\": "modules/flowdrop_workflow/tests/src/",
+                    "Drupal\\Tests\\flowdrop_workflow_executor\\": "modules/flowdrop_workflow_executor/tests/src/"
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "d34dman",
+                    "homepage": "https://www.drupal.org/user/751698"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                },
+                {
+                    "name": "muschpusch",
+                    "homepage": "https://www.drupal.org/user/257634"
+                },
+                {
+                    "name": "stmh",
+                    "homepage": "https://www.drupal.org/user/35538"
+                }
+            ],
+            "description": "A visual workflow editor for Drupal",
+            "homepage": "https://www.drupal.org/project/flowdrop",
+            "keywords": [
+                "Drupal"
+            ],
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop",
+                "issues": "https://www.drupal.org/project/issues/flowdrop"
+            }
+        },
+        {
+            "name": "drupal/flowdrop_ui_components",
+            "version": "2.7.3",
+            "require": {
+                "drupal/core": "^11.3",
+                "drupal/flowdrop": "^2"
+            },
+            "type": "metapackage",
+            "extra": {
+                "drupal": {
+                    "version": "2.7.3",
+                    "datestamp": "1794226614",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "d34dman",
+                    "homepage": "https://www.drupal.org/user/751698"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                },
+                {
+                    "name": "muschpusch",
+                    "homepage": "https://www.drupal.org/user/257634"
+                },
+                {
+                    "name": "stmh",
+                    "homepage": "https://www.drupal.org/user/35538"
+                }
+            ],
+            "description": "Provides reusable Single Directory Components (SDC) for the FlowDrop dashboard and administrative interfaces. Delivers a consistent visual language matching the FlowDrop workflow editor.",
+            "homepage": "https://www.drupal.org/project/flowdrop",
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop"
+            }
+        },
+        {
             "name": "drupal/gin",
             "version": "5.0.16",
             "source": {
@@ -6289,6 +6507,83 @@
                 }
             ],
             "time": "2026-12-05T14:26:48+00:00"
+        },
+        {
+            "name": "loilo/jsonpath",
+            "version": "0.3.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/loilo/jsonpath-php.git",
+                "reference": "5b1fa709f654a1899a885f03f00eb6fa93a03426"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/loilo/jsonpath-php/zipball/5b1fa709f654a1899a885f03f00eb6fa93a03426",
+                "reference": "5b1fa709f654a1899a885f03f00eb6fa93a03426",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.0"
+            },
+            "require-dev": {
+                "pestphp/pest": "^3.0",
+                "phpstan/phpstan": "^2.1",
+                "squizlabs/php_codesniffer": "^3.6 || ^4.0"
+            },
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "src/comparator/compare-nulls.php",
+                    "src/comparator/compare-arrays.php",
+                    "src/comparator/compare-nodes.php",
+                    "src/comparator/compare-booleans.php",
+                    "src/comparator/compare-objects.php",
+                    "src/comparator/compare-strings.php",
+                    "src/comparator/compare-numbers.php",
+                    "src/parsers/array-slice-selector.php",
+                    "src/parsers/function-extensions.php",
+                    "src/parsers/root.php",
+                    "src/parsers/filter-selector.php",
+                    "src/types/nothing.php",
+                    "src/types/node.php",
+                    "src/types/path-result.php",
+                    "src/types/path-segments-result.php",
+                    "src/PeggyParser.php",
+                    "src/parser.php",
+                    "src/JsonPath.php",
+                    "src/utils/enumerate-node.php",
+                    "src/utils/escape-member-name.php",
+                    "src/utils/is-equal.php",
+                    "src/utils/traverse-descendant.php",
+                    "src/utils/helpers.php",
+                    "src/utils/array.php",
+                    "src/utils/convert-i-regexp-to-php-regexp.php",
+                    "src/functions/function-types.php",
+                    "src/functions/search.php",
+                    "src/functions/value.php",
+                    "src/functions/count.php",
+                    "src/functions/function-definitions.php",
+                    "src/functions/match.php",
+                    "src/functions/length.php",
+                    "src/utils.php"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Florian Reuschel",
+                    "email": "florian@loilo.de"
+                }
+            ],
+            "description": "Runs RFC9535 compatible JSONPath queries against a data set",
+            "support": {
+                "issues": "https://github.com/loilo/jsonpath-php/issues",
+                "source": "https://github.com/loilo/jsonpath-php/tree/v0.3.1"
+            },
+            "time": "2026-01-26T14:32:59+00:00"
         },
         {
             "name": "marc-mabe/php-enum",
@@ -10709,6 +11004,173 @@
             "time": "2026-12-08T08:52:26+00:00"
         },
         {
+            "name": "symfony/property-access",
+            "version": "v8.1.14",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/property-access.git",
+                "reference": "32ca63b698f337741bdb435e3a5aba57de19c5b7"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/property-access/zipball/32ca63b698f337741bdb435e3a5aba57de19c5b7",
+                "reference": "32ca63b698f337741bdb435e3a5aba57de19c5b7",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.4.1",
+                "symfony/property-info": "^7.4.4|^8.0.4"
+            },
+            "require-dev": {
+                "symfony/cache": "^7.4|^8.0",
+                "symfony/var-exporter": "^7.4|^8.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\PropertyAccess\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Fabien Potencier",
+                    "email": "fabien@symfony.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Provides functions to read and write from/to an object or array using a simple string notation",
+            "homepage": "https://symfony.com",
+            "keywords": [
+                "access",
+                "array",
+                "extraction",
+                "index",
+                "injection",
+                "object",
+                "property",
+                "property-path",
+                "reflection"
+            ],
+            "support": {
+                "source": "https://github.com/symfony/property-access/tree/v8.1.14"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-12-10T11:03:41+00:00"
+        },
+        {
+            "name": "symfony/property-info",
+            "version": "v8.1.14",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/property-info.git",
+                "reference": "6bb9b617911b5e2c71a9d73e54281fd5415f83ab"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/property-info/zipball/6bb9b617911b5e2c71a9d73e54281fd5415f83ab",
+                "reference": "6bb9b617911b5e2c71a9d73e54281fd5415f83ab",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.4.1",
+                "symfony/string": "^7.4|^8.0",
+                "symfony/type-info": "^7.4.26|~8.1.14|^8.2.1"
+            },
+            "conflict": {
+                "phpdocumentor/reflection-docblock": "<5.2|>=7",
+                "phpdocumentor/type-resolver": "<1.5.1"
+            },
+            "require-dev": {
+                "phpdocumentor/reflection-docblock": "^5.2|^6.0",
+                "phpstan/phpdoc-parser": "^1.0|^2.0",
+                "symfony/cache": "^7.4|^8.0",
+                "symfony/dependency-injection": "^7.4|^8.0",
+                "symfony/serializer": "^7.4|^8.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\PropertyInfo\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Kévin Dunglas",
+                    "email": "dunglas@gmail.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Extracts information about PHP class' properties using metadata of popular sources",
+            "homepage": "https://symfony.com",
+            "keywords": [
+                "doctrine",
+                "phpdoc",
+                "property",
+                "symfony",
+                "type",
+                "validator"
+            ],
+            "support": {
+                "source": "https://github.com/symfony/property-info/tree/v8.1.14"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-12-09T11:01:10+00:00"
+        },
+        {
             "name": "symfony/psr-http-message-bridge",
             "version": "v7.4.26",
             "source": {
@@ -11395,6 +11857,88 @@
                 }
             ],
             "time": "2026-10-03T08:17:19+00:00"
+        },
+        {
+            "name": "symfony/type-info",
+            "version": "v8.1.14",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/type-info.git",
+                "reference": "b9a6dad93c9b3bc61fe3f0324250f842ffc30b42"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/type-info/zipball/b9a6dad93c9b3bc61fe3f0324250f842ffc30b42",
+                "reference": "b9a6dad93c9b3bc61fe3f0324250f842ffc30b42",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.4.1",
+                "psr/container": "^1.1|^2.0"
+            },
+            "conflict": {
+                "phpstan/phpdoc-parser": "<1.30"
+            },
+            "require-dev": {
+                "phpstan/phpdoc-parser": "^1.30|^2.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\TypeInfo\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Mathias Arlaud",
+                    "email": "mathias.arlaud@gmail.com"
+                },
+                {
+                    "name": "Baptiste LEDUC",
+                    "email": "baptiste.leduc@gmail.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Extracts PHP types information.",
+            "homepage": "https://symfony.com",
+            "keywords": [
+                "PHPStan",
+                "phpdoc",
+                "symfony",
+                "type"
+            ],
+            "support": {
+                "source": "https://github.com/symfony/type-info/tree/v8.1.14"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-12-08T15:33:24+00:00"
         },
         {
             "name": "symfony/validator",

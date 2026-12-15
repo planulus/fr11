@@ -1,0 +1,7 @@
+# FlowDrop Node Category Action Links
+
+entity.flowdrop_node_category.add_form:
+  route_name: entity.flowdrop_node_category.add_form
+  title: 'Add category'
+  appears_on:
+    - entity.flowdrop_node_category.collection

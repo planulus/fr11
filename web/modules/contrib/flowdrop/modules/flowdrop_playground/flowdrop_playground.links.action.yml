@@ -1,0 +1,27 @@
+# Local actions for the playground UI.
+#
+# LocalActionDefault auto-forwards route params (here `flowdrop_workflow`)
+# from the current route to the target route when they share a name — no
+# plugin class needed.
+
+# "New session" — surfaces on both the per-workflow sessions list and the
+# single-session page (so users on a session can spin up a new one for the
+# same workflow without navigating back to the list first). The workflow
+# parameter auto-forwards via LocalActionDefault since both source routes
+# carry `flowdrop_workflow`.
+flowdrop_playground.workflow.session.add:
+  route_name: flowdrop_playground.workflow.session.add
+  title: 'New Playground Session'
+  appears_on:
+    - flowdrop_playground.workflow.sessions
+    - flowdrop_playground.workflow.session.page
+
+# "Back to Playground Sessions" — on the single-session playground page
+# (surfaced in the FlowDrop navbar). Weight below Dashboard (40) / Back to
+# Workflows (50) so it lands above them in the navbar.
+flowdrop_playground.workflow.session.back:
+  route_name: flowdrop_playground.workflow.sessions
+  title: 'Back to Playground Sessions'
+  weight: 30
+  appears_on:
+    - flowdrop_playground.workflow.session.page

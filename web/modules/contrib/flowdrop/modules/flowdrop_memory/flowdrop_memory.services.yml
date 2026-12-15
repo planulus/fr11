@@ -1,0 +1,32 @@
+services:
+  logger.channel.flowdrop_memory:
+    parent: logger.channel_base
+    arguments: ['flowdrop_memory']
+
+  # Discovers MemoryBackend plugins from Plugin/MemoryBackend/ in any module.
+  flowdrop_memory.backend_plugin_manager:
+    class: Drupal\flowdrop_memory\Service\MemoryBackendPluginManager
+    arguments: ['@container.namespaces', '@cache.discovery', '@module_handler']
+
+  # Hook Classes
+  Drupal\flowdrop_memory\Hook\CronHooks:
+    arguments:
+      - '@entity_type.manager'
+      - '@logger.channel.flowdrop_memory'
+
+  # Central memory access service. Inject this into processors and services.
+  flowdrop_memory.manager:
+    class: Drupal\flowdrop_memory\Service\MemoryManager
+    arguments:
+      - '@flowdrop_memory.backend_plugin_manager'
+      - '@config.factory'
+      - '@logger.channel.flowdrop_memory'
+
+  # Overrides core's always-allowing NullExecutionLedger (flowdrop.execution_
+  # ledger) with a pipeline-scoped, persisted implementation, so ToolInvoke's
+  # at-most-once guarantee actually suppresses a repeat once this module is
+  # enabled.
+  flowdrop.execution_ledger:
+    class: Drupal\flowdrop_memory\Service\MemoryExecutionLedger
+    arguments:
+      - '@flowdrop_memory.manager'

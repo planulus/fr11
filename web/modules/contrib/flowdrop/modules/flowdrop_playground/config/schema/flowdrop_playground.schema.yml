@@ -1,0 +1,72 @@
+# Schema definitions for FlowDrop Playground module
+
+flowdrop_playground.settings:
+  type: config_object
+  label: 'FlowDrop Playground settings'
+  mapping:
+    auto_run:
+      type: boolean
+      label: 'Auto-run workflows on load'
+    persist_job_logs:
+      type: boolean
+      label: 'Post a log row per finished job'
+    notice_level:
+      type: string
+      label: 'Which Playground notices go into the session'
+      constraints:
+        Choice:
+          - full
+          - outcome_only
+          - none
+
+# The workflow's chat binding (#3592465): which interface input the chat
+# message fills, which one gets the history and the two ids, and which node
+# ports print as replies. Saved with the workflow. No `chat` key = the
+# workflow has no chat until somebody sets it up.
+flowdrop_workflow.flowdrop_workflow.*.third_party.flowdrop_playground:
+  type: mapping
+  label: 'Playground settings'
+  mapping:
+    chat:
+      type: mapping
+      label: 'Chat'
+      mapping:
+        message:
+          type: string
+          label: 'Interface input the chat message fills'
+          nullable: true
+        history:
+          type: mapping
+          label: 'Interface input that receives recent messages'
+          nullable: true
+          mapping:
+            input:
+              type: string
+              label: 'Interface input'
+            limit:
+              type: integer
+              label: 'How many recent messages'
+        session_id:
+          type: string
+          label: "Interface input that receives the session's ID"
+          nullable: true
+        message_id:
+          type: string
+          label: "Interface input that receives the ID of the person's message"
+          nullable: true
+        replies:
+          type: sequence
+          label: 'Node ports whose results print as replies'
+          sequence:
+            type: mapping
+            label: 'Reply'
+            mapping:
+              node_id:
+                type: string
+                label: 'Node'
+              port:
+                type: string
+                label: 'Output port'
+        sub_workflow_replies:
+          type: boolean
+          label: 'Sub-workflows running in the session post their own replies'

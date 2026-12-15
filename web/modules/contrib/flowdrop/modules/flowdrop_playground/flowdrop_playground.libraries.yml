@@ -1,0 +1,9 @@
+playground:
+  version: VERSION
+  css:
+    theme:
+      css/playground.css: {}
+  dependencies:
+    - flowdrop_ui_components/flowdrop
+    - flowdrop_ui_components/fullscreen-layout
+    - flowdrop_ui_components/inter

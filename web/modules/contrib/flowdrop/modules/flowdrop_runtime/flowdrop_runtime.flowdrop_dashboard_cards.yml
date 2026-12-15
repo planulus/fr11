@@ -1,0 +1,39 @@
+flowdrop_runtime.snapshots:
+  class: Drupal\flowdrop\Plugin\DashboardCard\EntityCollectionCard
+  sections:
+    - flowdrop.stats
+    - flowdrop.manage
+  entity_type: flowdrop_workflow_snapshot
+  title: 'Snapshots'
+  description: 'View and manage workflow execution snapshots'
+  icon: snapshot
+  weight: 50
+
+flowdrop_runtime.execute:
+  sections:
+    - flowdrop.quick_actions
+  title: 'Run Workflows'
+  description: 'Start a workflow execution with various options'
+  route_name: flowdrop.execute
+  icon: execute
+  weight: 10
+
+flowdrop_runtime.execute_pipeline:
+  sections:
+    - flowdrop.quick_actions
+  title: 'Execute Pipeline'
+  description: 'Execute an existing pipeline directly'
+  # Previously pointed at 'flowdrop_runtime.pipeline_execution', which is not a
+  # route this module defines, so this card never rendered.
+  route_name: flowdrop.execute.pipeline
+  icon: pipeline
+  weight: 20
+
+flowdrop_runtime.secrets:
+  sections:
+    - flowdrop.configure
+  title: 'Secrets'
+  description: 'Manage credentials that workflows may reference'
+  route_name: flowdrop.config.secrets
+  icon: secret
+  weight: 60

@@ -1,0 +1,31 @@
+name: 'FlowDrop Test Fixtures'
+type: module
+description: 'Ships workflow fixtures used by the FlowDrop Playwright e2e suite. Not for production use.'
+package: Testing
+core_version_requirement: ^11.3
+hidden: true
+
+dependencies:
+  - flowdrop:flowdrop_chat
+  - flowdrop:flowdrop_interrupt
+  - flowdrop:flowdrop_job
+  - flowdrop:flowdrop_memory
+  - flowdrop:flowdrop_node_category
+  - flowdrop:flowdrop_node_processor
+  - flowdrop:flowdrop_node_type
+  - flowdrop:flowdrop_orchestration
+  - flowdrop:flowdrop_orchestration_connector
+  - flowdrop:flowdrop_pipeline
+  - flowdrop:flowdrop_playground
+  - flowdrop:flowdrop_runtime
+  - flowdrop:flowdrop_session
+  - flowdrop:flowdrop_stategraph
+  - flowdrop:flowdrop_trigger
+  - flowdrop:flowdrop_ui_components
+  - flowdrop:flowdrop_workflow
+  - flowdrop:flowdrop_workflow_executor
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

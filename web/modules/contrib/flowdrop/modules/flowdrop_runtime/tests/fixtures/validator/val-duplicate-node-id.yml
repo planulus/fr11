@@ -1,0 +1,35 @@
+description: >
+  Two nodes share one id. R2 exists because the read path used to collapse
+  them last-wins, silently discarding a node the author drew — so this is
+  refused, not repaired. Asserted here through the REAL plugin manager and
+  real flowdrop_node_type entities: the unit test that also pins R2 mocks
+  both, so a divergence between the mocks and real plugin metadata would be
+  invisible to it.
+
+covers:
+  - "spec-registry: R2 (duplicate node ids are refused, never collapsed)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_duplicate_node_id
+  nodes:
+    - id: twin
+      type: emitter
+      data:
+        config: {}
+    - id: twin
+      type: emitter
+      data:
+        config: {}
+  edges: []
+
+expect:
+  launch:
+    refused: true
+    rule: R2

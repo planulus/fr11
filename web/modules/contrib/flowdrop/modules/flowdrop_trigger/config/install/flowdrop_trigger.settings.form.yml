@@ -1,0 +1,22 @@
+# Form Events trigger settings for FlowDrop Trigger module.
+# Configure which forms can trigger workflows.
+
+# Enable/disable all form event triggers.
+# Must be explicitly set to true to enable form triggers.
+enabled: false
+
+# Allowed form event types.
+# If empty, all form event types are allowed.
+# Example: ['form.submit', 'form.validate']
+allowed_event_types: []
+
+# Allowed form IDs that can trigger workflows.
+# If empty, all forms are allowed.
+# Supports wildcards: 'node_*_form' matches all node forms.
+# Example: ['contact_message_*_form', 'user_login_form']
+allowed_form_ids: []
+
+# Form IDs to explicitly exclude from triggering workflows.
+# Takes precedence over allowed_form_ids.
+# Example: ['search_form', 'search_block_form']
+excluded_form_ids: []

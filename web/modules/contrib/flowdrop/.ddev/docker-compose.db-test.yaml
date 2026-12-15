@@ -1,0 +1,34 @@
+# Disposable MariaDB for the test runners, data dir in RAM (tmpfs).
+#
+# Kernel installs are DDL-heavy: every class creates and drops hundreds of
+# tables. perf.cnf already removes the per-commit fsync on the dev db; this
+# server also keeps the table files off disk, and keeps test tables (and the
+# leftovers of a crashed teardown) out of the dev site's database.
+# The tmpfs is emptied on every restart, which is the point.
+services:
+  db-test:
+    container_name: ddev-${DDEV_SITENAME}-db-test
+    image: mariadb:10.11
+    environment:
+      MARIADB_USER: db
+      MARIADB_PASSWORD: db
+      MARIADB_DATABASE: db
+      MARIADB_ROOT_PASSWORD: root
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --innodb-flush-log-at-trx-commit=0
+      - --innodb-doublewrite=0
+      - --skip-log-bin
+      - --sync-binlog=0
+      - --innodb-buffer-pool-size=1G
+      - --max-connections=300
+    tmpfs:
+      - /var/lib/mysql
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 30

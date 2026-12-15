@@ -1,0 +1,15 @@
+# FlowDrop Job Menu Links
+
+flowdrop.jobs:
+  title: 'Jobs'
+  description: 'View and manage job executions'
+  route_name: entity.flowdrop_job.collection
+  parent: flowdrop.dashboard
+  weight: 25
+
+flowdrop.structure.job_types:
+  title: 'Job types'
+  description: 'Manage job type bundles'
+  route_name: entity.flowdrop_job_type.collection
+  parent: flowdrop.structure
+  weight: 20

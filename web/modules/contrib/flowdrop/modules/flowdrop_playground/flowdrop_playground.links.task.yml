@@ -1,0 +1,8 @@
+# Playground Sessions tab on the workflow editor page — points at the
+# sessions list, from which an individual playground session can be opened.
+# The actual playground UI lives at the per-session route.
+flowdrop_playground.workflow.editor.playground:
+  route_name: flowdrop_playground.workflow.sessions
+  title: 'Playground Sessions'
+  base_route: flowdrop.workflow.editor
+  weight: 50

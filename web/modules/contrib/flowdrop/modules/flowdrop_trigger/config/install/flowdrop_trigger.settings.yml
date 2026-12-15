@@ -1,0 +1,14 @@
+# General settings for FlowDrop Trigger module.
+#
+# Category-specific settings are in separate config files:
+# - flowdrop_trigger.settings.entity: Entity event settings
+# - flowdrop_trigger.settings.form: Form event settings
+# - flowdrop_trigger.settings.user: User event settings
+
+# Default orchestrator when not specified by event type.
+# Options: flowdrop_runtime:synchronous, flowdrop_runtime:asynchronous
+default_orchestrator: 'flowdrop_runtime:asynchronous'
+
+# Log level for trigger operations.
+# Options: debug, info, warning, error
+log_level: 'info'

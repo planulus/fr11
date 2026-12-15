@@ -1,0 +1,17 @@
+description: >
+  Twig validate() only compiles the template (createTemplate() without
+  rendering), so it catches SyntaxError and nothing else: an expression
+  that fails only at render time — here constant() on an undefined PHP
+  constant, a Twig RuntimeError — validates TRUE and then throws when
+  evaluated ("Twig runtime error" wrapping). Compile-time cleanliness is
+  the whole verdict.
+
+covers:
+  - "spec-registry: LANG-13 (Twig validate() is compile-only; runtime-only failures validate TRUE)"
+
+engines:
+  twig:
+    expression: '{{ constant("FLOWDROP_UNDEFINED_TEST_CONSTANT") }}'
+    validate: true
+    throws:
+      message_contains: 'Twig runtime error'

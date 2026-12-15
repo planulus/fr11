@@ -1,0 +1,36 @@
+administer flowdrop_stategraph:
+  title: 'Administer FlowDrop StateGraph'
+  description: 'Configure StateGraph settings and manage all checkpoints.'
+  restrict access: true
+
+create state_checkpoint:
+  title: 'Create state checkpoints'
+  description: 'Create new state checkpoint entities.'
+
+view own state_checkpoint:
+  title: 'View own state checkpoints'
+  description: 'View state checkpoints created by the current user.'
+
+view any state_checkpoint:
+  title: 'View any state checkpoint'
+  description: 'View any state checkpoint regardless of ownership.'
+
+edit own state_checkpoint:
+  title: 'Edit own state checkpoints'
+  description: 'Edit state checkpoints created by the current user.'
+
+edit any state_checkpoint:
+  title: 'Edit any state checkpoint'
+  description: 'Edit any state checkpoint regardless of ownership.'
+
+delete own state_checkpoint:
+  title: 'Delete own state checkpoints'
+  description: 'Delete state checkpoints created by the current user.'
+
+delete any state_checkpoint:
+  title: 'Delete any state checkpoint'
+  description: 'Delete any state checkpoint regardless of ownership.'
+
+manage approval gates:
+  title: 'Manage approval gates'
+  description: 'Approve or reject approval gate requests.'

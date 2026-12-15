@@ -1,0 +1,407 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the FlowDrop Session module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\flowdrop_session\Entity\FlowDropSession;
+use Drupal\flowdrop_session\Entity\FlowDropSessionMessage;
+use Drupal\flowdrop_session\Entity\FlowDropSessionMessageStorageSchema;
+use Drupal\flowdrop_session\Entity\FlowDropSessionStorageSchema;
+
+/**
+ * Implements hook_install().
+ *
+ * Installs the session_id field storage that
+ * EntityHooks::entityBaseFieldInfo() adds to flowdrop_pipeline. Drupal
+ * does not auto-install base fields contributed to another entity type via
+ * hook during module installation, so the storage is installed explicitly.
+ */
+function flowdrop_session_install(): void {
+  _flowdrop_session_install_session_id_field();
+}
+
+/**
+ * Implements hook_uninstall().
+ *
+ * Clean up all session data when the module is uninstalled, including the
+ * session_id field on flowdrop_pipeline that this module provides.
+ */
+function flowdrop_session_uninstall(): void {
+  // Delete all session messages first (child entities before parents).
+  $message_storage = \Drupal::entityTypeManager()->getStorage('flowdrop_session_message');
+  while ($ids = $message_storage->getQuery()->accessCheck(FALSE)->range(0, 50)->execute()) {
+    $message_storage->delete($message_storage->loadMultiple($ids));
+  }
+
+  // Delete all sessions.
+  $session_storage = \Drupal::entityTypeManager()->getStorage('flowdrop_session');
+  while ($ids = $session_storage->getQuery()->accessCheck(FALSE)->range(0, 50)->execute()) {
+    $session_storage->delete($session_storage->loadMultiple($ids));
+  }
+
+  // Remove the session_id field from flowdrop_pipeline.
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $field = $manager->getFieldStorageDefinition('session_id', 'flowdrop_pipeline');
+  if ($field) {
+    $manager->uninstallFieldStorageDefinition($field);
+  }
+}
+
+/**
+ * Migrate data from flowdrop_playground_session/message tables.
+ *
+ * This update hook migrates existing data from the old playground entity
+ * tables to the new session entity tables after the module extraction.
+ */
+function flowdrop_session_update_10001(): string {
+  $database = \Drupal::database();
+  $messages = [];
+
+  // Migrate session data if old table exists.
+  if ($database->schema()->tableExists('flowdrop_playground_session')) {
+    // Ensure the new entity tables exist by installing entity definitions.
+    $entity_definition_update = \Drupal::entityDefinitionUpdateManager();
+
+    $session_type = \Drupal::entityTypeManager()->getDefinition('flowdrop_session');
+    if ($session_type !== NULL) {
+      $entity_definition_update->installEntityType($session_type);
+    }
+
+    $message_type = \Drupal::entityTypeManager()->getDefinition('flowdrop_session_message');
+    if ($message_type !== NULL) {
+      $entity_definition_update->installEntityType($message_type);
+    }
+
+    // Copy session data only if the target table is empty.
+    $existingRaw = $database->query("SELECT COUNT(*) FROM {flowdrop_session}")?->fetchField();
+    $existing = is_numeric($existingRaw) ? (int) $existingRaw : 0;
+    if ($existing === 0) {
+      $sourceCountRaw = $database->query("SELECT COUNT(*) FROM {flowdrop_playground_session}")?->fetchField();
+      $source_count = is_numeric($sourceCountRaw) ? (int) $sourceCountRaw : 0;
+      if ($source_count > 0) {
+        $database->query("INSERT INTO {flowdrop_session} SELECT * FROM {flowdrop_playground_session}");
+        $messages[] = "Migrated {$source_count} sessions.";
+      }
+      else {
+        $messages[] = "No sessions to migrate.";
+      }
+    }
+    else {
+      $messages[] = "Session table already has data, skipping session migration.";
+    }
+
+    // Copy message data only if the target table is empty.
+    if ($database->schema()->tableExists('flowdrop_playground_message')) {
+      $existingMessagesRaw = $database->query("SELECT COUNT(*) FROM {flowdrop_session_message}")?->fetchField();
+      $existing_messages = is_numeric($existingMessagesRaw) ? (int) $existingMessagesRaw : 0;
+      if ($existing_messages === 0) {
+        $sourceMsgCountRaw = $database->query("SELECT COUNT(*) FROM {flowdrop_playground_message}")?->fetchField();
+        $source_msg_count = is_numeric($sourceMsgCountRaw) ? (int) $sourceMsgCountRaw : 0;
+        if ($source_msg_count > 0) {
+          $database->query("INSERT INTO {flowdrop_session_message} SELECT * FROM {flowdrop_playground_message}");
+          $messages[] = "Migrated {$source_msg_count} messages.";
+        }
+        else {
+          $messages[] = "No messages to migrate.";
+        }
+      }
+      else {
+        $messages[] = "Message table already has data, skipping message migration.";
+      }
+    }
+  }
+  else {
+    $messages[] = "No legacy playground tables found, skipping migration.";
+  }
+
+  return implode(' ', $messages);
+}
+
+/**
+ * Migrate session_id field provider from flowdrop_pipeline to flowdrop_session.
+ *
+ * Sites that installed 1.4.x picked up the session_id field via
+ * flowdrop_pipeline_update_10002() with provider 'flowdrop_pipeline'. The
+ * field declaration now lives in EntityHooks::entityBaseFieldInfo(),
+ * so the stored provider metadata needs to match. Updates only the
+ * last-installed schema definition — schema is identical, so we do not
+ * touch the table.
+ *
+ * Mirrors flowdrop_runtime_update_10002() for snapshot_id.
+ */
+function flowdrop_session_update_10002(): string {
+  /** @var \Drupal\Core\Entity\EntityLastInstalledSchemaRepositoryInterface $repository */
+  $repository = \Drupal::service('entity.last_installed_schema.repository');
+  $definitions = $repository->getLastInstalledFieldStorageDefinitions('flowdrop_pipeline');
+
+  if (isset($definitions['session_id']) && $definitions['session_id']->getProvider() === 'flowdrop_pipeline') {
+    $definitions['session_id']->setProvider('flowdrop_session');
+    $repository->setLastInstalledFieldStorageDefinitions('flowdrop_pipeline', $definitions);
+
+    return 'Migrated session_id field provider from flowdrop_pipeline to flowdrop_session.';
+  }
+
+  return 'No migration needed: session_id field not found or already owned by flowdrop_session.';
+}
+
+/**
+ * Drop the legacy playground tables left behind after the session migration.
+ *
+ * Flowdrop_session_update_10001() copied the old playground data into the new
+ * session tables but never removed the source tables, so they linger with no
+ * entity type, schema, or code referencing them. This drops them when present.
+ * The migration runs at an earlier update number, so by the time this fires
+ * the data has already been carried over.
+ */
+function flowdrop_session_update_10003(): string {
+  $schema = \Drupal::database()->schema();
+  $dropped = [];
+
+  foreach (['flowdrop_playground_session', 'flowdrop_playground_message'] as $table) {
+    if ($schema->tableExists($table)) {
+      $schema->dropTable($table);
+      $dropped[] = $table;
+    }
+  }
+
+  return $dropped === []
+    ? 'No legacy playground tables found; nothing to drop.'
+    : 'Dropped legacy table(s): ' . implode(', ', $dropped) . '.';
+}
+
+/**
+ * Install the session_id field storage for sites that missed it on install.
+ *
+ * Flowdrop_session_install() previously guarded on
+ * EntityDefinitionUpdateManager::getFieldStorageDefinition(), which returns the
+ * hook-declared field and is therefore never NULL — so fresh installs on the
+ * affected releases never created the physical session_id column on
+ * flowdrop_pipeline. This backfills them. Idempotent and safe on sites that
+ * already have the column.
+ */
+function flowdrop_session_update_10004(): string {
+  return _flowdrop_session_install_session_id_field()
+    ? 'Installed the missing session_id field storage on flowdrop_pipeline.'
+    : 'The session_id field storage is already present; nothing to do.';
+}
+
+/**
+ * Installs the session_id field storage on flowdrop_pipeline when missing.
+ *
+ * Reuses the definition declared in EntityHooks::entityBaseFieldInfo()
+ * so the runtime declaration and the installed storage can never drift.
+ *
+ * The guard reads the last-installed schema repository, not
+ * EntityDefinitionUpdateManager::getFieldStorageDefinition(): the latter
+ * returns the hook-declared field and so can never report whether the storage
+ * physically exists. Since Drush 13 / Drupal 11 no longer auto-update entity
+ * schemas, a wrong guard leaves flowdrop_pipeline without the session_id
+ * column. Idempotent — a no-op once the column exists.
+ *
+ * @return bool
+ *   TRUE if the storage was installed, FALSE if it was already present.
+ */
+function _flowdrop_session_install_session_id_field(): bool {
+  $repository = \Drupal::service('entity.last_installed_schema.repository');
+  $installed = $repository->getLastInstalledFieldStorageDefinitions('flowdrop_pipeline');
+  if (isset($installed['session_id'])) {
+    return FALSE;
+  }
+
+  $definition = \Drupal::service('entity_field.manager')
+    ->getFieldStorageDefinitions('flowdrop_pipeline')['session_id'] ?? NULL;
+  if ($definition === NULL) {
+    return FALSE;
+  }
+
+  \Drupal::entityDefinitionUpdateManager()->installFieldStorageDefinition(
+    'session_id',
+    'flowdrop_pipeline',
+    'flowdrop_session',
+    $definition
+  );
+
+  return TRUE;
+}
+
+/**
+ * Index the session and session message tables; drop two dead field indexes.
+ *
+ * On `flowdrop_session`, adds `(changed, status)` for the retention report and
+ * the sweep it sizes — `SELECT MIN(changed)` and
+ * `status IN (terminal…) AND changed < :cutoff` — with the age column leading
+ * so both are one contiguous index range. Drops the auto-generated field index
+ * on `execution_mode`, a `list_string` base field with a cardinality of about
+ * one that no query filters on.
+ *
+ * On `flowdrop_session_message` — the hottest table this module owns — adds
+ * five composite indexes:
+ * - `(session_id, sequence_number)` for the `/messages` poll page and
+ *   the poll's `hasOlder` lookup (`RoomReader::count()`).
+ * - `(session_id, execution_id)` for the carrier message lookups,
+ *   `getExecutionCarrierMessage()` and `getAssistantMessageIdsForExecution()`.
+ * - `(session_id, role, timestamp)` for
+ *   `SessionInterruptResolvedSubscriber`, which walks a session's system
+ *   messages newest-first on every resolved interrupt.
+ * - `(timestamp, status)` for the retention report and sweep, where the
+ *   status list makes an age-leading index the only contiguous range.
+ * - `(status, timestamp)` for `CronHooks::findStaleMessages()`, whose single
+ *   `status = 'processing'` equality and five-minute cutoff make the opposite
+ *   order the right one — read age-first that cutoff matches all but the
+ *   newest sliver of the table. Both orders are kept because neither serves
+ *   the other.
+ *
+ * It also drops the single-column field index on `session_id`, a strict prefix
+ * of the three `session_id`-leading composites. See
+ * FlowDropSessionStorageSchema and FlowDropSessionMessageStorageSchema.
+ *
+ * The indexes are declared by a storage schema handler, and a handler named
+ * on the entity class has no effect on an existing site:
+ * `SqlContentEntityStorage::__construct()` assigns `$this->entityType =
+ * $this->entityTypeManager->getActiveDefinition($id)` — the *last-installed*
+ * definition — and `getStorageSchema()` resolves the
+ * handler from that one. Until the installed definition is re-saved the class
+ * is inert, and `EntityDefinitionUpdateManager::getChangeList()` cannot see
+ * the gap for the same reason, so `drush entity:updates` reports nothing to
+ * do. Re-saving it through `updateEntityType()` is what makes the handler
+ * active and, in the same call, applies the index changes.
+ *
+ * The definition re-saved here is the installed one from
+ * `EntityDefinitionUpdateManager::getEntityType()` with only the handler class
+ * set on it, not the live code-declared definition. That keeps the update to
+ * the one change it is about: any unrelated drift between code and installed
+ * definition stays visible on the status report instead of being silently
+ * absorbed by a schema update.
+ *
+ * Idempotent, and safe to re-run after a failure. A second run finds no schema
+ * difference and does nothing.
+ * `SqlContentEntityStorageSchema::onEntityTypeUpdate()` drops the recorded
+ * indexes, creates the new ones, and only then saves the
+ * schema data — so a crash in between leaves the entity-level indexes dropped
+ * while the stored data still describes the old set, which is exactly the
+ * state the next run diffs against. It converges; it does not need repair.
+ *
+ * Safe in either order against the module's uncache post_update,
+ * `flowdrop_session_post_update_uncache_session_message()`,
+ * which re-saves the same definition for an unrelated reason and always
+ * runs after every hook_update_N: whichever runs second finds the schema
+ * already matching.
+ *
+ * `ALTER TABLE … ADD INDEX` and `DROP INDEX` rewrite the table's secondary
+ * indexes in place: on a large table that is long-running and holds a metadata
+ * lock for its duration, so run this update in a maintenance window rather
+ * than against live traffic.
+ */
+function flowdrop_session_update_10005(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+
+  $session_type = $manager->getEntityType('flowdrop_session');
+  if ($session_type !== NULL) {
+    $session_type->setHandlerClass('storage_schema', FlowDropSessionStorageSchema::class);
+    $manager->updateEntityType($session_type);
+    _flowdrop_session_drop_field_indexes(
+      'flowdrop_session',
+      FlowDropSessionStorageSchema::UNINDEXED_FIELDS,
+    );
+  }
+
+  $message_type = $manager->getEntityType('flowdrop_session_message');
+  if ($message_type !== NULL) {
+    $message_type->setHandlerClass('storage_schema', FlowDropSessionMessageStorageSchema::class);
+    $manager->updateEntityType($message_type);
+    _flowdrop_session_drop_field_indexes(
+      'flowdrop_session_message',
+      FlowDropSessionMessageStorageSchema::UNINDEXED_FIELDS,
+    );
+  }
+}
+
+/**
+ * Add the `origin` column to session messages.
+ *
+ * Origin says which component posted a row (user, workflow, engine,
+ * playground, interrupt). Readers filter on it, so it is a base field, not
+ * metadata. This installs the empty column only; the rows already stored are
+ * filled by `flowdrop_session_post_update_backfill_message_origin()`, and a
+ * row written in between gets its inferred origin from the entity's
+ * preSave().
+ *
+ * A plain `string` field: it declares no field index, so the message table's
+ * storage schema handler (active since flowdrop_session_update_10005()) has
+ * nothing to add or suppress, and no handler re-save is needed. The column
+ * is added with `ALTER TABLE … ADD COLUMN`; on a large table run it in a
+ * maintenance window.
+ *
+ * Idempotent: the guard reads the last-installed field storage definitions,
+ * which say whether the column physically exists.
+ */
+function flowdrop_session_update_10006(): string {
+  $installed = \Drupal::service('entity.last_installed_schema.repository')
+    ->getLastInstalledFieldStorageDefinitions('flowdrop_session_message');
+  if (isset($installed['origin'])) {
+    return 'The origin field is already installed on session messages; nothing to do.';
+  }
+
+  \Drupal::entityDefinitionUpdateManager()->installFieldStorageDefinition(
+    'origin',
+    'flowdrop_session_message',
+    'flowdrop_session',
+    FlowDropSessionMessage::originFieldDefinition(),
+  );
+
+  return 'Installed the origin field on session messages; the post-update backfill fills existing rows.';
+}
+
+/**
+ * Adds the third_party_settings field to sessions.
+ *
+ * A map field other modules write their per-session settings into, keyed by
+ * module (the Playground marks the sessions it created, #3592465). Installs
+ * the empty column only; sessions read as having no settings until a module
+ * stamps one.
+ *
+ * Idempotent: the guard reads the last-installed field storage definitions,
+ * which say whether the column physically exists.
+ */
+function flowdrop_session_update_10007(): string {
+  $installed = \Drupal::service('entity.last_installed_schema.repository')
+    ->getLastInstalledFieldStorageDefinitions('flowdrop_session');
+  if (isset($installed['third_party_settings'])) {
+    return 'The third_party_settings field is already installed on sessions; nothing to do.';
+  }
+
+  \Drupal::entityDefinitionUpdateManager()->installFieldStorageDefinition(
+    'third_party_settings',
+    'flowdrop_session',
+    'flowdrop_session',
+    FlowDropSession::thirdPartySettingsFieldDefinition(),
+  );
+
+  return 'Installed the third_party_settings field on sessions.';
+}
+
+/**
+ * Re-saves field storage definitions so their suppressed indexes are dropped.
+ *
+ * Call only after the entity type's storage schema handler is active: the
+ * handler is what removes the index from the field schema, and core drops
+ * whatever the stored field schema data has and the live one does not.
+ *
+ * @param string $entity_type_id
+ *   The entity type the fields belong to.
+ * @param string[] $field_names
+ *   The base field names to re-save.
+ */
+function _flowdrop_session_drop_field_indexes(string $entity_type_id, array $field_names): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  foreach ($field_names as $field_name) {
+    $definition = $manager->getFieldStorageDefinition($field_name, $entity_type_id);
+    if ($definition !== NULL) {
+      $manager->updateFieldStorageDefinition($definition);
+    }
+  }
+}

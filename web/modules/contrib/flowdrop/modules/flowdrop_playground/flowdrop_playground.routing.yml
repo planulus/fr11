@@ -1,0 +1,217 @@
+# ===== PLAYGROUND SESSION ROUTES =====
+
+# List playground sessions for a workflow
+flowdrop_playground.api.workflow_sessions:
+  path: '/api/flowdrop/workflows/{workflow_id}/playground/sessions'
+  defaults:
+    _controller: '\Drupal\flowdrop_playground\Controller\PlaygroundApiController::listWorkflowSessions'
+  methods: [GET]
+  requirements:
+    _permission: 'view own flowdrop_session+view any flowdrop_session'
+
+# Create a new playground session for a workflow
+flowdrop_playground.api.create_session:
+  path: '/api/flowdrop/workflows/{workflow_id}/playground/sessions'
+  defaults:
+    _controller: '\Drupal\flowdrop_playground\Controller\PlaygroundApiController::createSession'
+  methods: [POST]
+  requirements:
+    _permission: 'create flowdrop_session'
+    _csrf_request_header_token: 'TRUE'
+
+# ===== DEPRECATED PER-SESSION ALIASES (removed in 3.0) =====
+#
+# The session HTTP surface moved to flowdrop_session under
+# /api/flowdrop/sessions/{uuid} (#3592465). These paths stay for one minor so
+# released clients keep working: each answers exactly as before, is guarded
+# by `_entity_access` on the session like its successor (the UUID upcast by
+# flowdrop_session's SessionUuidConverter, 404 when unknown), and names its
+# successor in `_flowdrop_successor_route`, so every response carries a
+# `Deprecation` header and a successor `Link`, and the call is logged
+# (flowdrop's DeprecatedApiRouteSubscriber).
+
+flowdrop_playground.api.get_session:
+  path: '/api/flowdrop/playground/sessions/{flowdrop_session}'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionApiController::getSession'
+  requirements:
+    _entity_access: 'flowdrop_session.view'
+  options:
+    _flowdrop_successor_route: 'flowdrop_session.api.sessions.get'
+    _flowdrop_deprecated_at: 1791331200
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+flowdrop_playground.api.delete_session:
+  path: '/api/flowdrop/playground/sessions/{flowdrop_session}'
+  methods: [DELETE]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionApiController::deleteSession'
+  requirements:
+    _entity_access: 'flowdrop_session.delete'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    _flowdrop_successor_route: 'flowdrop_session.api.sessions.delete'
+    _flowdrop_deprecated_at: 1791331200
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+flowdrop_playground.api.get_messages:
+  path: '/api/flowdrop/playground/sessions/{flowdrop_session}/messages'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionApiController::getMessages'
+  requirements:
+    _entity_access: 'flowdrop_session.view'
+  options:
+    _flowdrop_successor_route: 'flowdrop_session.api.sessions.messages'
+    _flowdrop_deprecated_at: 1791331200
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+# Sends a message: the turn, answered with the user's message row (200)
+# rather than the turn result (202) the successor answers.
+flowdrop_playground.api.send_message:
+  path: '/api/flowdrop/playground/sessions/{flowdrop_session}/messages'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_playground\Controller\PlaygroundApiController::sendMessage'
+  requirements:
+    _permission: 'execute session workflow+administer flowdrop'
+    _entity_access: 'flowdrop_session.update'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    _flowdrop_successor_route: 'flowdrop_session.api.sessions.turn'
+    _flowdrop_deprecated_at: 1791331200
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+# Single-message reads. No per-message successor: page the room instead.
+flowdrop_playground.api.get_message:
+  path: '/api/flowdrop/playground/sessions/{flowdrop_session}/messages/{message_id}'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_playground\Controller\PlaygroundApiController::getMessage'
+  requirements:
+    _entity_access: 'flowdrop_session.view'
+  options:
+    _flowdrop_successor_route: 'flowdrop_session.api.sessions.messages'
+    _flowdrop_deprecated_at: 1791331200
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+flowdrop_playground.api.get_message_status:
+  path: '/api/flowdrop/playground/sessions/{flowdrop_session}/messages/{message_id}/status'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_playground\Controller\PlaygroundApiController::getMessageStatus'
+  requirements:
+    _entity_access: 'flowdrop_session.view'
+  options:
+    _flowdrop_successor_route: 'flowdrop_session.api.sessions.messages'
+    _flowdrop_deprecated_at: 1791331200
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+flowdrop_playground.api.stop_execution:
+  path: '/api/flowdrop/playground/sessions/{flowdrop_session}/stop'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionApiController::stop'
+  requirements:
+    _permission: 'execute session workflow+administer flowdrop'
+    _entity_access: 'flowdrop_session.update'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    _flowdrop_successor_route: 'flowdrop_session.api.sessions.stop'
+    _flowdrop_deprecated_at: 1791331200
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+flowdrop_playground.api.reset_session:
+  path: '/api/flowdrop/playground/sessions/{flowdrop_session}/reset'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionApiController::reset'
+  requirements:
+    _permission: 'execute session workflow+administer flowdrop'
+    _entity_access: 'flowdrop_session.update'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    _flowdrop_successor_route: 'flowdrop_session.api.sessions.reset'
+    _flowdrop_deprecated_at: 1791331200
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+# ===== PLAYGROUND UI ROUTES =====
+
+# Playground settings form
+flowdrop_playground.settings:
+  path: '/admin/flowdrop/config/playground'
+  defaults:
+    _form: '\Drupal\flowdrop_playground\Form\PlaygroundSettingsForm'
+    _title: 'Playground Settings'
+  requirements:
+    _permission: 'administer flowdrop_playground+administer flowdrop'
+
+# Sessions list for a workflow
+flowdrop_playground.workflow.sessions:
+  path: '/admin/flowdrop/workflows/{flowdrop_workflow}/session'
+  defaults:
+    _controller: '\Drupal\flowdrop_playground\Controller\PlaygroundController::sessionsList'
+    _title_callback: '\Drupal\flowdrop_playground\Controller\PlaygroundController::sessionsListTitle'
+  requirements:
+    _permission: 'view own flowdrop_session+view any flowdrop_session'
+    flowdrop_workflow: '[a-z0-9_]+'
+  options:
+    parameters:
+      flowdrop_workflow:
+        type: entity:flowdrop_workflow
+
+# New session form for a workflow
+flowdrop_playground.workflow.session.add:
+  path: '/admin/flowdrop/workflows/{flowdrop_workflow}/session/add'
+  defaults:
+    _form: '\Drupal\flowdrop_playground\Form\WorkflowSessionAddForm'
+    _title: 'New Playground Session'
+  requirements:
+    _permission: 'create flowdrop_session'
+    flowdrop_workflow: '[a-z0-9_]+'
+  options:
+    parameters:
+      flowdrop_workflow:
+        type: entity:flowdrop_workflow
+
+# Single-session playground page
+flowdrop_playground.workflow.session.page:
+  path: '/admin/flowdrop/workflows/{flowdrop_workflow}/session/{flowdrop_session}'
+  defaults:
+    _controller: '\Drupal\flowdrop_playground\Controller\PlaygroundController::sessionPage'
+    _title_callback: '\Drupal\flowdrop_playground\Controller\PlaygroundController::sessionPageTitle'
+  requirements:
+    _entity_access: 'flowdrop_session.view'
+    flowdrop_workflow: '[a-z0-9_]+'
+    flowdrop_session: '\d+'
+  options:
+    parameters:
+      flowdrop_workflow:
+        type: entity:flowdrop_workflow
+      flowdrop_session:
+        type: entity:flowdrop_session

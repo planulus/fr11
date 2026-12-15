@@ -1,0 +1,44 @@
+dependencies:
+  module:
+    - flowdrop_node_processor
+id: prompt_template
+label: 'Prompt Template'
+description: 'Create prompts using templates with variable substitution'
+category: prompts
+icon: 'mdi:code-block-braces'
+plugin_version: 1.0.0
+enabled: true
+parameters:
+  template:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+  variables:
+    configurable: false
+    connectable: true
+    required: false
+    default: {  }
+  dynamicInputs:
+    configurable: true
+    connectable: false
+    required: false
+    default: {  }
+outputs:
+  prompt:
+    exposed: true
+  template:
+    exposed: true
+    exposed_by_default: false
+  variables:
+    exposed: true
+    exposed_by_default: false
+tags: {  }
+executor_plugin: 'flowdrop_node_processor:prompt_template'
+visual_type: default
+supported_visual_types:
+  - default
+  - simple
+unified_input_exposed: false
+unified_output_exposed: false
+tool_exposed: true

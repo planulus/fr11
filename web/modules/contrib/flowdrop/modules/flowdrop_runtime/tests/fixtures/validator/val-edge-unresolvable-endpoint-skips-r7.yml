@@ -1,0 +1,82 @@
+description: >
+  R7 is skipped for an endpoint it cannot resolve, and the cause is left to
+  the rule that owns it. A dangling source node is R8's, an unknown node type
+  is R9's, and an anchor-less node is nobody's (it is legitimate) — in each
+  R7 stays quiet, so the author reads one error naming the real cause rather
+  than a puzzling port verdict. The skip does not exempt the LIVE endpoint:
+  the first edge is dangling at its source (R8) and still lands on a hidden
+  input (R7), and both are reported for the same edge by construction. The
+  other three edges have nothing to say and are asserted to say nothing.
+
+covers:
+  - "spec-registry: R7.e/f (unknown endpoint node / unresolvable type skips R7; R8 and R9 own the cause)"
+  - "spec-registry: R7.e/f (the skip is per endpoint: the live endpoint is still checked)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      value:
+        type: string
+    parameters:
+      value:
+        connectable: true
+        configurable: true
+        exposed_by_default: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_edge_unresolvable_endpoint
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          value: authors_value
+    - id: phantom
+      type: no_such_node_type
+      data:
+        config: {}
+    - id: notes
+      type: ""
+      data:
+        config: {}
+  edges:
+    - id: dangling_source_live_hidden_target
+      source: ghost
+      target: consumer
+      sourceHandle: ghost-output-result
+      targetHandle: consumer-input-value
+    - id: unknown_type_target
+      source: source
+      target: phantom
+      sourceHandle: source-output-result
+      targetHandle: phantom-input-value
+    - id: unknown_type_source
+      source: phantom
+      target: notes
+      sourceHandle: phantom-output-result
+      targetHandle: notes-input-value
+    - id: anchor_less_target
+      source: source
+      target: notes
+      sourceHandle: source-output-result
+      targetHandle: notes-input-value
+
+expect:
+  launch:
+    refused: true
+    rule: [R8_EDGE_SOURCE_MISSING, R7_EDGE_TARGET_NOT_EXPOSED, R9]
+    ports: [edge.0, phantom]
+    ports_absent: [edge.1, edge.2, edge.3]
+    rules_absent: [R7_EDGE_SOURCE_NOT_EXPOSED, R1]

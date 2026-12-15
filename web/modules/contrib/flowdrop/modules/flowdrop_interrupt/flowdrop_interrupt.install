@@ -1,0 +1,353 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the FlowDrop Interrupt module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Component\Utility\Crypt;
+use Drupal\Core\Config\FileStorage;
+use Drupal\Core\Config\InstallStorage;
+use Drupal\flowdrop_interrupt\Entity\FlowDropInterruptStorageSchema;
+
+/**
+ * Implements hook_install().
+ */
+function flowdrop_interrupt_install(): void {
+  \Drupal::messenger()->addStatus(t('FlowDrop Interrupt module has been installed. You can now use interrupt nodes in your workflows.'));
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function flowdrop_interrupt_uninstall(): void {
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_interrupt');
+  while ($ids = $storage->getQuery()->accessCheck(FALSE)->range(0, 50)->execute()) {
+    $storage->delete($storage->loadMultiple($ids));
+  }
+}
+
+/**
+ * Install `direction` and `job_id` base fields on FlowDropInterrupt.
+ *
+ * Companion post_update backfills `direction = outward` for existing rows
+ * (all pre-1.13 interrupts are outward by definition) and best-effort
+ * `job_id` from job metadata.
+ */
+function flowdrop_interrupt_update_10001(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type = $manager->getEntityType('flowdrop_interrupt');
+  // Re-derive base fields from the updated entity class.
+  $fields = \Drupal::service('entity_field.manager')
+    ->getFieldStorageDefinitions('flowdrop_interrupt');
+
+  foreach (['direction', 'job_id'] as $field_name) {
+    if (!isset($fields[$field_name])) {
+      continue;
+    }
+    if ($manager->getFieldStorageDefinition($field_name, 'flowdrop_interrupt') === NULL) {
+      $manager->installFieldStorageDefinition(
+        $field_name,
+        'flowdrop_interrupt',
+        'flowdrop_interrupt',
+        $fields[$field_name],
+      );
+    }
+  }
+}
+
+/**
+ * Install `target_pipeline_id`, `initiator_uid`, `reason` for inward signals.
+ *
+ * All three fields are nullable and only populated for inward signals
+ * (Cancel/Pause) — existing rows need no backfill.
+ */
+function flowdrop_interrupt_update_10002(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $fields = \Drupal::service('entity_field.manager')
+    ->getFieldStorageDefinitions('flowdrop_interrupt');
+
+  foreach (['target_pipeline_id', 'initiator_uid', 'reason'] as $field_name) {
+    if (!isset($fields[$field_name])) {
+      continue;
+    }
+    if ($manager->getFieldStorageDefinition($field_name, 'flowdrop_interrupt') === NULL) {
+      $manager->installFieldStorageDefinition(
+        $field_name,
+        'flowdrop_interrupt',
+        'flowdrop_interrupt',
+        $fields[$field_name],
+      );
+    }
+  }
+}
+
+/**
+ * Install `linked_interrupt_id` base field for unified cascade resolution.
+ *
+ * The accompanying post_update backfills the column from existing
+ * `context['linked_interrupt_id']` rows so the cascade subscriber sees
+ * pre-Phase-6 linked interrupts via the typed column.
+ */
+function flowdrop_interrupt_update_10003(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $fields = \Drupal::service('entity_field.manager')
+    ->getFieldStorageDefinitions('flowdrop_interrupt');
+
+  if (
+    isset($fields['linked_interrupt_id'])
+    && $manager->getFieldStorageDefinition('linked_interrupt_id', 'flowdrop_interrupt') === NULL
+  ) {
+    $manager->installFieldStorageDefinition(
+      'linked_interrupt_id',
+      'flowdrop_interrupt',
+      'flowdrop_interrupt',
+      $fields['linked_interrupt_id'],
+    );
+  }
+}
+
+/**
+ * Install `scheduled_at` base field for Timer interrupts.
+ *
+ * Only set on scheduled interrupts (Delay/Schedule nodes) — existing rows
+ * need no backfill.
+ */
+function flowdrop_interrupt_update_10004(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $fields = \Drupal::service('entity_field.manager')
+    ->getFieldStorageDefinitions('flowdrop_interrupt');
+
+  if (
+    isset($fields['scheduled_at'])
+    && $manager->getFieldStorageDefinition('scheduled_at', 'flowdrop_interrupt') === NULL
+  ) {
+    $manager->installFieldStorageDefinition(
+      'scheduled_at',
+      'flowdrop_interrupt',
+      'flowdrop_interrupt',
+      $fields['scheduled_at'],
+    );
+  }
+}
+
+/**
+ * Add the inward-signal lookup index to the interrupt table.
+ *
+ * `findPendingInwardSignal()` filters on
+ * `(target_pipeline_id, direction, status)` and runs on every pipeline
+ * cancel/pause/resume request. Only `direction` was indexed, which is the
+ * least selective of the three, so the lookup scanned all inward history to
+ * find at most one row. See FlowDropInterruptStorageSchema.
+ */
+function flowdrop_interrupt_update_10005(): void {
+  $schema = \Drupal::database()->schema();
+  $table = 'flowdrop_interrupt';
+  $index = FlowDropInterruptStorageSchema::INWARD_SIGNAL_INDEX;
+
+  if ($schema->indexExists($table, $index)) {
+    return;
+  }
+
+  // addIndex() needs the column specs for the fields it indexes so the
+  // driver can size the key; pass only those, not the whole table.
+  $schema->addIndex(
+    $table,
+    $index,
+    [
+      ['target_pipeline_id', FlowDropInterruptStorageSchema::TARGET_PIPELINE_ID_PREFIX],
+      'direction',
+      'status',
+    ],
+    [
+      'fields' => [
+        'target_pipeline_id' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => FALSE,
+        ],
+        'direction' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => FALSE,
+        ],
+        'status' => [
+          'type' => 'varchar',
+          'length' => 32,
+          'not null' => FALSE,
+        ],
+      ],
+    ],
+  );
+}
+
+/**
+ * Install the Call and Wait node type.
+ *
+ * The processor plugin, message shape and handler shipped without the
+ * `flowdrop_node_type` entity that makes a node placeable on the canvas, so
+ * on an existing site the node exists in code and nowhere in the editor.
+ *
+ * Scoped to exactly one config entity — `call_and_wait` — and it is created
+ * only when absent, so the hook is idempotent, an operator's customised copy
+ * survives, and no other node type this module ships is touched. That last
+ * part is why the module-wide `installDefaultConfig()` is not used here: it
+ * re-creates *every* missing item under `config/install`, which silently
+ * resurrects node types an operator deliberately deleted.
+ *
+ * Mirrors what the config installer would have written for this one item,
+ * `_core.default_config_hash` included, so the entity is indistinguishable
+ * from one installed with the module.
+ */
+function flowdrop_interrupt_update_10006(): string {
+  /** @var \Drupal\Core\Config\Entity\ConfigEntityStorageInterface $entity_storage */
+  $entity_storage = \Drupal::entityTypeManager()->getStorage('flowdrop_node_type');
+  if ($entity_storage->load('call_and_wait') !== NULL) {
+    return 'Installed the Call and Wait node type.';
+  }
+
+  $path = \Drupal::service('extension.path.resolver')
+    ->getPath('module', 'flowdrop_interrupt');
+  $source = new FileStorage($path . '/' . InstallStorage::CONFIG_INSTALL_DIRECTORY);
+  $data = $source->read('flowdrop_node_type.flowdrop_node_type.call_and_wait');
+  if (!is_array($data)) {
+    return 'Installed the Call and Wait node type.';
+  }
+
+  $data = ['_core' => ['default_config_hash' => Crypt::hashBase64(serialize($data))]] + $data;
+  $entity_storage->createFromStorageRecord($data)->save();
+
+  return 'Installed the Call and Wait node type.';
+}
+
+/**
+ * Install the Decline Synthesize node type.
+ *
+ * Same shape as flowdrop_interrupt_update_10006(): the processor plugin
+ * shipped without its `flowdrop_node_type` entity, so on an existing site
+ * the node exists in code and nowhere in the editor.
+ *
+ * Scoped to exactly one config entity — `decline_synthesize` — and created
+ * only when absent, so the hook is idempotent, an operator's customised copy
+ * survives, and no other node type this module ships is touched.
+ *
+ * Mirrors what the config installer would have written for this one item,
+ * `_core.default_config_hash` included, so the entity is indistinguishable
+ * from one installed with the module.
+ */
+function flowdrop_interrupt_update_10007(): string {
+  /** @var \Drupal\Core\Config\Entity\ConfigEntityStorageInterface $entity_storage */
+  $entity_storage = \Drupal::entityTypeManager()->getStorage('flowdrop_node_type');
+  if ($entity_storage->load('decline_synthesize') !== NULL) {
+    return 'Installed the Decline Synthesize node type.';
+  }
+
+  $path = \Drupal::service('extension.path.resolver')
+    ->getPath('module', 'flowdrop_interrupt');
+  $source = new FileStorage($path . '/' . InstallStorage::CONFIG_INSTALL_DIRECTORY);
+  $data = $source->read('flowdrop_node_type.flowdrop_node_type.decline_synthesize');
+  if (!is_array($data)) {
+    return 'Installed the Decline Synthesize node type.';
+  }
+
+  $data = ['_core' => ['default_config_hash' => Crypt::hashBase64(serialize($data))]] + $data;
+  $entity_storage->createFromStorageRecord($data)->save();
+
+  return 'Installed the Decline Synthesize node type.';
+}
+
+/**
+ * Add the remaining interrupt hot-path indexes; drop two dead field indexes.
+ *
+ * Adds five composite indexes on top of the inward-signal one that
+ * flowdrop_interrupt_update_10005() installed:
+ * - `(pipeline_id, status, created)` for
+ *   `getPendingInterruptsForPipeline()`, `hasPendingInterruptsForPipeline()`
+ *   and `getResolvedInterruptForNode()`. `pipeline_id` carried no index at
+ *   all.
+ * - `(session_id, status, created)` for `getPendingInterruptsForSession()`
+ *   and `hasPendingInterruptsForSession()`.
+ * - `(uid, status, created)` for the inbox badge count and
+ *   `getPendingInterruptsForUser()`.
+ * - `(status, scheduled_at, type)` for `ScheduledInterruptSweeper`, which
+ *   runs on every cron tick. `status` leads because it is a single-valued
+ *   equality; `scheduled_at` comes before `type` because the `IN` list on
+ *   `type` would otherwise split the scan into one range per value and cost
+ *   the query's `ORDER BY scheduled_at` a filesort. Measured both ways on the
+ *   dev database.
+ * - `(changed, status)` for `cleanupOldInterrupts()`,
+ *   `status <> 'pending' AND changed < :cutoff ORDER BY changed`, and the
+ *   retention report. The age column leads because `<>` is two open-ended
+ *   ranges on `status`, which no status-leading index can turn into one.
+ *
+ * It also drops the single-column field indexes on `session_id` and `uid`,
+ * each a strict prefix of the composite above it, so every caller of either is
+ * served by the composite leading on the same column —
+ * `InterruptInboxForm::idsForSession()`, the one caller that filters
+ * `session_id` alone, by a leading-column ref lookup with no `ORDER BY` to
+ * lose. See FlowDropInterruptStorageSchema.
+ *
+ * Unlike update 10005, which added its index with the raw Schema API, this
+ * hook goes through the storage schema handler, so every declared index is
+ * recorded in the entity's stored schema data and a later definition update
+ * can no longer silently drop them. The inward-signal index is re-created
+ * identically in the process.
+ *
+ * The indexes are declared by a storage schema handler, and a handler named
+ * on the entity class has no effect on an existing site:
+ * `SqlContentEntityStorage::__construct()` assigns `$this->entityType =
+ * $this->entityTypeManager->getActiveDefinition($id)` — the *last-installed*
+ * definition — and `getStorageSchema()` resolves the
+ * handler from that one. Until the installed definition is re-saved the class
+ * is inert, and `EntityDefinitionUpdateManager::getChangeList()` cannot see
+ * the gap for the same reason, so `drush entity:updates` reports nothing to
+ * do. Re-saving it through `updateEntityType()` is what makes the handler
+ * active and, in the same call, applies the index changes.
+ *
+ * The definition re-saved here is the installed one from
+ * `EntityDefinitionUpdateManager::getEntityType()` with only the handler class
+ * set on it, not the live code-declared definition. That keeps the update to
+ * the one change it is about: any unrelated drift between code and installed
+ * definition stays visible on the status report instead of being silently
+ * absorbed by a schema update.
+ *
+ * Idempotent, and safe to re-run after a failure. A second run finds no schema
+ * difference and does nothing.
+ * `SqlContentEntityStorageSchema::onEntityTypeUpdate()` drops the recorded
+ * indexes, creates the new ones, and only then saves the
+ * schema data — so a crash in between leaves the entity-level indexes dropped
+ * while the stored data still describes the old set, which is exactly the
+ * state the next run diffs against. It converges; it does not need repair.
+ *
+ * Safe in either order against the module's uncache post_update,
+ * `flowdrop_interrupt_post_update_uncache_interrupt()`,
+ * which re-saves the same definition for an unrelated reason and always
+ * runs after every hook_update_N: whichever runs second finds the schema
+ * already matching.
+ *
+ * `ALTER TABLE … ADD INDEX` and `DROP INDEX` rewrite the table's secondary
+ * indexes in place: on a large table that is long-running and holds a metadata
+ * lock for its duration, so run this update in a maintenance window rather
+ * than against live traffic.
+ */
+function flowdrop_interrupt_update_10008(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type = $manager->getEntityType('flowdrop_interrupt');
+  if ($entity_type === NULL) {
+    return;
+  }
+
+  $entity_type->setHandlerClass('storage_schema', FlowDropInterruptStorageSchema::class);
+  $manager->updateEntityType($entity_type);
+
+  // Only now is the handler active, so the field schema it returns no longer
+  // carries the suppressed indexes and re-saving each definition drops them.
+  foreach (FlowDropInterruptStorageSchema::UNINDEXED_FIELDS as $field_name) {
+    $definition = $manager->getFieldStorageDefinition($field_name, 'flowdrop_interrupt');
+    if ($definition !== NULL) {
+      $manager->updateFieldStorageDefinition($definition);
+    }
+  }
+}

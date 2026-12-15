@@ -1,0 +1,10 @@
+services:
+  # Data Mapper Service
+  # Handles mapping data from source to target structure using PropertyAccessor.
+  flowdrop_node_processor.data_mapper:
+    class: Drupal\flowdrop_node_processor\Service\DataMapperService
+
+  # JSON Schema Validator Service
+  # Validates data against JSON Schema definitions.
+  flowdrop_node_processor.json_schema_validator:
+    class: Drupal\flowdrop_node_processor\Service\JsonSchemaValidator

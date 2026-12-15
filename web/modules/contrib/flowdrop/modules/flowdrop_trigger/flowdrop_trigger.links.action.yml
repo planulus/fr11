@@ -1,0 +1,10 @@
+# FlowDrop Trigger Action Links
+
+# Note: Trigger configurations are typically created automatically when
+# a trigger node is added in the workflow editor. This action link
+# is provided for admin convenience but manual creation is not common.
+entity.flowdrop_trigger_config.add_form:
+  route_name: entity.flowdrop_trigger_config.add_form
+  title: 'Add trigger configuration'
+  appears_on:
+    - entity.flowdrop_trigger_config.collection

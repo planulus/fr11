@@ -1,0 +1,39 @@
+/**
+ * @file
+ * FlowDrop Pipeline Detail Page Styles
+ *
+ * Layout of the pipeline page: the header stack, then the timeline,
+ * sub-pipelines and inspector sections. The pieces themselves are components.
+ */
+
+.fd-pipeline-detail {
+  display: flex;
+  flex-direction: column;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--fd-space-6);
+  gap: var(--fd-space-5);
+}
+
+.fd-pipeline-detail__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-4);
+}
+
+.fd-pipeline-detail .fd-detail-section {
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .fd-pipeline-detail {
+    padding: var(--fd-space-4);
+  }
+}
+
+/* Sub-pipelines: run cards in a grid that fills the row. */
+.fd-pipeline-detail__sub-pipelines {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--fd-space-3);
+}

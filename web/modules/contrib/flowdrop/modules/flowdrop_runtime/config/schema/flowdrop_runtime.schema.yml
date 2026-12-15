@@ -1,0 +1,42 @@
+# Schema for FlowDrop Runtime module configuration.
+
+flowdrop_runtime.settings:
+  type: config_object
+  label: 'FlowDrop Runtime settings'
+  mapping:
+    snapshot_cleanup:
+      type: mapping
+      label: 'Snapshot Cleanup Settings'
+      description: 'Controls automatic cleanup of old workflow snapshots during cron runs.'
+      mapping:
+        enabled:
+          type: boolean
+          label: 'Enable automatic cleanup'
+          description: 'Whether to enable automatic cleanup of old workflow snapshots via cron.'
+        max_age:
+          type: integer
+          label: 'Maximum age (seconds)'
+          description: 'Maximum age of snapshots in seconds before they are eligible for cleanup.'
+        statuses:
+          type: sequence
+          label: 'Statuses to clean up'
+          description: 'Only clean up snapshots with these statuses.'
+          sequence:
+            type: string
+            label: 'Status'
+        batch_size:
+          type: integer
+          label: 'Batch size'
+          description: 'Maximum number of snapshots to delete per cron run.'
+    secrets:
+      type: mapping
+      label: 'Secret reference settings'
+      description: 'Controls which Key module keys FlowDrop may resolve in node configuration.'
+      mapping:
+        allowed_keys:
+          type: sequence
+          label: 'Resolvable keys'
+          description: 'Key ids FlowDrop is allowed to resolve. Empty means none.'
+          sequence:
+            type: string
+            label: 'Key id'

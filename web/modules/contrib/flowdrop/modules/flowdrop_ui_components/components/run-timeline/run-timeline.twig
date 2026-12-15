@@ -1,0 +1,130 @@
+{#
+/**
+ * @file
+ * FlowDrop Run Timeline Component
+ *
+ * The grouped timeline of a pipeline run. Bars are placed one after another
+ * in execution order, using each job's measured duration, so they are
+ * representational, not exact: parallel jobs look sequential.
+ *
+ * Available variables:
+ * - groups: Array of {title?, duration?, summary?, open?, rows}. A group with
+ *   no title has no header. Each row is {id?, label, node_id?, status,
+ *   status_label?, kind, duration?, bar?, offset?, width?, url?, children?},
+ *   where children are the tool calls nested under the row.
+ * - orchestration: Optional {duration, offset, width}, the time between jobs.
+ * - ticks: Optional array of axis labels, evenly spaced from 0 to 100%.
+ * - split: Optional array of {key, label, duration, percent, share}.
+ *
+ * Everything is printed with autoescape; never use |raw here. A row's label
+ * is a link only when the preprocess gave it a url, which it does only for a
+ * job the viewer may open.
+ */
+#}
+{% import _self as tl %}
+{% macro row(row, nested) %}
+  {% import _self as tl %}
+  {% set status_text = row.status_label|default(row.status) %}
+  <li class="fd-run-rows__item fd-run-timeline__item">
+    <div class="fd-run-rows__row fd-run-timeline__row fd-run-timeline__row--{{ row.kind }} fd-run-timeline__row--{{ row.status|clean_class }}{{ nested ? ' fd-run-timeline__row--call' : '' }}">
+      <div class="fd-run-rows__name fd-run-timeline__name">
+        <span class="fd-run-rows__dot fd-run-timeline__dot" role="img" aria-label="{{ status_text }}"></span>
+        {% if row.url %}
+          <a class="fd-run-rows__label fd-run-timeline__label" href="{{ row.url }}">{{ row.label }}</a>
+        {% else %}
+          <span class="fd-run-rows__label fd-run-timeline__label">{{ row.label }}</span>
+        {% endif %}
+        {% if row.node_id %}<code class="fd-run-rows__node fd-run-timeline__node">{{ row.node_id }}</code>{% endif %}
+      </div>
+      <div class="fd-run-timeline__track" aria-hidden="true">
+        {% if row.bar %}
+          <span class="fd-run-timeline__bar" style="--fd-bar-left: {{ row.offset|default(0) }}%; --fd-bar-width: {{ row.width|default(0) }}%"></span>
+        {% endif %}
+      </div>
+      <div class="fd-run-timeline__duration">{{ row.duration|default('') }}</div>
+    </div>
+    {% if row.children %}
+      <ol class="fd-run-rows__list fd-run-timeline__rows fd-run-timeline__rows--calls">
+        {% for call in row.children %}
+          {{ tl.row(call, true) }}
+        {% endfor %}
+      </ol>
+    {% endif %}
+  </li>
+{% endmacro %}
+
+<div class="fd-run-timeline">
+  {% if split %}
+    <div class="fd-run-timeline__split-wrap">
+      <div class="fd-run-timeline__split" role="img" aria-label="{{ 'Where the time went'|t }}">
+        {% for part in split %}
+          <span class="fd-run-timeline__part fd-run-timeline__part--{{ part.key }}" style="width: {{ part.share }}%"></span>
+        {% endfor %}
+      </div>
+      <ul class="fd-run-timeline__legend">
+        {% for part in split %}
+          <li class="fd-run-timeline__legend-item">
+            <i class="fd-run-timeline__swatch fd-run-timeline__part--{{ part.key }}" aria-hidden="true"></i>
+            {{ part.label }}
+            <b>{{ part.duration }}</b>
+            <span>{{ part.percent }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {% if ticks %}
+    <div class="fd-run-timeline__axis" aria-hidden="true">
+      <span></span>
+      <span class="fd-run-timeline__ticks">
+        {% for tick in ticks %}<span>{{ tick }}</span>{% endfor %}
+      </span>
+      <span></span>
+    </div>
+  {% endif %}
+
+  {% for group in groups %}
+    {% if group.title %}
+      <details class="fd-run-rows__group fd-run-timeline__group"{{ group.open is same as(false) ? '' : ' open' }}>
+        <summary class="fd-run-rows__ghead fd-run-timeline__ghead">
+          <span class="fd-run-rows__gname fd-run-timeline__gname"><span class="fd-disclosure" aria-hidden="true"></span>{{ group.title }}</span>
+          <span class="fd-run-timeline__gsum">{{ group.summary|default('') }}</span>
+          <span class="fd-run-timeline__duration fd-run-timeline__duration--group">{{ group.duration|default('') }}</span>
+        </summary>
+        <ol class="fd-run-rows__list fd-run-timeline__rows">
+          {% for row in group.rows %}
+            {{ tl.row(row, false) }}
+          {% endfor %}
+        </ol>
+      </details>
+    {% else %}
+      <div class="fd-run-rows__group fd-run-timeline__group">
+        <ol class="fd-run-rows__list fd-run-timeline__rows">
+          {% for row in group.rows %}
+            {{ tl.row(row, false) }}
+          {% endfor %}
+        </ol>
+      </div>
+    {% endif %}
+  {% endfor %}
+
+  {% if orchestration %}
+    <ol class="fd-run-rows__list fd-run-timeline__rows fd-run-timeline__rows--orchestration">
+      <li class="fd-run-rows__item fd-run-timeline__item">
+        <div class="fd-run-rows__row fd-run-timeline__row fd-run-timeline__row--orchestration">
+          <div class="fd-run-rows__name fd-run-timeline__name">
+            <span class="fd-run-rows__dot fd-run-timeline__dot" aria-hidden="true"></span>
+            <span class="fd-run-rows__label fd-run-timeline__label">{{ 'Orchestration: time between jobs'|t }}</span>
+          </div>
+          <div class="fd-run-timeline__track" aria-hidden="true">
+            <span class="fd-run-timeline__bar" style="--fd-bar-left: {{ orchestration.offset }}%; --fd-bar-width: {{ orchestration.width }}%"></span>
+          </div>
+          <div class="fd-run-timeline__duration">{{ orchestration.duration }}</div>
+        </div>
+      </li>
+    </ol>
+  {% endif %}
+
+  <p class="fd-run-timeline__caption"><b>{{ 'Representational, not exact:'|t }}</b> {{ "bars are placed in execution order using each job's measured duration; parallel jobs look sequential."|t }}</p>
+</div>

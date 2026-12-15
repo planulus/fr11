@@ -1,0 +1,251 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - flowdrop_playground
+id: e2e_calculator_user
+label: 'E2E Calculator User'
+description: ''
+nodes:
+  -
+    id: flowdrop_workflow_executor_flowdrop_workflow_e2e_calculator.1
+    position:
+      x: 440
+      'y': 320
+    data:
+      label: 'Run workflow: E2E Calculator'
+      config: {  }
+      metadata:
+        node_type_id: flowdrop_workflow_executor_flowdrop_workflow_e2e_calculator
+    measured:
+      width: 290
+      height: 349
+  -
+    id: json_to_data.1
+    position:
+      x: -140
+      'y': 380
+    data:
+      label: 'JSON to Data'
+      config: {  }
+      metadata:
+        node_type_id: json_to_data
+    measured:
+      width: 290
+      height: 568
+  -
+    id: chat_output.2
+    position:
+      x: 1140
+      'y': 320
+    data:
+      label: 'Chat Output'
+      config:
+        format: text
+        showTimestamp: false
+        nodeType: simple
+      metadata:
+        node_type_id: chat_output
+    measured:
+      width: 290
+      height: 100
+  -
+    id: chat_input.1
+    position:
+      x: -580
+      'y': 320
+    data:
+      label: 'Chat Input'
+      config:
+        nodeType: default
+      metadata:
+        node_type_id: chat_input
+      extensions:
+        ui:
+          hideUnconnectedHandles: true
+    measured:
+      width: 290
+      height: 203
+  -
+    id: flowdrop_workflow_executor_flowdrop_workflow_e2e_ask_confirmation.1
+    position:
+      x: 1520
+      'y': 260
+    data:
+      label: 'Run workflow: E2E Ask Confirmation'
+      config: {  }
+      metadata:
+        node_type_id: flowdrop_workflow_executor_flowdrop_workflow_e2e_ask_confirmation
+    measured:
+      width: 290
+      height: 271
+  -
+    id: chat_output.3
+    position:
+      x: 2080
+      'y': 420
+    data:
+      label: 'Chat Output'
+      config:
+        format: text
+        showTimestamp: false
+        nodeType: simple
+      metadata:
+        node_type_id: chat_output
+    measured:
+      width: 290
+      height: 100
+edges:
+  -
+    id: xy-edge__json_to_data.1json_to_data.1-output-data-flowdrop_workflow_executor_flowdrop_workflow_e2e_calculator.1flowdrop_workflow_executor_flowdrop_workflow_e2e_calculator.1-input-values
+    source: json_to_data.1
+    target: flowdrop_workflow_executor_flowdrop_workflow_e2e_calculator.1
+    data:
+      targetNodeType: universalNode
+      targetCategory: tools
+      metadata:
+        edgeType: data
+        sourcePortDataType: json
+    sourceHandle: json_to_data.1-output-data
+    targetHandle: flowdrop_workflow_executor_flowdrop_workflow_e2e_calculator.1-input-values
+    style: 'stroke: var(--fd-edge-data);'
+    markerEnd:
+      type: arrowclosed
+      width: 16
+      height: 16
+      color: var(--fd-edge-data)
+    class: flowdrop--edge--data
+  -
+    id: xy-edge__flowdrop_workflow_executor_flowdrop_workflow_e2e_calculator.1flowdrop_workflow_executor_flowdrop_workflow_e2e_calculator.1-output-message-chat_output.2chat_output.2-input-message
+    source: flowdrop_workflow_executor_flowdrop_workflow_e2e_calculator.1
+    target: chat_output.2
+    data:
+      targetNodeType: universalNode
+      targetCategory: processing
+      metadata:
+        edgeType: data
+        sourcePortDataType: string
+    sourceHandle: flowdrop_workflow_executor_flowdrop_workflow_e2e_calculator.1-output-message
+    targetHandle: chat_output.2-input-message
+    style: 'stroke: var(--fd-edge-data);'
+    markerEnd:
+      type: arrowclosed
+      width: 16
+      height: 16
+      color: var(--fd-edge-data)
+    class: flowdrop--edge--data
+  -
+    id: xy-edge__chat_input.1chat_input.1-output-message-json_to_data.1json_to_data.1-input-json
+    source: chat_input.1
+    target: json_to_data.1
+    data:
+      targetNodeType: universalNode
+      targetCategory: data
+      metadata:
+        edgeType: data
+        sourcePortDataType: string
+    sourceHandle: chat_input.1-output-message
+    targetHandle: json_to_data.1-input-json
+    style: 'stroke: var(--fd-edge-data);'
+    markerEnd:
+      type: arrowclosed
+      width: 16
+      height: 16
+      color: var(--fd-edge-data)
+    class: flowdrop--edge--data
+  -
+    id: xy-edge__chat_output.2chat_output.2-output-trigger-flowdrop_workflow_executor_flowdrop_workflow_e2e_ask_confirmation.1flowdrop_workflow_executor_flowdrop_workflow_e2e_ask_confirmation.1-input-trigger
+    source: chat_output.2
+    target: flowdrop_workflow_executor_flowdrop_workflow_e2e_ask_confirmation.1
+    data:
+      targetNodeType: universalNode
+      targetCategory: human_in_loop_interrupts
+      metadata:
+        edgeType: trigger
+        sourcePortDataType: trigger
+    sourceHandle: chat_output.2-output-trigger
+    targetHandle: flowdrop_workflow_executor_flowdrop_workflow_e2e_ask_confirmation.1-input-trigger
+    style: 'stroke: var(--fd-edge-trigger); stroke-width: var(--fd-edge-trigger-width);'
+    markerEnd:
+      type: arrowclosed
+      width: 16
+      height: 16
+      color: var(--fd-edge-trigger)
+    class: flowdrop--edge--trigger
+  -
+    id: xy-edge__flowdrop_workflow_executor_flowdrop_workflow_e2e_ask_confirmation.1flowdrop_workflow_executor_flowdrop_workflow_e2e_ask_confirmation.1-output-text-chat_output.3chat_output.3-input-message
+    source: flowdrop_workflow_executor_flowdrop_workflow_e2e_ask_confirmation.1
+    target: chat_output.3
+    data:
+      targetNodeType: universalNode
+      targetCategory: processing
+      metadata:
+        edgeType: data
+        sourcePortDataType: string
+    sourceHandle: flowdrop_workflow_executor_flowdrop_workflow_e2e_ask_confirmation.1-output-text
+    targetHandle: chat_output.3-input-message
+    style: 'stroke: var(--fd-edge-data);'
+    markerEnd:
+      type: arrowclosed
+      width: 16
+      height: 16
+      color: var(--fd-edge-data)
+    class: flowdrop--edge--data
+metadata:
+  version: 1.0.0
+  createdAt: '2026-05-21T14:12:47.869Z'
+  updatedAt: '2026-05-22T18:56:40.729Z'
+  versionId: 1779391356413-gpl6zxm47
+  updateNumber: 45
+  format: flowdrop
+  created: 1779372758
+  changed: 1779403494
+created: 1779372758
+changed: 1779476200
+uid: 0
+input_ports:
+  -
+    name: message
+    node_id: chat_input.1
+    port: message
+output_ports:
+  -
+    name: reply
+    node_id: chat_output.2
+    port: message
+  -
+    name: reply_2
+    node_id: chat_output.3
+    port: message
+parameter_schema:
+  type: object
+  properties:
+    message:
+      type: string
+      x-data-type: string
+      default: ''
+output_schema:
+  type: object
+  properties:
+    reply:
+      type: string
+      x-data-type: string
+    reply_2:
+      type: string
+      x-data-type: string
+schema_version: 1.0.0
+third_party_settings:
+  flowdrop_playground:
+    chat:
+      message: message
+      history: null
+      session_id: null
+      message_id: null
+      replies:
+        -
+          node_id: chat_output.2
+          port: message
+        -
+          node_id: chat_output.3
+          port: message
+      sub_workflow_replies: false

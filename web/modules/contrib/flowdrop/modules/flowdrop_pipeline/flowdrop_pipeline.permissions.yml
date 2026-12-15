@@ -1,0 +1,32 @@
+administer flowdrop_pipeline types:
+  title: 'Administer flowdrop pipeline types'
+  description: 'Maintain the types of flowdrop pipeline entity.'
+  restrict access: true
+
+create flowdrop_pipeline:
+  title: 'Create flowdrop pipeline'
+  description: 'Create new flowdrop pipeline entities.'
+
+view own flowdrop_pipeline:
+  title: 'View own flowdrop pipelines'
+  description: 'View flowdrop pipelines created by the current user.'
+
+view any flowdrop_pipeline:
+  title: 'View any flowdrop pipeline'
+  description: 'View any flowdrop pipeline regardless of ownership.'
+
+edit own flowdrop_pipeline:
+  title: 'Edit own flowdrop pipelines'
+  description: 'Edit flowdrop pipelines created by the current user.'
+
+edit any flowdrop_pipeline:
+  title: 'Edit any flowdrop pipeline'
+  description: 'Edit any flowdrop pipeline regardless of ownership.'
+
+delete own flowdrop_pipeline:
+  title: 'Delete own flowdrop pipelines'
+  description: 'Delete flowdrop pipelines created by the current user.'
+
+delete any flowdrop_pipeline:
+  title: 'Delete any flowdrop pipeline'
+  description: 'Delete any flowdrop pipeline regardless of ownership.'

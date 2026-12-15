@@ -1,0 +1,6 @@
+{
+  "extends": "../../../core/.stylelintrc.json",
+  "rules": {
+    "custom-property-pattern": "^_?[a-z][-_a-z0-9IE]*$"
+  }
+}

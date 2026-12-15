@@ -1,0 +1,46 @@
+name: Dependency Chain
+status: stable
+description: 'The jobs a job depends on and the jobs that depend on it, in three labelled columns: runs after, this job, runs next. Each job is a card like the editor''s node: workflow node name, category dot, node type id and status. A dashed chip stands in when a side is empty. Every value is printed escaped.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - current
+  properties:
+    upstream:
+      type: array
+      title: Upstream
+      description: 'Jobs this job depends on, each in the run-card props shape'
+      items:
+        type: object
+        required:
+          - label
+    current:
+      type: object
+      title: Current job
+      description: 'This job, in the run-card props shape; drawn selected'
+      required:
+        - label
+    downstream:
+      type: array
+      title: Downstream
+      description: 'Jobs that depend on this job, each in the run-card props shape'
+      items:
+        type: object
+        required:
+          - label
+    start_label:
+      type: string
+      title: Start label
+      description: 'The dashed card when there is no upstream job'
+      default: 'Pipeline start'
+    end_label:
+      type: string
+      title: End label
+      description: 'The dashed card when there is no downstream job'
+      default: 'End of run'
+
+libraryOverrides:
+  dependencies:
+    - flowdrop_ui_components/theme-layer

@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "Copy to composer.local.json (gitignored) and install with `ddev poser-local`.",
+    "Everything here lands in YOUR checkout only. composer.json stays the module's",
+    "real contract, so `ddev poser` and drupal.org CI install exactly that.",
+    "",
+    "What belongs here: anything no test enables. If a test names a module in",
+    "$modules, the package belongs in composer.json's require-dev instead, or CI",
+    "fails — drupal/key and drupal/orchestration are there for exactly that reason.",
+    "",
+    "Installing a module is harmless; ENABLING it is the part to think about.",
+    "phpunit-parallel boots the dev site's container, so an enabled optional module",
+    "changes what the local gate sees versus CI. The dev site currently enables ai,",
+    "ai_agents, ai_provider_*, eca, maestro, markdown_easy and gin (admin theme),",
+    "which is why `ddev poser` alone will not boot it — use `ddev poser-local`.",
+    "",
+    "drupal/ai is listed explicitly because the flowdrop_ai_provider sibling project",
+    "needs it. flowdrop itself must never require it: flowdrop.chat_reasoner defaults",
+    "to NullChatReasoner precisely so Reason nodes work with no backend installed.",
+    "",
+    "To work on a sibling project, clone it into web/modules/custom/ and let Drupal",
+    "discover it there. Do not also add it as a Composer path repository — you would",
+    "get the same module discovered twice."
+  ],
+  "require-dev": {
+    "drupal/ai": "^1.2.0",
+    "drupal/ai_agents": "^1.3.2",
+    "drupal/ai_provider_openai": "^1.2",
+    "drupal/ai_provider_ollama": "^1.2.0-rc2",
+    "drupal/ai_provider_anthropic": "^1.2.2",
+    "drupal/ai_provider_mistral": "^1.1@beta",
+    "drupal/eca": "^3.1",
+    "drupal/maestro": "^4.4",
+    "drupal/markdown_easy": "^2.0",
+    "drupal/flowdrop_tool_provider": "^1",
+    "drupal/ultimate_cron": "^2.0@beta",
+    "drupal/queue_ui": "^3.2",
+    "drupal/tool_belt": "^1.0.0-alpha1",
+    "drupal/gin": "^5.0"
+  }
+}

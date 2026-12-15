@@ -1,0 +1,13 @@
+# FlowDrop Node Type Action Links
+
+entity.flowdrop_node_type.add_form:
+  route_name: entity.flowdrop_node_type.add_form
+  title: 'Add node type'
+  appears_on:
+    - entity.flowdrop_node_type.collection
+
+entity.flowdrop_port_shape.add_form:
+  route_name: entity.flowdrop_port_shape.add_form
+  title: 'Add port shape'
+  appears_on:
+    - entity.flowdrop_port_shape.collection

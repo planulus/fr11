@@ -1,0 +1,69 @@
+description: >
+  Output filtering (filterUnexposedOutputs): hidden means stripped,
+  symmetric with the input side. `exposed_by_default` is nothing more than
+  the default value of the instance-level exposure toggle — one flag, one
+  meaning, and the canvas is the contract. (1) `exposed: false` (the port
+  does not exist): STRIPPED. (2) effectively hidden —
+  `exposed_by_default: false` with no instance reveal: STRIPPED. (3) The
+  instance `ports` override wins in both directions: reveal keeps a
+  type-hidden output, un-expose strips a type-exposed one. Undeclared
+  (dynamic/reserved) outputs and CONTROL_OUTPUTS bypass the filter
+  entirely.
+
+covers:
+  - "NodeRuntimeService::filterUnexposedOutputs"
+  - "parameter-resolution-truth-table: Outputs (filter table)"
+  - "spec-registry: SCH-7 (entity exposed:false removes the port)"
+  - "spec-registry: EXPO-11 (undeclared output keys pass through)"
+  - "spec-registry: EXPO-13 (strip ladder: entity, instance, type default)"
+
+node_types:
+  probe:
+    parameter_schema: {}
+    parameters: {}
+    outputs:
+      kept_default:
+        exposed: true
+      nonexistent_port:
+        exposed: false
+      canvas_hidden:
+        exposed: true
+        exposed_by_default: false
+      revealed_by_instance:
+        exposed: true
+        exposed_by_default: false
+      concealed_by_instance:
+        exposed: true
+
+workflow:
+  id: output_stripping
+  nodes:
+    - id: producer
+      type: probe
+      data:
+        config:
+          ports:
+            outputs:
+              - id: revealed_by_instance
+                exposed: true
+              - id: concealed_by_instance
+                exposed: false
+  edges: []
+
+runtime:
+  node_outputs:
+    producer:
+      kept_default: v1
+      nonexistent_port: v2
+      canvas_hidden: v3
+      revealed_by_instance: v4
+      concealed_by_instance: v5
+      undeclared_dynamic: v6
+
+expect:
+  status: completed
+  executed: [producer]
+  outputs_after_filter:
+    producer:
+      kept: [kept_default, revealed_by_instance, undeclared_dynamic]
+      stripped: [nonexistent_port, canvas_hidden, concealed_by_instance]

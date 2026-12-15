@@ -1,0 +1,4 @@
+bind tools to workflow execution:
+  title: 'Bind tools to workflow execution'
+  description: 'Supply tools from another workflow to an exposed tool port when executing a workflow through the PHP execution API. A caller with this permission can hand a workflow any tool node the referenced workflow contains, so grant it to trusted integration accounts only. A parent workflow forwarding the tools wired to its Run Workflow node does not need it: the parent author already had edit access.'
+  restrict access: true

@@ -1,0 +1,52 @@
+description: >
+  R6.j: a node whose type cannot be resolved skips the SCHEMA-DRIVEN checks of
+  R6 — required keys, type/enum/bounds/pattern. The refusal an author sees is
+  R9 (unknown node type), not a pile of R6 complaints about config that could
+  never have been judged, because there is no schema to judge it against.
+
+  The `phantom` node's config would violate every constraint a schema could
+  impose, and carries an unknown key besides. The claim is not that R9 fires —
+  val-unknown-node-type.yml pins that — it is that R6 stays SILENT, which is
+  why this fixture's load-bearing assertion is `rules_absent`.
+
+covers:
+  - "spec-registry: R6.j (an unresolvable node type skips R6's schema-driven checks)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  anchored:
+    parameter_schema:
+      threshold:
+        type: integer
+        minimum: 10
+    parameters:
+      threshold:
+        connectable: false
+        configurable: true
+        exposed_by_default: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_unresolvable_type_skips_schema
+  nodes:
+    - id: anchor
+      type: anchored
+      data:
+        config:
+          threshold: 42
+    - id: phantom
+      type: no_such_node_type_either
+      data:
+        config:
+          threshold: not_a_number
+          unknown_key: whatever
+  edges: []
+
+expect:
+  launch:
+    refused: true
+    rule: R9
+    rules_absent: [R6]
+    ports: [phantom]

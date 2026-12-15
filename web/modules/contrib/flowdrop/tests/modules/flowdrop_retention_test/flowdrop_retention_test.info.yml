@@ -1,0 +1,15 @@
+name: 'FlowDrop Retention Test'
+type: module
+description: 'Implements hook_flowdrop_retention_info_alter() so the retention tests can prove the alter is invoked. Not for production use.'
+package: Testing
+core_version_requirement: ^11.3
+hidden: true
+
+dependencies:
+  - flowdrop:flowdrop
+  - flowdrop:flowdrop_session
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

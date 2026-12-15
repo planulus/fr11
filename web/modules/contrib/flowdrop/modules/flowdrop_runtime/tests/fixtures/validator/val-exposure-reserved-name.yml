@@ -1,0 +1,60 @@
+description: >
+  A workflow-level exposure may not be named for a value the runtime injects
+  into the same manifest. R4.a's format regex admits `__`-prefixed names, so
+  `__interrupt_id__` passes it and only R4.e stops it — on either side. A
+  neighbouring dunder name that is NOT reserved (`__other__`) is accepted,
+  which is what keeps the rule a deny-list of the runtime's own names and
+  not a blanket ban on leading underscores.
+
+covers:
+  - "spec-registry: R4.e (reserved exposure names refused on both sides, others accepted)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  probe:
+    parameter_schema:
+      message:
+        type: string
+      other:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+      other:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_exposure_reserved_name
+  nodes:
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges: []
+  input_ports:
+    - name: __interrupt_id__
+      node_id: consumer
+      port: message
+    - name: __other__
+      node_id: consumer
+      port: other
+  output_ports:
+    - name: __interrupt_id__
+      node_id: consumer
+      port: result
+
+expect:
+  launch:
+    refused: true
+    rule: R4_NAME_RESERVED
+    ports: [schema.input.0, schema.output.0]
+    ports_absent: [schema.input.1]
+    # The name is well-formed and unique; R4.e is the only thing wrong with it.
+    rules_absent: [R4_NAME_FORMAT, R4_NAME_DUPLICATE, R4_NODE_MISSING, R4_PORT_MISSING]

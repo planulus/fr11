@@ -1,0 +1,41 @@
+dependencies:
+  module:
+    - flowdrop_node_processor
+id: a_or_b
+label: A/B
+description: 'Simple boolean gateway for A/B use case'
+category: logic
+icon: 'mdi:ab-testing'
+plugin_version: 1.0.0
+enabled: true
+parameters:
+  branches:
+    configurable: true
+    connectable: false
+    required: false
+    default:
+      -
+        name: A
+        value: a
+      -
+        name: B
+        value: b
+  weight_a:
+    configurable: false
+    connectable: false
+    required: false
+    default: 50.0
+  weight_b:
+    configurable: false
+    connectable: false
+    required: false
+    default: 50.0
+outputs: {  }
+tags: {  }
+executor_plugin: 'flowdrop_node_processor:a_or_b'
+visual_type: gateway
+supported_visual_types:
+  - gateway
+unified_input_exposed: false
+unified_output_exposed: false
+tool_exposed: false

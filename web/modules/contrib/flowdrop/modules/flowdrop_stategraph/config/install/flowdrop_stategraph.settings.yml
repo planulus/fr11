@@ -1,0 +1,8 @@
+# Default settings for FlowDrop StateGraph module.
+#
+# These are module-level defaults. Checkpointer type is configured
+# at the workflow/pipeline level.
+
+# Maximum number of loop iterations before throwing MaxIterationsException.
+# This prevents infinite loops in workflows with conditional edge routing.
+max_iterations: 100

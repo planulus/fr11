@@ -1,0 +1,189 @@
+services:
+  # Plugin manager for event types (entity.insert, user.login, etc.).
+  plugin.manager.flowdrop_event_type:
+    class: Drupal\flowdrop_trigger\Service\EventTypePluginManager
+    parent: default_plugin_manager
+
+  # Entity serialization service for trigger data.
+  # Alias to the shared EntitySerializer in the base flowdrop module.
+  flowdrop_trigger.entity_serializer:
+    alias: flowdrop.entity_serializer
+
+  # Schema builder for trigger configuration forms.
+  flowdrop_trigger.schema_builder:
+    class: Drupal\flowdrop_trigger\Service\TriggerConfigSchemaBuilder
+    arguments:
+      - '@plugin.manager.flowdrop_event_type'
+      - '@entity_type.manager'
+      - '@entity_type.bundle.info'
+      - '@flowdrop_orchestration.plugin_manager'
+      - '@flowdrop_node_type.metadata_resolver'
+      - '@flowdrop_node_type.uischema_generator'
+
+  # Event filtering service for trigger configuration checks.
+  flowdrop_trigger.event_filter:
+    class: Drupal\flowdrop_trigger\Service\EventFilterService
+    arguments:
+      - '@config.factory'
+      - '@plugin.manager.flowdrop_event_type'
+
+  # Orchestration request builder for trigger execution.
+  flowdrop_trigger.request_builder:
+    class: Drupal\flowdrop_trigger\Service\OrchestrationRequestBuilder
+    arguments:
+      - '@config.factory'
+      - '@flowdrop_orchestration.plugin_manager'
+      - '@flowdrop_runtime.json_path'
+      - '@logger.channel.flowdrop_trigger'
+
+  # Overlap policy handler for cron trigger concurrency control.
+  flowdrop_trigger.overlap_policy_handler:
+    class: Drupal\flowdrop_trigger\Service\OverlapPolicyHandler
+    arguments:
+      - '@entity_type.manager'
+      - '@state'
+      - '@logger.channel.flowdrop_trigger'
+      - '@Drupal\flowdrop_runtime\Service\Runtime\PipelineCancellationAnnouncer'
+
+  # Jitter handler for spreading cron trigger execution across a time window.
+  flowdrop_trigger.jitter_handler:
+    class: Drupal\flowdrop_trigger\Service\JitterHandler
+    arguments:
+      - '@state'
+      - '@logger.channel.flowdrop_trigger'
+
+  # Trigger executor for workflow execution.
+  flowdrop_trigger.executor:
+    class: Drupal\flowdrop_trigger\Service\TriggerExecutor
+    arguments:
+      - '@entity_type.manager'
+      - '@event_dispatcher'
+      - '@logger.factory'
+      - '@flowdrop_trigger.request_builder'
+      - '@flowdrop_trigger.cron_state_service'
+      - '@flowdrop_trigger.overlap_policy_handler'
+      - '@flowdrop_trigger.jitter_handler'
+      - '@?flowdrop_workflow_executor.fired_run_launcher'
+      - '@current_user'
+
+  # Main trigger management service.
+  flowdrop_trigger.manager:
+    class: Drupal\flowdrop_trigger\Service\TriggerManager
+    arguments:
+      - '@entity_type.manager'
+      - '@plugin.manager.flowdrop_event_type'
+      - '@flowdrop_trigger.entity_serializer'
+      - '@logger.channel.flowdrop_trigger'
+      - '@flowdrop_trigger.event_filter'
+      - '@flowdrop_trigger.executor'
+      - '@config.factory'
+      - '@flowdrop_trigger.cron_schedule_matcher'
+      - '@flowdrop_trigger.cron_state_service'
+
+  # ==========================================================================
+  # Cron Scheduling Services
+  # ==========================================================================
+
+  # State service for tracking cron trigger execution history.
+  flowdrop_trigger.cron_state_service:
+    class: Drupal\flowdrop_trigger\Service\CronTriggerStateService
+    arguments:
+      - '@state'
+
+  # Schedule matcher for evaluating cron trigger schedules.
+  flowdrop_trigger.cron_schedule_matcher:
+    class: Drupal\flowdrop_trigger\Service\CronScheduleMatcher
+    arguments:
+      - '@flowdrop_trigger.cron_state_service'
+      - '@logger.channel.flowdrop_trigger'
+
+  # Logger channel for cron trigger.
+  logger.channel.flowdrop_trigger:
+    parent: logger.channel_base
+    arguments: ['flowdrop_trigger']
+
+  # Autowiring aliases.
+  Drupal\flowdrop_trigger\Service\TriggerManager:
+    alias: flowdrop_trigger.manager
+
+  Drupal\flowdrop_trigger\Service\TriggerConfigSchemaBuilder:
+    alias: flowdrop_trigger.schema_builder
+
+  Drupal\flowdrop_trigger\Service\EventTypePluginManager:
+    alias: plugin.manager.flowdrop_event_type
+
+  Drupal\flowdrop_trigger\Service\EventFilterService:
+    alias: flowdrop_trigger.event_filter
+
+  Drupal\flowdrop_trigger\Service\OrchestrationRequestBuilder:
+    alias: flowdrop_trigger.request_builder
+
+  Drupal\flowdrop_trigger\Service\TriggerExecutor:
+    alias: flowdrop_trigger.executor
+
+  Drupal\flowdrop_trigger\Service\OverlapPolicyHandler:
+    alias: flowdrop_trigger.overlap_policy_handler
+
+  Drupal\flowdrop_trigger\Service\JitterHandler:
+    alias: flowdrop_trigger.jitter_handler
+
+  # Constraint validator for unique workflow/node combination.
+  flowdrop_trigger.constraint.unique_workflow_node:
+    class: Drupal\flowdrop_trigger\Plugin\Validation\Constraint\UniqueWorkflowNodeCombinationConstraintValidator
+    arguments: ['@entity_type.manager']
+    tags:
+      - { name: validator.constraint_validator, alias: UniqueWorkflowNodeCombination }
+
+  # ==========================================================================
+  # Hook Classes
+  # ==========================================================================
+  # Hook classes using PHP 8 attributes for hook discovery.
+  # These must be registered as services for dependency injection to work.
+
+  Drupal\flowdrop_trigger\Hook\EntityHooks:
+    arguments:
+      - '@flowdrop_trigger.manager'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_trigger\Hook\CronHooks:
+    arguments:
+      - '@flowdrop_trigger.manager'
+      - '@state'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_trigger\Hook\UserHooks:
+    arguments:
+      - '@flowdrop_trigger.manager'
+      - '@entity_type.manager'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_trigger\Hook\FormHooks:
+    arguments:
+      - '@flowdrop_trigger.manager'
+      - '@current_user'
+      - '@flowdrop_trigger.event_filter'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_trigger\Hook\WorkflowHooks:
+    arguments:
+      - '@flowdrop_trigger.manager'
+      - '@flowdrop_node_type.metadata_resolver'
+      - '@entity_type.manager'
+      - '@flowdrop_trigger.schema_builder'
+    tags:
+      - { name: drupal.hook }
+
+  # Clones trigger configs when a workflow is duplicated.
+  Drupal\flowdrop_trigger\EventSubscriber\WorkflowDuplicateSubscriber:
+    arguments:
+      - '@entity_type.manager'
+      - '@flowdrop_trigger.manager'
+    tags:
+      - { name: event_subscriber }
+
+parameters:
+  flowdrop_trigger.skip_procedural_hook_scan: true

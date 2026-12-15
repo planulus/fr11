@@ -1,0 +1,144 @@
+name: Playground
+status: stable
+description: 'An interactive playground component for testing FlowDrop workflows. Provides a chat-like interface for sending messages to workflows and viewing responses.'
+group: FlowDrop
+
+props:
+  type: object
+  properties:
+    workflow:
+      type: object
+      title: Workflow Data
+      description: 'Workflow data object containing id, name, nodes, edges, and metadata'
+    initial_session_id:
+      type: string
+      title: Initial Session ID
+      description: 'Session ID (UUID) to auto-select when playground loads. The session will be loaded automatically.'
+    show_chat_input:
+      type: boolean
+      title: Show Chat Input
+      description: 'Whether to show the text input field. Set to false for workflows without chat input nodes to show only the Run button.'
+      default: true
+    show_run_button:
+      type: boolean
+      title: Show Run Button
+      description: 'Whether to show the Run button. Set to false for view-only mode.'
+      default: true
+    predefined_message:
+      type: string
+      title: Predefined Message
+      description: 'Custom message to send when Run button is clicked (used when chat input is hidden).'
+    auto_run:
+      type: boolean
+      title: Auto Run
+      description: 'Automatically execute the workflow on load without user interaction.'
+      default: false
+    initial_pipeline_open:
+      type: boolean
+      title: Initial Pipeline Open
+      description: 'Whether the pipeline panel starts open in the PlaygroundStudio layout. Defaults to true; set to false to start with the panel collapsed.'
+      default: true
+    endpoint_config:
+      type: object
+      title: Endpoint Configuration
+      description: 'API endpoint configuration for playground operations'
+    container_id:
+      type: string
+      title: Container ID
+      description: 'Unique identifier for the playground container'
+    mode:
+      type: string
+      title: Display Mode
+      description: 'Playground display mode: "standalone" (embedded in page), "embedded" (with close button), or "modal" (full-screen overlay)'
+      default: 'standalone'
+      enum:
+        - standalone
+        - embedded
+        - modal
+    height:
+      type: string
+      title: Height
+      description: 'Playground height (CSS value, e.g., "100vh", "600px")'
+      default: '100%'
+    width:
+      type: string
+      title: Width
+      description: 'Playground width (CSS value)'
+      default: '100%'
+    back_url:
+      type: string
+      title: Back URL
+      description: 'URL for the back button navigation (workflow listing)'
+      default: '/admin/flowdrop/workflows'
+    navbar_tasks:
+      type: array
+      title: Navbar Tasks
+      description: 'Navbar items derived from Drupal local tasks. Each item is an object with `label` and `href`.'
+      default: []
+    navbar_actions:
+      type: array
+      title: Navbar Actions
+      description: 'Navbar items derived from Drupal local actions (e.g. Pipelines, Back). Each item is an object with `label` and `href`.'
+      default: []
+    workflow_name:
+      type: string
+      title: Workflow Name
+      description: 'Name of the workflow for display'
+    show_header:
+      type: boolean
+      title: Show Header
+      description: 'Whether to display the dark standalone header (back button, workflow name). Ignored when show_navbar is true.'
+      default: true
+    show_navbar:
+      type: boolean
+      title: Show FlowDrop Navbar
+      description: 'Whether to display the FlowDrop branded navbar (logo, title, action buttons) instead of the plain dark header. When true, show_header is ignored.'
+      default: false
+    navbar_title:
+      type: string
+      title: Navbar Title
+      description: 'Workflow name shown in the navbar title (displayed as "Playground / {title}"). Defaults to workflow_name.'
+    show_session_header:
+      type: boolean
+      title: Show Session Header
+      description: 'Whether the ControlPanel header row (session label, session chip popover, toolbar actions) is rendered. Set to false for a fully minimal playground.'
+      default: true
+    show_new_session_button:
+      type: boolean
+      title: Show New Session Button
+      description: 'Whether the "New session" entry appears in the session chip popover. Set to false to prevent in-app session creation (e.g. when sessions are managed by an external admin flow).'
+      default: true
+    show_session_list:
+      type: boolean
+      title: Show Session List
+      description: 'Whether the list of existing sessions appears in the session chip popover. Set to false (along with show_new_session_button: false) to lock the playground to its initial session.'
+      default: true
+    ui_config:
+      type: string
+      title: UI Configuration JSON
+      description: 'JSON document with `defaults` (partial settings merged into the FlowDrop settings store) and `exposed` (list of categories shown in the settings modal) and `branding` (`logo`, `name`, `href`; only when configured). When empty, the library defaults and all categories apply.'
+    deprecation:
+      type: object
+      title: Deprecation Notice
+      description: 'Optional notice shown above the playground: `message`, plus `action_label` and `action_url` for a button. Used by the standalone Playground page, replaced by Test mode in the editor.'
+      properties:
+        message:
+          type: string
+        action_label:
+          type: string
+        action_url:
+          type: string
+    attributes:
+      type: Drupal\Core\Template\Attribute
+      title: Attributes
+      description: 'Additional HTML attributes for the container element'
+
+libraryOverrides:
+  css:
+    component:
+      playground.css: {}
+  js:
+    playground.js: { preprocess: false }
+  dependencies:
+    - flowdrop_ui_components/flowdrop
+    - flowdrop_ui_components/fullscreen-layout

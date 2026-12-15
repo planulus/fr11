@@ -1,0 +1,10 @@
+# FlowDrop UI Components routes.
+
+# Global UI settings form (default settings store values + exposed categories).
+flowdrop_ui_components.settings:
+  path: '/admin/flowdrop/config/ui-settings'
+  defaults:
+    _form: '\Drupal\flowdrop_ui_components\Form\UiSettingsForm'
+    _title: 'UI Settings'
+  requirements:
+    _permission: 'administer flowdrop'

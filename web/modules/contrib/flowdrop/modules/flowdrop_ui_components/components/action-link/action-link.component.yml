@@ -1,0 +1,43 @@
+name: Action Link
+status: stable
+description: 'A clickable card that links to a section or action. Used in dashboards for navigation to workflows, pipelines, settings, etc.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - title
+    - url
+  properties:
+    title:
+      type: string
+      title: Title
+      description: 'The action link title'
+    description:
+      type: string
+      title: Description
+      description: 'Optional description text'
+    url:
+      type: string
+      title: URL
+      description: 'The link destination'
+    icon:
+      type: string
+      title: Icon
+      description: 'Optional SVG icon markup'
+    badge:
+      type: ['string', 'integer']
+      title: Badge
+      description: 'Optional count badge (e.g., "12")'
+    external:
+      type: boolean
+      title: External Link
+      description: 'Whether this is an external link'
+      default: false
+
+libraryOverrides:
+  css:
+    component:
+      action-link.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

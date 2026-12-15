@@ -1,0 +1,11 @@
+pipeline_detail:
+  version: VERSION
+  css:
+    component:
+      css/flowdrop-pipeline-detail.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer
+    - flowdrop_ui_components/status-badge
+    - flowdrop_ui_components/detail-section
+    - flowdrop_ui_components/job-list
+    - flowdrop_ui_components/pill

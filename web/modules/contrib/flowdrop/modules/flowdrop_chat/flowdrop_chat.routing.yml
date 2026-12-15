@@ -1,0 +1,51 @@
+# ===== ADMIN SETTINGS ROUTES =====
+
+flowdrop_chat.settings:
+  path: '/admin/flowdrop/config/chat'
+  defaults:
+    _form: '\Drupal\flowdrop_chat\Form\ChatSettingsForm'
+    _title: 'Chat Settings'
+  requirements:
+    _permission: 'administer flowdrop_chat'
+
+# ===== CHAT API ROUTES =====
+
+# Send a chat message
+flowdrop_chat.api.send_message:
+  path: '/api/flowdrop/workflows/{workflow_id}/chat/messages'
+  defaults:
+    _controller: '\Drupal\flowdrop_chat\Controller\ChatApiController::sendMessage'
+  methods: [POST]
+  requirements:
+    _permission: 'use flowdrop_chat'
+    _csrf_request_header_token: 'TRUE'
+
+# Get chat history
+flowdrop_chat.api.get_history:
+  path: '/api/flowdrop/workflows/{workflow_id}/chat/messages'
+  defaults:
+    _controller: '\Drupal\flowdrop_chat\Controller\ChatApiController::getHistory'
+  methods: [GET]
+  requirements:
+    _permission: 'use flowdrop_chat'
+
+# Clear chat history
+flowdrop_chat.api.clear_history:
+  path: '/api/flowdrop/workflows/{workflow_id}/chat/messages'
+  defaults:
+    _controller: '\Drupal\flowdrop_chat\Controller\ChatApiController::clearHistory'
+  methods: [DELETE]
+  requirements:
+    _permission: 'use flowdrop_chat'
+    _csrf_request_header_token: 'TRUE'
+
+# Continue a tool-calling turn with the results of the browser's tool calls
+flowdrop_chat.api.tool_results:
+  path: '/api/flowdrop/workflows/{workflow_id}/chat/turns/{turn_id}/tool-results'
+  defaults:
+    _controller: '\Drupal\flowdrop_chat\Controller\ChatApiController::toolResults'
+  methods: [POST]
+  requirements:
+    _permission: 'use flowdrop_chat'
+    _csrf_request_header_token: 'TRUE'
+    turn_id: '[a-f0-9]{16}'

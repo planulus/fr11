@@ -1,0 +1,12 @@
+administer flowdrop configuration:
+  title: 'Administer FlowDrop configuration'
+
+administer flowdrop:
+  title: 'Administer FlowDrop'
+  description: 'Administer all FlowDrop configuration and entities'
+  restrict access: true
+
+administer flowdrop trusted publishers:
+  title: 'Administer FlowDrop trusted publishers'
+  description: 'Add, edit, and remove the publisher keys used to verify signed workflow bundles. Granting trust to a publisher allows its signed bundles to be imported.'
+  restrict access: true

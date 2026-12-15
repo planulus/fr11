@@ -1,0 +1,46 @@
+name: Job Timeline
+status: stable
+description: 'A vertical timeline component for displaying jobs in execution order. Shows job progression with a connecting line and status indicators.'
+group: FlowDrop
+
+props:
+  type: object
+  properties:
+    jobs:
+      type: array
+      title: Jobs
+      description: 'Array of job items to display in timeline order'
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: 'Job ID'
+          label:
+            type: string
+            description: 'Job label/name'
+          url:
+            type: string
+            description: 'Link to job detail page'
+          status:
+            type: string
+            description: 'Job status (pending, running, completed, failed, cancelled, skipped)'
+          node_type:
+            type: string
+            description: 'The node type name'
+          node_type_url:
+            type: string
+            description: 'Link to node type'
+          duration:
+            type: string
+            description: 'Execution duration'
+          error_message:
+            type: string
+            description: 'Error message if failed'
+
+libraryOverrides:
+  css:
+    component:
+      job-timeline.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

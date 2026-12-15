@@ -1,0 +1,104 @@
+# FlowDrop Node Type Routes
+# All routes under /admin/flowdrop/config/node-types namespace
+
+# ============================================================================
+# NODE TYPE ENTITY ROUTES
+# ============================================================================
+
+flowdrop.config.node_types:
+  alias: entity.flowdrop_node_type.collection
+  deprecated:
+    package: drupal/flowdrop
+    version: 2.7.0
+    message: 'The "%alias_id%" route is deprecated in flowdrop:2.7.0 and is removed from flowdrop:3.0.0. Use "entity.flowdrop_node_type.collection". See https://www.drupal.org/node/TBD'
+
+flowdrop.config.node_type.add:
+  path: '/admin/flowdrop/config/node-types/add'
+  defaults:
+    _entity_form: 'flowdrop_node_type.add'
+    _title: 'Add Node Type'
+  requirements:
+    _permission: 'administer flowdrop_node_type'
+
+flowdrop.config.node_type.edit:
+  path: '/admin/flowdrop/config/node-types/{flowdrop_node_type}'
+  defaults:
+    _entity_form: 'flowdrop_node_type.edit'
+    _title: 'Edit Node Type'
+  requirements:
+    _permission: 'administer flowdrop_node_type'
+  options:
+    parameters:
+      flowdrop_node_type:
+        type: entity:flowdrop_node_type
+
+flowdrop.config.node_type.delete:
+  path: '/admin/flowdrop/config/node-types/{flowdrop_node_type}/delete'
+  defaults:
+    _entity_form: 'flowdrop_node_type.delete'
+    _title: 'Delete Node Type'
+  requirements:
+    _permission: 'administer flowdrop_node_type'
+  options:
+    parameters:
+      flowdrop_node_type:
+        type: entity:flowdrop_node_type
+
+flowdrop.config.node_types.visual:
+  path: '/admin/flowdrop/config/node-types/visual-types'
+  defaults:
+    _form: '\Drupal\flowdrop_node_type\Form\VisualTypesSettingsForm'
+    _title: 'Visual Types Settings'
+  requirements:
+    _permission: 'administer flowdrop_node_type'
+
+# ============================================================================
+# API ROUTES
+# ============================================================================
+
+flowdrop_node_type.api.nodes:
+  path: '/api/flowdrop/nodes'
+  defaults:
+    _controller: '\Drupal\flowdrop_node_type\Controller\Api\NodesController::getNodes'
+  requirements:
+    _permission: 'view flowdrop_node_type+administer flowdrop'
+  methods: [GET]
+  options:
+    no_cache: TRUE
+
+flowdrop_node_type.api.nodes.category:
+  path: '/api/flowdrop/nodes/{category}'
+  defaults:
+    _controller: '\Drupal\flowdrop_node_type\Controller\Api\NodesController::getNodesByCategory'
+  requirements:
+    _permission: 'view flowdrop_node_type+administer flowdrop'
+  methods: [GET]
+  options:
+    no_cache: TRUE
+
+flowdrop_node_type.api.nodes.metadata:
+  # The placeholder must be named `node_type_id`: Drupal resolves controller
+  # arguments by name, and NodesController::getNodeMetadata() takes
+  # $node_type_id. It was declared `{plugin_id}` from the initial commit until
+  # 2026-08, which 500'd every request to this endpoint before the controller
+  # ran.
+  path: '/api/flowdrop/nodes/{node_type_id}/metadata'
+  defaults:
+    _controller: '\Drupal\flowdrop_node_type\Controller\Api\NodesController::getNodeMetadata'
+  requirements:
+    _permission: 'view flowdrop_node_type+administer flowdrop'
+  methods: [GET]
+  options:
+    parameters:
+      node_type_id:
+        type: string
+
+flowdrop_node_type.api.port_config:
+  path: '/api/flowdrop/port-config'
+  defaults:
+    _controller: '\Drupal\flowdrop_node_type\Controller\Api\NodesController::getPortConfiguration'
+  requirements:
+    _permission: 'view flowdrop_node_type+administer flowdrop'
+  methods: [GET]
+  options:
+    no_cache: TRUE

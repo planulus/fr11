@@ -1,0 +1,60 @@
+description: >
+  An edge names a node that is not in the graph. R8 is the dangling-endpoint
+  rule: an edge to nowhere is a definition error, not a wire the runtime may
+  quietly ignore. Both halves are exercised — a missing source and a missing
+  target — because the two are separate codes sharing one rule.
+
+covers:
+  - "spec-registry: R8.a (an edge whose source node is absent is refused)"
+  - "spec-registry: R8.b (an edge whose target node is absent is refused)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_edge_endpoint_missing
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges:
+    - id: dangling_target
+      source: source
+      target: ghost_target
+      sourceHandle: source-output-result
+      targetHandle: ghost_target-input-message
+    - id: dangling_source
+      source: ghost_source
+      target: consumer
+      sourceHandle: ghost_source-output-result
+      targetHandle: consumer-input-message
+
+expect:
+  launch:
+    refused: true
+    rule: R8
+    # Naming both endpoints is what separates this from "some R8 fired": the
+    # two codes are distinct and a fixture asserting only the rule would pass
+    # if one half stopped being checked.
+    ports: [ghost_target, ghost_source]

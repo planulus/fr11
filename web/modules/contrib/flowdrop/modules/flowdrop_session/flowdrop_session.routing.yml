@@ -1,0 +1,165 @@
+# Session admin routes are provided by entity route providers.
+# The entity type definition includes AdminHtmlRouteProvider which generates
+# collection, canonical, edit-form, and delete-form routes automatically.
+
+# Execute a chat turn: post a user message and run the session's workflow
+# on it. Returns 202 + the TurnResult; completion is observed via the
+# session turn events. Drupal upcasts {flowdrop_session} to the entity, so
+# a missing session yields 404 before access checks run. Execution is a
+# distinct capability (execute session workflow) on top of WRITE access to
+# the session — the execute-vs-view split.
+#
+# A turn mutates the session (status, activity, message sequence) and runs
+# under the OWNER's identity, including the owner's `user` memory scope, so
+# it is gated on `update`, not `view`: an observer holding only
+# "view any flowdrop_session" must not be able to write into — or read
+# per-user memory through — someone else's conversation. Owners always hold
+# update on their own session (FlowDropSessionAccessControlHandler).
+# DEPRECATED alias, removed in 3.0: the turn door moved to
+# /api/flowdrop/sessions/{uuid}/turn (flowdrop_session.api.sessions.turn),
+# which addresses the session by UUID like every other session payload.
+# Same controller, access and response. The `Link` successor header is
+# omitted here because this path carries the entity serial, not the UUID.
+flowdrop_session.api.session.turn:
+  path: '/api/flowdrop/session/{flowdrop_session}/turn'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionTurnApiController::executeTurn'
+    _title: 'Execute Session Turn API'
+  requirements:
+    _permission: 'execute session workflow+administer flowdrop'
+    _entity_access: 'flowdrop_session.update'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    _flowdrop_successor_route: 'flowdrop_session.api.sessions.turn'
+    _flowdrop_deprecated_at: 1791331200
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: entity:flowdrop_session
+
+# ===== THE SESSION HTTP SURFACE =====
+#
+# One session, addressed by its UUID, whichever client created it. The UUID
+# is upcast by SessionUuidConverter (an unknown one is a 404 before access
+# runs) and every route is guarded by `_entity_access` on the session, so
+# FlowDropSessionAccessControlHandler is the only place session access is
+# decided. Driving a session (turn, stop, reset) is a WRITE: `update` on the
+# entity plus the `execute session workflow` capability (MEM-9). Listing and
+# creating sessions for a workflow stay with the Playground (its console
+# concern); its per-session routes are deprecated aliases of these.
+
+flowdrop_session.api.sessions.get:
+  path: '/api/flowdrop/sessions/{flowdrop_session}'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionApiController::getSession'
+  requirements:
+    _entity_access: 'flowdrop_session.view'
+    flowdrop_session: '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+  options:
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+flowdrop_session.api.sessions.delete:
+  path: '/api/flowdrop/sessions/{flowdrop_session}'
+  methods: [DELETE]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionApiController::deleteSession'
+  requirements:
+    _entity_access: 'flowdrop_session.delete'
+    _csrf_request_header_token: 'TRUE'
+    flowdrop_session: '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+  options:
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+# Page the room: since/before/latest/limit, {success, data, hasMore,
+# hasOlder, sessionStatus} (PLAY-3).
+flowdrop_session.api.sessions.messages:
+  path: '/api/flowdrop/sessions/{flowdrop_session}/messages'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionApiController::getMessages'
+  requirements:
+    _entity_access: 'flowdrop_session.view'
+    flowdrop_session: '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+  options:
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+# The session's runs, oldest first, each stamped with the workflow version it
+# ran and its named inputs, bounded. `?limit=` (1-100, default 50) keeps the
+# newest runs. The session row's `executions` stays the slim id/time/status
+# list (PLAY-2); this is the richer read model behind it.
+flowdrop_session.api.sessions.runs:
+  path: '/api/flowdrop/sessions/{flowdrop_session}/runs'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionApiController::getRuns'
+  requirements:
+    _entity_access: 'flowdrop_session.view'
+    flowdrop_session: '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+  options:
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+# Take a turn: 202 + the TurnResult. Body {content?, inputs?}; inputs alone
+# are a turn on a form-only workflow.
+flowdrop_session.api.sessions.turn:
+  path: '/api/flowdrop/sessions/{flowdrop_session}/turn'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionTurnApiController::executeTurn'
+  requirements:
+    _permission: 'execute session workflow+administer flowdrop'
+    _entity_access: 'flowdrop_session.update'
+    _csrf_request_header_token: 'TRUE'
+    flowdrop_session: '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+  options:
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+flowdrop_session.api.sessions.stop:
+  path: '/api/flowdrop/sessions/{flowdrop_session}/stop'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionApiController::stop'
+  requirements:
+    _permission: 'execute session workflow+administer flowdrop'
+    _entity_access: 'flowdrop_session.update'
+    _csrf_request_header_token: 'TRUE'
+    flowdrop_session: '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+  options:
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid
+
+# Reset a stuck session: cancels pending messages and clears interrupt
+# state, so it is a drive operation.
+flowdrop_session.api.sessions.reset:
+  path: '/api/flowdrop/sessions/{flowdrop_session}/reset'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_session\Controller\SessionApiController::reset'
+  requirements:
+    _permission: 'execute session workflow+administer flowdrop'
+    _entity_access: 'flowdrop_session.update'
+    _csrf_request_header_token: 'TRUE'
+    flowdrop_session: '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+  options:
+    no_cache: TRUE
+    parameters:
+      flowdrop_session:
+        type: flowdrop_session_uuid

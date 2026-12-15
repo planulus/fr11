@@ -1,0 +1,101 @@
+description: >
+  The documented anti-pattern: mutually exclusive branch outputs wired to
+  DIFFERENT ports of one consumer. AND-across-ports means the consumer waits
+  for both, but only one branch ever runs — so the consumer must NOT execute.
+  This fixture pins the current engine behavior (consumer skipped, run still
+  completes) so any future change — e.g. deadlock detection that fails the
+  run, or relaxing AND when a source was skipped — is made deliberately.
+
+covers:
+  - "execution-dependency-rules: DON'T (exclusive sources to different ports)"
+  - "execution-dependency-rules: Rule 2 (data AND across ports)"
+  - "spec-registry: DATA-4 (AND across ports holds even on dead branches)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  gateway:
+    parameter_schema:
+      value:
+        type: string
+    parameters:
+      value:
+        connectable: true
+    outputs:
+      a:
+        exposed: true
+      b:
+        exposed: true
+  probe:
+    parameter_schema:
+      port_a:
+        type: string
+      port_b:
+        type: string
+    parameters:
+      port_a:
+        connectable: true
+      port_b:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: exclusive_sources_different_ports
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: branch_gateway
+      type: gateway
+      data:
+        config: {}
+    - id: branch_a
+      type: probe
+      data:
+        config: {}
+    - id: branch_b
+      type: probe
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: source
+      target: branch_gateway
+      sourceHandle: source-output-result
+      targetHandle: branch_gateway-input-value
+    - source: branch_gateway
+      target: branch_a
+      sourceHandle: branch_gateway-output-a
+      targetHandle: branch_a-input-trigger
+    - source: branch_gateway
+      target: branch_b
+      sourceHandle: branch_gateway-output-b
+      targetHandle: branch_b-input-trigger
+    - source: branch_a
+      target: consumer
+      sourceHandle: branch_a-output-result
+      targetHandle: consumer-input-port_a
+    - source: branch_b
+      target: consumer
+      sourceHandle: branch_b-output-result
+      targetHandle: consumer-input-port_b
+
+runtime:
+  node_outputs:
+    source: { result: go }
+    branch_a: { result: value_a }
+  active_outputs:
+    branch_gateway: a
+
+expect:
+  status: completed
+  executed: [source, branch_gateway, branch_a]
+  skipped: [branch_b, consumer]

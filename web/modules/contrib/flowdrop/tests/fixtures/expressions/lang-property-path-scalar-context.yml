@@ -1,0 +1,15 @@
+description: >
+  A scalar context has no properties: property_path answers NULL for any
+  non-empty path against it, without throwing. This is the extraction-side
+  counterpart of LANG-4 — where the transformation engines wrap a scalar
+  context as {data: ctx}, property_path just has nothing to query.
+
+covers:
+  - "spec-registry: LANG-8 (scalar context resolves to NULL, never throws)"
+
+context: hello
+
+engines:
+  property_path:
+    expression: data
+    result: null

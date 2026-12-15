@@ -1,0 +1,21 @@
+flowdrop_pipeline.flowdrop_pipeline_type.*:
+  type: config_entity
+  label: 'FlowDrop Pipeline type config'
+  mapping:
+    id:
+      type: string
+      label: 'ID'
+    label:
+      type: label
+      label: 'Label'
+    uuid:
+      type: string
+    description:
+      type: string
+      label: 'Description'
+    execution_timeout:
+      type: integer
+      label: 'Execution Timeout'
+    memory_limit:
+      type: integer
+      label: 'Memory Limit'

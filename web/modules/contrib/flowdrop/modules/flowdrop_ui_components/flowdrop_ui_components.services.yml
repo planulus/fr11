@@ -1,0 +1,15 @@
+services:
+  flowdrop_ui_components.endpoint_config:
+    class: Drupal\flowdrop_ui_components\Service\FlowDropEndpointConfigService
+    arguments: ['@csrf_token', '@module_handler']
+
+  flowdrop_ui_components.bare_page_renderer:
+    class: Drupal\flowdrop_ui_components\Render\BarePageRenderer
+    arguments:
+      - '@renderer'
+      - '@language_manager'
+      - '@config.factory'
+      - '@extension.path.resolver'
+      - '@class_resolver'
+  Drupal\flowdrop_ui_components\Render\BarePageRenderer:
+    alias: flowdrop_ui_components.bare_page_renderer

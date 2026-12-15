@@ -1,0 +1,44 @@
+# FlowDrop Runtime Menu Links
+
+flowdrop.execute:
+  title: 'Execute'
+  description: 'Execute workflows and pipelines'
+  route_name: flowdrop.execute
+  parent: flowdrop.dashboard
+  weight: 5
+
+flowdrop.execute.workflow:
+  title: 'Run Workflow'
+  description: 'Start a workflow execution with pipeline options'
+  route_name: flowdrop.execute.workflow
+  parent: flowdrop.execute
+  weight: 10
+
+flowdrop.execute.pipeline:
+  title: 'Run Pipeline'
+  description: 'Execute an existing pipeline directly'
+  route_name: flowdrop.execute.pipeline
+  parent: flowdrop.execute
+  weight: 20
+
+flowdrop.execute.interact:
+  title: 'Pipeline Interaction'
+  description: 'Manage and control running pipelines'
+  route_name: flowdrop.execute.interact
+  parent: flowdrop.execute
+  weight: 30
+
+# Workflow Snapshot Menu Links
+entity.flowdrop_workflow_snapshot.collection:
+  title: 'Snapshots'
+  description: 'View and manage workflow execution snapshots'
+  route_name: entity.flowdrop_workflow_snapshot.collection
+  parent: flowdrop.dashboard
+  weight: 30
+
+flowdrop_runtime.snapshot_cleanup:
+  title: 'Cleanup Snapshots'
+  description: 'Delete old workflow snapshots'
+  route_name: flowdrop_runtime.snapshot_cleanup
+  parent: entity.flowdrop_workflow_snapshot.collection
+  weight: 10

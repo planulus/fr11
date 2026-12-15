@@ -1,0 +1,9 @@
+flowdrop_node_category.categories:
+  class: Drupal\flowdrop\Plugin\DashboardCard\EntityCollectionCard
+  sections:
+    flowdrop.stats: 90
+    flowdrop.configure: 20
+  entity_type: flowdrop_node_category
+  title: 'Node categories'
+  description: 'Organize node types into categories'
+  icon: category

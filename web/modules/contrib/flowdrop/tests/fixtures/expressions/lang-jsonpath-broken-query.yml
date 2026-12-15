@@ -1,0 +1,19 @@
+description: >
+  jsonpath never throws, even for a query the JSONPath library cannot
+  compile: the failure is logged as a warning inside JsonPathService and
+  the default — NULL through the evaluator, which passes no default —
+  comes back. validate() at least agrees the query is broken. (The logging
+  half of this rule is pinned by
+  JsonPathServiceTest::testExtractLogsWarningAndReturnsDefaultForBrokenQuery.)
+
+covers:
+  - "spec-registry: LANG-9 (broken query never throws; evaluator yields NULL)"
+
+context:
+  a: 1
+
+engines:
+  jsonpath:
+    expression: '$.[invalid'
+    validate: false
+    result: null

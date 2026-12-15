@@ -1,0 +1,6 @@
+id: human_in_loop
+label: 'Human in Loop'
+description: 'Pause workflow execution to request user input, confirmations, choices, or form submissions before continuing.'
+icon: 'mdi:account-clock'
+color: '#f59e0b'
+status: true

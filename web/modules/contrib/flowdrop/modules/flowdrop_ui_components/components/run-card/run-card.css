@@ -1,0 +1,108 @@
+/**
+ * @file
+ * FlowDrop Run Card Component Styles
+ *
+ * Borrows the editor's node card: a flat card with a soft shadow, the node
+ * category as a coloured dot (the editor's minimal skin), and the selected
+ * card drawn as the editor draws a selected node.
+ */
+
+.fd-run-card {
+  display: grid;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--fd-space-3);
+  transition:
+    border-color var(--fd-transition-fast),
+    box-shadow var(--fd-transition-fast);
+  text-decoration: none;
+  color: var(--fd-foreground);
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-lg);
+  background-color: var(--fd-card);
+  box-shadow: var(--fd-shadow-sm);
+  font-size: var(--fd-text-sm);
+  gap: var(--fd-space-1);
+}
+
+a.fd-run-card:hover,
+a.fd-run-card:focus-visible {
+  text-decoration: none;
+  color: var(--fd-foreground);
+  border-color: var(--fd-border-strong);
+  box-shadow: var(--fd-shadow-md);
+}
+
+.fd-run-card--selected {
+  border-color: var(--fd-primary);
+  box-shadow:
+    0 0 0 2px var(--fd-primary-muted),
+    var(--fd-shadow-md);
+}
+
+.fd-run-card--ghost {
+  color: var(--fd-muted-foreground);
+  border-style: dashed;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.fd-run-card__head {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--fd-space-2);
+}
+
+.fd-run-card__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--fd-font-weight-medium);
+}
+
+.fd-run-card__suffix {
+  color: var(--fd-muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-run-card__status {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.fd-run-card__code {
+  overflow: hidden;
+  padding: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fd-muted-foreground);
+  background: none;
+  font-family: var(--fd-font-family-mono);
+  font-size: var(--fd-text-xs);
+  font-variant-ligatures: none;
+}
+
+.fd-run-card__meta {
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-run-card__error {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  color: var(--fd-error);
+  font-size: var(--fd-text-xs);
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+
+/* The node category, as the editor's minimal skin shows it. */
+.fd-run-card__dot {
+  flex-shrink: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--fd-radius-full);
+  background-color: var(--fd-run-card-color, var(--fd-border-strong));
+}

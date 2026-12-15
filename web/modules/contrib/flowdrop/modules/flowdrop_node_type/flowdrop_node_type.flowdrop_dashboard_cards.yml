@@ -1,0 +1,12 @@
+flowdrop_node_type.node_types:
+  class: Drupal\flowdrop\Plugin\DashboardCard\EntityCollectionCard
+  # Last among the stats — node types are a building block, not an operational
+  # entity — but first among the configuration links.
+  sections:
+    flowdrop.stats: 80
+    flowdrop.configure: 10
+  entity_type: flowdrop_node_type
+  title: 'Node types'
+  description: 'Configure available node types for workflows'
+  route_name: entity.flowdrop_node_type.collection
+  icon: node-type

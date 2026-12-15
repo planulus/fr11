@@ -1,0 +1,81 @@
+# Default settings for FlowDrop UI Components module.
+#
+# Site builders edit this at /admin/flowdrop/config/ui-settings.
+#
+#   default_settings: JSON object keyed by FlowDrop settings category
+#     (theme, editor, ui, behavior, api). Deep-merged into the FlowDrop
+#     settings store before each mount.
+#   exposed_categories: list of categories visible in the Navbar settings
+#     modal. Empty list hides the gear icon entirely. The `ui` category is
+#     exposed so users can relocate the surfaces themselves: default_settings
+#     below seeds the node config form into the right sidebar (configPlacement)
+#     and the Command Console into the bottom drawer (consolePlacement:
+#     "below"; "sidebar" and "modal" are the other values), but each remains
+#     user-adjustable from the settings modal. `editor.zoomTiers` sets how the
+#     canvas draws nodes as you zoom out: each tier listed starts at that zoom
+#     (1 = 100%), a tier left out is off. The site ships the full card down to
+#     45%, an outline down to 25% and a map below; the library's own default
+#     also has a glyph tier ({"full": 0.75, "outline": 0.45, "glyph": 0.25,
+#     "map": 0}). `{"full": 0}` keeps the full card at every zoom.
+#   draft_auto_save: whether the editor auto-saves workflow drafts to browser
+#     storage. Drafts contain the full workflow JSON including node config
+#     values, so stricter sites may want to disable this outright.
+#   draft_storage: browser storage backend for drafts. 'session' (default) is
+#     tab-scoped and cleared when the tab closes; 'local' persists on the
+#     device — even after logout — until saved or cleared.
+#   webmcp_tools: whether the editor registers its commands as WebMCP tools
+#     with the browser's agent runtime (`document.modelContext`, Chrome behind
+#     a flag today). Every change still asks the person in a confirm dialog and
+#     the server keeps enforcing permissions; this is the site-wide off-switch.
+#   webmcp_bridge: whether the editor also loads the vendored WebMCP bridge
+#     widget (lib/webmcp-bridge/) so a desktop MCP client (Claude Code, Claude
+#     Desktop, Cursor, …) can reach the same tools through a localhost relay
+#     the user runs and authorises with a one-time token. Developer facility;
+#     off by default. Has no effect when webmcp_tools is off.
+#   console_enabled: whether the editor offers the Command Console tab (a
+#     command line for the editor's DSL). Off by default: most editors are not
+#     developers, and a visible console gets mistaken for a chat.
+#   assistant_enabled: whether the editor offers the AI Assistant tab. Only
+#     effective when flowdrop_chat is installed — the assistant talks to that
+#     module's chat endpoints and is hidden without them regardless of this
+#     switch. Browser agents (WebMCP, above) do not depend on the assistant.
+#   test_mode_enabled: whether the editor offers Test mode, the Playground
+#     docked into the canvas (an Edit | Test switch in the navbar). The
+#     workflow editor opens in it from `?mode=test`. A missing key counts as
+#     on. Needs a bundled FlowDrop library that has Test mode; older ones
+#     ignore the switch.
+#   theme: the site's default editor theme: "default", "minimal", "drafter" or
+#     "graphite"; empty lets the editor decide. When set it replaces `ui.theme`
+#     of default_settings, so the two cannot disagree. People can still pick
+#     their own theme in the editor settings.
+#   branding: white-label the editor chrome. `logo` (image path or URL), `name`
+#     (product name for the page title and the logo's alt text) and `link` (where
+#     the logo goes). All empty keeps the FlowDrop wordmark.
+default_settings: |
+  {
+    "theme": {
+      "preference": "host"
+    },
+    "editor": {
+      "zoomTiers": { "full": 0.45, "outline": 0.25, "map": 0 }
+    },
+    "ui": {
+      "configPlacement": "sidebar",
+      "consolePlacement": "below"
+    }
+  }
+exposed_categories:
+  - theme
+  - ui
+draft_auto_save: true
+draft_storage: session
+webmcp_tools: true
+webmcp_bridge: false
+console_enabled: false
+assistant_enabled: true
+test_mode_enabled: true
+theme: ''
+branding:
+  logo: ''
+  name: ''
+  link: ''

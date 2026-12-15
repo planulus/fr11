@@ -1,0 +1,64 @@
+{#
+/**
+ * @file
+ * FlowDrop Node State List Component
+ *
+ * The node states of a workflow snapshot, grouped by loop iteration. A
+ * snapshot records no durations, so no bars are drawn.
+ *
+ * Available variables:
+ * - groups: Array of {title?, count_label?, rows}. A row whose dot is not
+ *   success also prints its status label as small text, so the status is not
+ *   carried by colour alone. A group with no title has
+ *   no header. An empty label names the row by its state key alone. Each row is {order?, label, key, status_label, dot, injected?,
+ *   current?, error?, job_label?, job_url?}. job_url is set only for a job
+ *   the viewer may open; a job without one is named in plain text.
+ *
+ * Everything is printed with autoescape; never use |raw here.
+ */
+#}
+<div class="fd-node-state-list">
+  {% for group in groups %}
+    <div class="fd-run-rows__group fd-node-state-list__group">
+      {% if group.title %}
+        <div class="fd-run-rows__ghead fd-node-state-list__ghead">
+          <span class="fd-run-rows__gname">{{ group.title }}</span>
+          {% if group.count_label %}<span class="fd-node-state-list__count">{{ group.count_label }}</span>{% endif %}
+        </div>
+      {% endif %}
+      <ol class="fd-run-rows__list">
+        {% for row in group.rows %}
+          <li class="fd-run-rows__item">
+            <div class="fd-run-rows__row fd-node-state-list__row{{ row.current ? ' fd-node-state-list__row--current' : '' }}"{% if row.current %} aria-current="true"{% endif %}>
+              <span class="fd-node-state-list__order">{{ row.order|default('–') }}</span>
+              <div class="fd-run-rows__name fd-node-state-list__name">
+                <span class="fd-run-rows__dot fd-node-state-list__dot fd-node-state-list__dot--{{ row.dot }}" role="img" aria-label="{{ row.status_label }}"></span>
+                {% if row.dot != 'success' %}<span class="fd-node-state-list__status fd-node-state-list__status--{{ row.dot }}">{{ row.status_label|lower }}</span>{% endif %}
+                {% if row.label %}
+                  <span class="fd-run-rows__label fd-node-state-list__label">{{ row.label }}</span>
+                  <code class="fd-run-rows__node">{{ row.key }}</code>
+                {% else %}
+                  <code class="fd-run-rows__label fd-node-state-list__label fd-node-state-list__label--key">{{ row.key }}</code>
+                {% endif %}
+                {% if row.injected %}<span class="fd-node-state-list__chip">{{ 'injected'|t }}</span>{% endif %}
+                {% if row.current %}<span class="fd-node-state-list__chip fd-node-state-list__chip--current">{{ 'stopped here'|t }}</span>{% endif %}
+              </div>
+              <div class="fd-node-state-list__end">
+                {% if row.error %}<span class="fd-node-state-list__error">{{ row.error }}</span>{% endif %}
+                {% if row.job_label and row.job_url %}
+                  <a class="fd-node-state-list__job" href="{{ row.job_url }}">{{ row.job_label }}</a>
+                {% elseif row.job_label %}
+                  <span class="fd-node-state-list__job">{{ row.job_label }}</span>
+                {% else %}
+                  <span class="fd-node-state-list__none">{{ 'no job recorded'|t }}</span>
+                {% endif %}
+              </div>
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+  {% endfor %}
+
+  <p class="fd-node-state-list__caption">{{ 'No durations: the snapshot records none.'|t }}</p>
+</div>

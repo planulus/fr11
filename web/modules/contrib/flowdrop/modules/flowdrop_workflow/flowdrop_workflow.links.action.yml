@@ -1,0 +1,25 @@
+# FlowDrop Workflow Action Links
+
+flowdrop.workflow.add:
+  route_name: entity.flowdrop_workflow.add_form
+  title: 'Add workflow'
+  appears_on:
+    - entity.flowdrop_workflow.collection
+
+# Surfaced in the FlowDrop navbar (the editor/playground pages render
+# fullscreen, so local actions appear there instead of the action region).
+flowdrop.workflow.dashboard:
+  route_name: flowdrop.dashboard
+  title: 'FlowDrop Dashboard'
+  weight: 40
+  appears_on:
+    - flowdrop.workflow.editor
+    - flowdrop_playground.workflow.session.page
+
+flowdrop.workflow.back:
+  route_name: entity.flowdrop_workflow.collection
+  title: 'Back to Workflows'
+  weight: 50
+  appears_on:
+    - flowdrop.workflow.editor
+    - flowdrop_playground.workflow.session.page

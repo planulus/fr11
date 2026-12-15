@@ -1,0 +1,93 @@
+<?php
+
+/**
+ * @file
+ * Install, update, and uninstall functions for the FlowDrop Trigger module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
+
+/**
+ * Implements hook_runtime_requirements().
+ *
+ * Reports cron triggers in advanced mode whose cron expression is blank.
+ *
+ * Such a trigger used to fire on EVERY cron pass — an empty expression was read
+ * as "no constraint" and allowed the run. It is now read as "not scheduled",
+ * which is what every comparable scheduler means by a blank schedule, so those
+ * triggers stop firing on update. The form cannot produce the state (cron.run
+ * declares a default expression), but stored config, a migration or the API
+ * can, so a site can hold it without anyone having chosen it.
+ *
+ * This is a status-report entry rather than an update hook because it is not a
+ * data problem to fix once: the config is valid, its meaning changed, and the
+ * only repair is an author deciding what the schedule should have been. It
+ * clears itself as soon as they do.
+ *
+ * @phpstan-return array<string, array<string, mixed>>
+ */
+function flowdrop_trigger_runtime_requirements(): array {
+  $requirements = [];
+
+  $entityTypeManager = \Drupal::entityTypeManager();
+  if (!$entityTypeManager->hasDefinition("flowdrop_trigger_config")) {
+    return $requirements;
+  }
+
+  $blank = [];
+  /** @var \Drupal\flowdrop_trigger\Entity\FlowDropTriggerConfig $trigger */
+  foreach ($entityTypeManager->getStorage("flowdrop_trigger_config")->loadMultiple() as $trigger) {
+    if (!$trigger->isCronTrigger() || $trigger->getScheduleMode() !== "advanced") {
+      continue;
+    }
+    // Deliberately === "" and not empty(), matching CronScheduleMatcher: the
+    // malformed expression "0" is a different problem, reported by the matcher
+    // as an invalid expression rather than an absent one.
+    if (($trigger->getCronSchedule()["cron_expression"] ?? "") === "") {
+      $blank[] = $trigger->label() ?? $trigger->id();
+    }
+  }
+
+  if ($blank === []) {
+    return $requirements;
+  }
+
+  $requirements["flowdrop_trigger_blank_cron_expression"] = [
+    "title" => t("FlowDrop cron triggers"),
+    "severity" => RequirementSeverity::Warning,
+    "value" => t("@count trigger(s) are not scheduled", ["@count" => count($blank)]),
+    "description" => t(
+      "These cron triggers use advanced scheduling with an empty cron expression and will never fire: @list. Before FlowDrop 2.3 an empty expression ran the trigger on every cron pass. Set an expression, or switch the trigger to simple mode.",
+      ["@list" => implode(", ", $blank)],
+    ),
+  ];
+
+  return $requirements;
+}
+
+/**
+ * Implements hook_uninstall().
+ *
+ * Cleans up trigger-related data when the module is uninstalled.
+ */
+function flowdrop_trigger_uninstall(): void {
+  // Delete all trigger configurations.
+  $entityTypeManager = \Drupal::entityTypeManager();
+
+  if ($entityTypeManager->hasDefinition("flowdrop_trigger_config")) {
+    $storage = $entityTypeManager->getStorage("flowdrop_trigger_config");
+    $entities = $storage->loadMultiple();
+    $storage->delete($entities);
+  }
+
+  // Delete the trigger node type config.
+  if ($entityTypeManager->hasDefinition("flowdrop_node_type")) {
+    $nodeTypeStorage = $entityTypeManager->getStorage("flowdrop_node_type");
+    $triggerNodeType = $nodeTypeStorage->load("trigger");
+    if ($triggerNodeType !== NULL) {
+      $triggerNodeType->delete();
+    }
+  }
+}

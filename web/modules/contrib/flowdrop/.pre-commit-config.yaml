@@ -1,0 +1,54 @@
+# Pre-commit hooks for FlowDrop
+# Install: pip install pre-commit && pre-commit install
+# Run manually: pre-commit run --all-files
+
+repos:
+  # PHP Code Sniffer (Drupal coding standards)
+  - repo: local
+    hooks:
+      - id: phpcs
+        name: PHP CodeSniffer
+        entry: vendor/bin/phpcs --standard=phpcs.xml.dist
+        language: system
+        types: [php]
+        files: ^(src/|modules/)
+        pass_filenames: true
+
+      - id: phpstan
+        name: PHPStan
+        entry: vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+        language: system
+        types: [php]
+        files: ^(src/|modules/)
+        pass_filenames: false
+
+      - id: stylelint
+        name: Stylelint (CSS)
+        entry: ddev stylelint
+        language: system
+        types: [css]
+        exclude: ^(vendor/|web/|node_modules/|modules/flowdrop_ui_components/lib/flowdrop/build/|site/)
+        pass_filenames: true
+
+      - id: eslint
+        name: ESLint (JS)
+        entry: ddev eslint
+        language: system
+        types: [javascript]
+        exclude: ^(vendor/|web/|node_modules/|modules/flowdrop_ui_components/lib/flowdrop/(build|src|node_modules)/|site/)
+        pass_filenames: true
+
+  # General file quality
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^(vendor/|web/|node_modules/)
+      - id: end-of-file-fixer
+        exclude: ^(vendor/|web/|node_modules/)
+      - id: check-yaml
+        exclude: ^(vendor/|web/|node_modules/)
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ['--maxkb=500']
+        exclude: ^(vendor/|web/|node_modules/)

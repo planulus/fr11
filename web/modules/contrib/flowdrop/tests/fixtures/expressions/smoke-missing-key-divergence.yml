@@ -1,0 +1,27 @@
+description: >
+  Harness smoke test — the same missing variable produces FOUR different
+  outcomes, one per engine: expression_language throws (\RuntimeException
+  wrapping the SyntaxError), twig silently renders the empty string,
+  property_path returns NULL, jsonpath returns the NULL default. This is the
+  divergence the fixture schema exists to express (result vs throws, per
+  engine). Binds no registry rule: this fixture only proves the harness can
+  assert all outcome kinds.
+
+context:
+  user:
+    name: Ada
+
+engines:
+  expression_language:
+    expression: missing_name
+    throws:
+      message_contains: 'Expression syntax error'
+  twig:
+    expression: '{{ missing_name }}'
+    result: ''
+  property_path:
+    expression: missing_name
+    result: null
+  jsonpath:
+    expression: $.missing_name
+    result: null

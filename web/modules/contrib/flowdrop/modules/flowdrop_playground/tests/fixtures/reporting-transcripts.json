@@ -1,0 +1,839 @@
+{
+  "success": [
+    {
+      "role": "user",
+      "content": "Hello",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "userName": null
+      }
+    },
+    {
+      "role": "system",
+      "content": "started",
+      "display": "notice",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_chat",
+            "label": "Test workflow: pin_chat"
+          }
+        ],
+        "level": "info"
+      }
+    },
+    {
+      "role": "log",
+      "content": "completed in <duration>",
+      "display": null,
+      "status": "completed",
+      "node_id": "chat_input.1",
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_chat",
+            "label": "Test workflow: pin_chat"
+          }
+        ],
+        "level": "info",
+        "nodeLabel": "chat_input: chat_input.1"
+      }
+    },
+    {
+      "role": "log",
+      "content": "completed in <duration>",
+      "display": null,
+      "status": "completed",
+      "node_id": "chat_output.1",
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_chat",
+            "label": "Test workflow: pin_chat"
+          }
+        ],
+        "level": "info",
+        "nodeLabel": "chat_output: chat_output.1"
+      }
+    },
+    {
+      "role": "system",
+      "content": "completed in <duration>",
+      "display": "notice",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_chat",
+            "label": "Test workflow: pin_chat"
+          }
+        ],
+        "level": "info"
+      }
+    },
+    {
+      "role": "assistant",
+      "content": "Hello",
+      "display": null,
+      "status": "completed",
+      "node_id": "chat_output.1",
+      "has_execution_id": true,
+      "metadata": {
+        "execution_id": "<id>",
+        "node_type_id": "chat_output",
+        "result_key": "chat_output.1",
+        "source": "workflow_execution",
+        "workflow_id": "pin_chat"
+      }
+    }
+  ],
+  "no_output": [
+    {
+      "role": "user",
+      "content": "Anything?",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "userName": null
+      }
+    },
+    {
+      "role": "system",
+      "content": "started",
+      "display": "notice",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_empty",
+            "label": "Test workflow: pin_empty"
+          }
+        ],
+        "level": "info"
+      }
+    },
+    {
+      "role": "system",
+      "content": "paused after <duration>",
+      "display": "card",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_empty",
+            "label": "Test workflow: pin_empty"
+          }
+        ],
+        "level": "warning",
+        "tags": [
+          {
+            "id": "status",
+            "label": "paused",
+            "color": "warning",
+            "variant": "solid",
+            "type": "status"
+          },
+          {
+            "id": "duration",
+            "label": "<duration>",
+            "color": "muted",
+            "variant": "subtle",
+            "type": "duration"
+          }
+        ]
+      }
+    },
+    {
+      "role": "system",
+      "content": "Workflow execution completed with no output.",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "level": "info"
+      }
+    }
+  ],
+  "hitl_first": [
+    {
+      "role": "user",
+      "content": "Q",
+      "display": null,
+      "status": "awaiting_input",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "userName": null
+      }
+    },
+    {
+      "role": "system",
+      "content": "started",
+      "display": "notice",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_hitl_first",
+            "label": "Test workflow: pin_hitl_first"
+          }
+        ],
+        "level": "info"
+      }
+    },
+    {
+      "role": "system",
+      "content": "Continue?",
+      "display": null,
+      "status": "pending",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "allow_cancel": true,
+        "cancel_label": "No",
+        "confirm_label": "Yes",
+        "default_value": null,
+        "execution_id": "<id>",
+        "interrupt_id": "<id>",
+        "interrupt_type": "confirmation",
+        "node_id": "confirm",
+        "options": null,
+        "schema": {
+          "type": "boolean",
+          "presentation": "confirmation",
+          "confirmLabel": "Yes",
+          "declineLabel": "No"
+        },
+        "type": "interrupt_request",
+        "workflow_id": "pin_hitl_first"
+      }
+    }
+  ],
+  "failure": [
+    {
+      "role": "user",
+      "content": "Boom please",
+      "display": null,
+      "status": "failed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "userName": null
+      }
+    },
+    {
+      "role": "system",
+      "content": "started",
+      "display": "notice",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_boom",
+            "label": "Test workflow: pin_boom"
+          }
+        ],
+        "level": "info"
+      }
+    },
+    {
+      "role": "log",
+      "content": "completed in <duration>",
+      "display": null,
+      "status": "completed",
+      "node_id": "chat_input.1",
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_boom",
+            "label": "Test workflow: pin_boom"
+          }
+        ],
+        "level": "info",
+        "nodeLabel": "chat_input: chat_input.1"
+      }
+    },
+    {
+      "role": "log",
+      "content": "failed: exploding_node always fails",
+      "display": null,
+      "status": "completed",
+      "node_id": "boom",
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_boom",
+            "label": "Test workflow: pin_boom"
+          }
+        ],
+        "level": "error",
+        "nodeLabel": "exploding_node: boom"
+      }
+    },
+    {
+      "role": "system",
+      "content": "failed after <duration>",
+      "display": "card",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_boom",
+            "label": "Test workflow: pin_boom"
+          }
+        ],
+        "level": "error",
+        "tags": [
+          {
+            "id": "status",
+            "label": "failed",
+            "color": "error",
+            "variant": "solid",
+            "type": "status"
+          },
+          {
+            "id": "duration",
+            "label": "<duration>",
+            "color": "muted",
+            "variant": "subtle",
+            "type": "duration"
+          }
+        ]
+      }
+    },
+    {
+      "role": "system",
+      "content": "Execution failed",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "error_type": "Drupal\\flowdrop_runtime\\Exception\\OrchestrationException",
+        "level": "error",
+        "user_message_id": "<id>",
+        "workflow_id": "pin_boom"
+      }
+    }
+  ],
+  "resume": [
+    {
+      "role": "user",
+      "content": "Needs approval",
+      "display": null,
+      "status": "awaiting_input",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "userName": null
+      }
+    },
+    {
+      "role": "system",
+      "content": "started",
+      "display": "notice",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_hitl",
+            "label": "Test workflow: pin_hitl"
+          }
+        ],
+        "level": "info"
+      }
+    },
+    {
+      "role": "log",
+      "content": "completed in <duration>",
+      "display": null,
+      "status": "completed",
+      "node_id": "chat_input.1",
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_hitl",
+            "label": "Test workflow: pin_hitl"
+          }
+        ],
+        "level": "info",
+        "nodeLabel": "chat_input: chat_input.1"
+      }
+    },
+    {
+      "role": "system",
+      "content": "Continue?",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "allow_cancel": true,
+        "cancel_label": "No",
+        "confirm_label": "Yes",
+        "default_value": null,
+        "execution_id": "<id>",
+        "interrupt_id": "<id>",
+        "interrupt_type": "confirmation",
+        "node_id": "confirm",
+        "options": null,
+        "response_value": true,
+        "schema": {
+          "type": "boolean",
+          "presentation": "confirmation",
+          "confirmLabel": "Yes",
+          "declineLabel": "No"
+        },
+        "type": "interrupt_request",
+        "workflow_id": "pin_hitl"
+      }
+    },
+    {
+      "role": "log",
+      "content": "completed in <duration>",
+      "display": null,
+      "status": "completed",
+      "node_id": "confirm",
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_hitl",
+            "label": "Test workflow: pin_hitl"
+          }
+        ],
+        "level": "info",
+        "nodeLabel": "confirmation: confirm"
+      }
+    },
+    {
+      "role": "log",
+      "content": "completed in <duration>",
+      "display": null,
+      "status": "completed",
+      "node_id": "chat_output.1",
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_hitl",
+            "label": "Test workflow: pin_hitl"
+          }
+        ],
+        "level": "info",
+        "nodeLabel": "chat_output: chat_output.1"
+      }
+    },
+    {
+      "role": "system",
+      "content": "completed in <duration>",
+      "display": "notice",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_hitl",
+            "label": "Test workflow: pin_hitl"
+          }
+        ],
+        "level": "info"
+      }
+    },
+    {
+      "role": "assistant",
+      "content": "Needs approval",
+      "display": null,
+      "status": "completed",
+      "node_id": "chat_output.1",
+      "has_execution_id": true,
+      "metadata": {
+        "execution_id": "<id>",
+        "interrupt_id": "<id>",
+        "node_type_id": "chat_output",
+        "result_key": "chat_output.1",
+        "source": "workflow_resume",
+        "workflow_id": "pin_hitl"
+      }
+    }
+  ],
+  "stop": [
+    {
+      "role": "system",
+      "content": "cancelled after <duration>",
+      "display": "notice",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "level": "warning"
+      }
+    },
+    {
+      "role": "system",
+      "content": "Execution stopped by user.",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": []
+    }
+  ],
+  "reset": [
+    {
+      "role": "user",
+      "content": "stuck",
+      "display": null,
+      "status": "cancelled",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": []
+    },
+    {
+      "role": "user",
+      "content": "also stuck",
+      "display": null,
+      "status": "cancelled",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": []
+    },
+    {
+      "role": "system",
+      "content": "Session reset: 2 pending message(s) cancelled. You can continue the conversation.",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "level": "info",
+        "type": "session_reset"
+      }
+    },
+    {
+      "role": "system",
+      "content": "Session reset to idle state. You can continue the conversation.",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "level": "info",
+        "type": "session_reset"
+      }
+    }
+  ],
+  "cron_timeout": [
+    {
+      "role": "user",
+      "content": "hello",
+      "display": null,
+      "status": "failed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": []
+    },
+    {
+      "role": "system",
+      "content": "Message processing timeout after 3 retries",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "level": "error",
+        "user_message_id": "<id>"
+      }
+    }
+  ],
+  "resume_failure": [
+    {
+      "role": "user",
+      "content": "Approve the boom",
+      "display": null,
+      "status": "awaiting_input",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "userName": null
+      }
+    },
+    {
+      "role": "system",
+      "content": "started",
+      "display": "notice",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_resume_boom",
+            "label": "Test workflow: pin_resume_boom"
+          }
+        ],
+        "level": "info"
+      }
+    },
+    {
+      "role": "log",
+      "content": "completed in <duration>",
+      "display": null,
+      "status": "completed",
+      "node_id": "chat_input.1",
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_resume_boom",
+            "label": "Test workflow: pin_resume_boom"
+          }
+        ],
+        "level": "info",
+        "nodeLabel": "chat_input: chat_input.1"
+      }
+    },
+    {
+      "role": "system",
+      "content": "Continue?",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "allow_cancel": true,
+        "cancel_label": "No",
+        "confirm_label": "Yes",
+        "default_value": null,
+        "execution_id": "<id>",
+        "interrupt_id": "<id>",
+        "interrupt_type": "confirmation",
+        "node_id": "confirm",
+        "options": null,
+        "response_value": true,
+        "schema": {
+          "type": "boolean",
+          "presentation": "confirmation",
+          "confirmLabel": "Yes",
+          "declineLabel": "No"
+        },
+        "type": "interrupt_request",
+        "workflow_id": "pin_resume_boom"
+      }
+    },
+    {
+      "role": "log",
+      "content": "completed in <duration>",
+      "display": null,
+      "status": "completed",
+      "node_id": "confirm",
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_resume_boom",
+            "label": "Test workflow: pin_resume_boom"
+          }
+        ],
+        "level": "info",
+        "nodeLabel": "confirmation: confirm"
+      }
+    },
+    {
+      "role": "log",
+      "content": "failed: exploding_node always fails",
+      "display": null,
+      "status": "completed",
+      "node_id": "boom",
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_resume_boom",
+            "label": "Test workflow: pin_resume_boom"
+          }
+        ],
+        "level": "error",
+        "nodeLabel": "exploding_node: boom"
+      }
+    },
+    {
+      "role": "system",
+      "content": "failed after <duration>",
+      "display": "card",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_resume_boom",
+            "label": "Test workflow: pin_resume_boom"
+          }
+        ],
+        "level": "error",
+        "tags": [
+          {
+            "id": "status",
+            "label": "failed",
+            "color": "error",
+            "variant": "solid",
+            "type": "status"
+          },
+          {
+            "id": "duration",
+            "label": "<duration>",
+            "color": "muted",
+            "variant": "subtle",
+            "type": "duration"
+          }
+        ]
+      }
+    },
+    {
+      "role": "system",
+      "content": "Execution failed",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "interrupt_id": "<id>",
+        "level": "error",
+        "type": "resume_error"
+      }
+    }
+  ],
+  "resume_error": [
+    {
+      "role": "user",
+      "content": "Needs approval",
+      "display": null,
+      "status": "awaiting_input",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "userName": null
+      }
+    },
+    {
+      "role": "system",
+      "content": "started",
+      "display": "notice",
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_resume_error",
+            "label": "Test workflow: pin_resume_error"
+          }
+        ],
+        "level": "info"
+      }
+    },
+    {
+      "role": "log",
+      "content": "completed in <duration>",
+      "display": null,
+      "status": "completed",
+      "node_id": "chat_input.1",
+      "has_execution_id": true,
+      "metadata": {
+        "hierarchy": [
+          {
+            "id": "wf:pin_resume_error",
+            "label": "Test workflow: pin_resume_error"
+          }
+        ],
+        "level": "info",
+        "nodeLabel": "chat_input: chat_input.1"
+      }
+    },
+    {
+      "role": "system",
+      "content": "Continue?",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "allow_cancel": true,
+        "cancel_label": "No",
+        "confirm_label": "Yes",
+        "default_value": null,
+        "execution_id": "<id>",
+        "interrupt_id": "<id>",
+        "interrupt_type": "confirmation",
+        "node_id": "confirm",
+        "options": null,
+        "response_value": true,
+        "schema": {
+          "type": "boolean",
+          "presentation": "confirmation",
+          "confirmLabel": "Yes",
+          "declineLabel": "No"
+        },
+        "type": "interrupt_request",
+        "workflow_id": "pin_resume_error"
+      }
+    },
+    {
+      "role": "system",
+      "content": "Execution failed",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "interrupt_id": "<id>",
+        "level": "error",
+        "type": "resume_error"
+      }
+    }
+  ],
+  "cron_recovery": [
+    {
+      "role": "system",
+      "content": "Session recovered from stuck 'running' state by cron.",
+      "display": null,
+      "status": "completed",
+      "node_id": null,
+      "has_execution_id": false,
+      "metadata": {
+        "level": "warning",
+        "type": "session_recovery"
+      }
+    }
+  ]
+}

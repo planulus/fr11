@@ -1,0 +1,5 @@
+vendor/**/*
+web/**/*
+**/node_modules/**/*
+modules/flowdrop_ui_components/lib/flowdrop/build/**/*
+site/**/*

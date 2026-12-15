@@ -1,0 +1,38 @@
+dependencies:
+  module:
+    - flowdrop_node_processor
+id: text_output
+label: 'Text Output'
+description: 'Basic text output'
+category: outputs
+icon: 'mdi:alphabetical-variant'
+plugin_version: 1.0.0
+enabled: true
+parameters:
+  format:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: plain
+  maxLength:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: 1000
+  text:
+    configurable: false
+    connectable: true
+    required: false
+outputs: {  }
+tags: {  }
+executor_plugin: 'flowdrop_node_processor:text_output'
+visual_type: default
+supported_visual_types:
+  - default
+  - simple
+  - square
+unified_input_exposed: false
+unified_output_exposed: false
+tool_exposed: false

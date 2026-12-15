@@ -1,0 +1,40 @@
+description: >
+  A config value whose JSON type contradicts the schema. R6.d rejects it, and
+  the schema it is judged against is the DERIVED, edge-aware one built by
+  NodeMetadataResolver from the real plugin — which is exactly the object the
+  unit test replaces with a prophecy. Pinning it here means the derived schema
+  really carries `type` through from a live plugin's parameter schema.
+
+covers:
+  - "spec-registry: R6.d (a config value of the wrong JSON type is refused)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  counter:
+    parameter_schema:
+      threshold:
+        type: integer
+    parameters:
+      threshold:
+        connectable: false
+        configurable: true
+        exposed_by_default: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_config_wrong_type
+  nodes:
+    - id: gate
+      type: counter
+      data:
+        config:
+          threshold: not_a_number
+  edges: []
+
+expect:
+  launch:
+    refused: true
+    rule: R6
+    ports: [gate.threshold]

@@ -1,0 +1,19 @@
+description: >
+  expression_language wraps every non-SyntaxError throwable raised during
+  evaluation in \RuntimeException with the "Expression evaluation error:"
+  prefix — there is no lenient path; anything that goes wrong at runtime
+  throws. The expression compiles fine (validate() passes), the failure
+  only exists at evaluation time.
+
+covers:
+  - "spec-registry: LANG-6 (EL non-syntax failure becomes 'Expression evaluation error')"
+
+context:
+  a: 1
+
+engines:
+  expression_language:
+    expression: 'a / 0'
+    validate: true
+    throws:
+      message_contains: 'Expression evaluation error'

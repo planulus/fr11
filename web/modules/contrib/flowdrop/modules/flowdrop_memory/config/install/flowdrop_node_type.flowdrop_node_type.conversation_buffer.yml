@@ -1,0 +1,76 @@
+dependencies:
+  module:
+    - flowdrop_memory
+id: conversation_buffer
+label: 'Conversation Buffer'
+description: 'Append a message to the conversation buffer. Scope ID is automatically derived from the execution context.'
+category: memory
+icon: 'mdi:message-plus'
+plugin_version: 1.1.0
+enabled: true
+parameters:
+  backend:
+    configurable: true
+    connectable: false
+    required: false
+    default: static
+  content:
+    configurable: false
+    connectable: true
+    required: false
+  key:
+    configurable: true
+    connectable: true
+    required: false
+    default: chat_history
+  max_messages:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: 0
+  message:
+    configurable: false
+    connectable: true
+    required: false
+  role:
+    configurable: true
+    connectable: true
+    required: false
+  scope:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: session
+outputs:
+  appended:
+    exposed: true
+    exposed_by_default: false
+  appended_any:
+    exposed: true
+  count:
+    exposed: true
+    exposed_by_default: false
+  key:
+    exposed: false
+  messages:
+    exposed: true
+  resolved_scope_id:
+    exposed: false
+  scope:
+    exposed: false
+tags: {  }
+executor_plugin: 'flowdrop_memory:conversation_buffer'
+visual_type: default
+supported_visual_types:
+  - default
+unified_input_exposed: true
+unified_output_exposed: true
+tool_exposed: true
+confirmation:
+  policy: skip
+  author_controls:
+    - waive
+    - require
+  dynamic_controls: {  }

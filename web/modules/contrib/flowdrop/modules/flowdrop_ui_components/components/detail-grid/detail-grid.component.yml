@@ -1,0 +1,54 @@
+name: Detail Grid
+status: stable
+description: 'Deprecated: the run pages no longer use it, and it prints values without escaping them. Removed in 3.0. A responsive grid layout for displaying key-value pairs and detail items. Used in entity detail pages.'
+group: FlowDrop
+
+props:
+  type: object
+  properties:
+    columns:
+      type: string
+      title: Columns
+      description: 'Number of columns (auto, 1, 2, 3, 4)'
+      enum:
+        - auto
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+      default: auto
+    items:
+      type: array
+      title: Items
+      description: 'Array of detail items with label, value, and optional props'
+      items:
+        type: object
+        properties:
+          label:
+            type: string
+            description: 'The item label'
+          value:
+            type: string
+            description: 'The item value (can contain HTML)'
+          url:
+            type: string
+            description: 'Optional URL to make the value a link'
+          icon:
+            type: string
+            description: 'Optional icon SVG markup'
+          variant:
+            type: string
+            description: 'Optional variant (default, success, warning, error, info)'
+          mono:
+            type: boolean
+            description: 'Use monospace font for value'
+          span:
+            type: string
+            description: 'Column span (1, 2, full)'
+
+libraryOverrides:
+  css:
+    component:
+      detail-grid.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

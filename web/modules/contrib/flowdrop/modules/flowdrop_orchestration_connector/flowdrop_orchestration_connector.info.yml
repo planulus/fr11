@@ -1,0 +1,20 @@
+name: 'FlowDrop Orchestration Connector'
+type: module
+description: "Exposes FlowDrop workflows to external automation platforms via the Orchestration module. Creates an 'Orchestration Invoke' trigger type that external platforms can call."
+package: FlowDrop
+core_version_requirement: ^11.3
+lifecycle: stable
+
+dependencies:
+  - flowdrop:flowdrop
+  - flowdrop:flowdrop_orchestration
+  - flowdrop:flowdrop_pipeline
+  - flowdrop:flowdrop_workflow
+  - flowdrop:flowdrop_trigger
+  - flowdrop:flowdrop_runtime
+  - drupal:orchestration
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

@@ -1,0 +1,68 @@
+dependencies:
+  module:
+    - flowdrop_workflow_executor
+id: workflow_executor
+label: 'Workflow Executor'
+description: 'Execute another FlowDrop workflow with configurable execution mode'
+category: processing
+icon: 'mdi:play-circle-outline'
+plugin_version: ''
+enabled: true
+parameters:
+  execution_mode:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: job_fire_forget
+  input_data:
+    configurable: false
+    connectable: true
+    required: false
+    default: {  }
+  poll_interval_ms:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: 2000
+  timeout:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: 300
+  workflow_id:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: true
+outputs:
+  error_message:
+    exposed: true
+  execution_time_ms:
+    exposed: true
+    exposed_by_default: false
+  job_id:
+    exposed: true
+    exposed_by_default: false
+  outputs:
+    exposed: true
+  session_id:
+    exposed: true
+    exposed_by_default: false
+  status:
+    exposed: true
+  success:
+    exposed: true
+tags:
+  - processing
+  - workflow
+  - automation
+executor_plugin: 'flowdrop_workflow_executor:workflow_executor'
+visual_type: default
+supported_visual_types:
+  - default
+unified_input_exposed: true
+unified_output_exposed: true
+tool_exposed: true

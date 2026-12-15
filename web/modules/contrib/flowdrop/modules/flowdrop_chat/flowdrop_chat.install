@@ -1,0 +1,27 @@
+<?php
+
+/**
+ * @file
+ * Install, update, and uninstall functions for FlowDrop Chat module.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_uninstall().
+ *
+ * Removes all chat history memory records written under the 'chat' scope.
+ * Scope-keyed history entries are not removed by Drupal's config system, so
+ * they must be explicitly deleted here.
+ */
+function flowdrop_chat_uninstall(): void {
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_memory_record');
+  $ids = $storage->getQuery()
+    ->condition('scope', 'chat')
+    ->accessCheck(FALSE)
+    ->execute();
+
+  if (!empty($ids)) {
+    $storage->delete($storage->loadMultiple($ids));
+  }
+}

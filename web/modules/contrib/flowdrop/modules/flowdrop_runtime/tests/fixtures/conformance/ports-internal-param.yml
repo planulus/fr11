@@ -1,0 +1,65 @@
+description: >
+  Internal parameters (double-underscore prefix) bypass the
+  connectable/exposed/configurable gates entirely: a runtime value always
+  wins if present, config is NEVER an eligible source, and absent runtime
+  falls straight to the default. Both flags here are false to prove the
+  bypass — a non-internal parameter with these flags would be default-only.
+
+covers:
+  - "parameter-resolution-truth-table: Layer 2 row (internal)"
+  - "internal-parameters.md"
+  - "spec-registry: CFG-8 (__ params bypass gates: runtime else default)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      __context:
+        type: string
+      __session:
+        type: string
+        default: default_session
+    parameters:
+      __context:
+        connectable: false
+        configurable: false
+      __session:
+        connectable: false
+        configurable: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: internal_param
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          __context: config_never_eligible
+          __session: config_never_eligible
+  edges:
+    - source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-__context
+
+runtime:
+  node_outputs:
+    source: { result: runtime_context }
+
+expect:
+  status: completed
+  executed: [source, consumer]
+  resolution:
+    consumer:
+      __context: { value: runtime_context, source: runtime }
+      __session: { value: default_session, source: default }

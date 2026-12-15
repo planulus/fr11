@@ -1,0 +1,13 @@
+# FlowDrop Job Local Tasks
+
+# Job list tabs
+flowdrop.jobs.list:
+  route_name: entity.flowdrop_job.collection
+  title: 'List'
+  base_route: entity.flowdrop_job.collection
+
+# Job type tabs
+flowdrop.structure.job_types.list:
+  route_name: entity.flowdrop_job_type.collection
+  title: 'List'
+  base_route: entity.flowdrop_job_type.collection

@@ -1,0 +1,55 @@
+description: >
+  A numeric config value outside its `minimum`/`maximum`. R6.f rejects it —
+  and the rule's sharp edge is that bounds are checked for int/float values
+  ONLY: a numeric *string* is never bounds-checked, because the type check
+  (R6.d) has already refused it if the schema said number, and a schema that
+  said string never asked for bounds. `floor` carries a string that would
+  violate its minimum if bounds applied to strings; the refusal must name
+  `ceiling` and nothing else.
+
+covers:
+  - "spec-registry: R6.f (minimum/maximum are enforced, for numeric values only)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  ranged:
+    parameter_schema:
+      ceiling:
+        type: integer
+        minimum: 1
+        maximum: 10
+      floor:
+        type: string
+        minimum: 100
+    parameters:
+      ceiling:
+        connectable: false
+        configurable: true
+        exposed_by_default: false
+      floor:
+        connectable: false
+        configurable: true
+        exposed_by_default: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_config_bounds_violation
+  nodes:
+    - id: limiter
+      type: ranged
+      data:
+        config:
+          ceiling: 99
+          floor: "3"
+  edges: []
+
+expect:
+  launch:
+    refused: true
+    rule: R6
+    ports: [limiter.ceiling]
+    # `floor` is a string carrying "3" against a minimum of 100: bounds do
+    # not apply to strings, so nothing may point at it.
+    ports_absent: [limiter.floor]

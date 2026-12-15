@@ -1,0 +1,88 @@
+includes:
+  # This placeholder filename will be replaced with the value of variable $_PHPSTAN_BASELINE_FILENAME
+  - phpstan-baseline.neon
+parameters:
+    level: 10
+    # Analyze the whole supported range, not just the dev container's PHP.
+    # DDEV runs 8.4 while drupal.org CI runs 8.3, and analyzing only 8.4 hid 89
+    # real findings (readonly + DependencySerializationTrait) until CI caught
+    # them. min = Drupal 11.3's own floor; max = the dev/CI ceiling.
+    phpVersion:
+        min: 80300
+        max: 80400
+    fileExtensions:
+        - php
+        - module
+        - inc
+        - install
+        - theme
+        - profile
+    reportUnmatchedIgnoredErrors: false
+    treatPhpDocTypesAsCertain: false
+    ignoreErrors:
+        # ToolProjector is deprecated (2.6.0, removed in 3.0) in favour of
+        # ToolPlanBuilder + ToolCollectionFactory, but its test stays: it pins
+        # the describe/hydrate behaviour the adapter delegates to. Test-only.
+        -
+            message: '#deprecated class Drupal\\flowdrop_runtime\\Service\\Runtime\\ToolProjector#'
+            path: modules/flowdrop_runtime/tests/src/Unit/Service/Runtime/ToolProjectorTest.php
+        # new static() is a best practice in Drupal, so we cannot fix that.
+        - "#^Unsafe usage of new static#"
+        # PHPUnit assertInstanceOf on types that are already narrowed (contract tests).
+        - "#will always evaluate to true#"
+        # Extending @internal base classes within the same project is intentional.
+        - "#extends @internal class#"
+        # KernelTestBase::$container type mismatch from Drupal test bootstrapping.
+        - "#Property Drupal\\\\KernelTests\\\\KernelTestBase::\\$container#"
+        # symfony/expression-language is a declared dependency but may not be
+        # installed in the host Drupal project.
+        - "#Symfony\\\\Component\\\\ExpressionLanguage\\\\#"
+        # flowdrop_ai_provider is a real Drupal module dependency of
+        # flowdrop_chat (declared in its .info.yml), but flowdrop_ai_provider
+        # itself depends on flowdrop, so flowdrop's composer.json cannot
+        # require it back without a circular dependency. Its classes are
+        # therefore never resolvable when analyzing this package standalone.
+        - "#Drupal\\\\flowdrop_ai_provider\\\\#"
+        # Same standalone-analysis gap one level down: flowdrop_chat reaches
+        # drupal/ai only through flowdrop_ai_provider, and 4ec4b8ef keeps the
+        # AI stack out of composer.json on purpose (composer.local.json holds
+        # it for the dev site). On drupal.org CI the Drupal\ai classes are
+        # therefore unresolvable; every value that flows out of them is
+        # narrowed at the call site in ChatLlmClient.
+        - "#Drupal\\\\ai\\\\#"
+        # Field storage definitions retrieved from schema repository use the
+        # base interface which does not include setProvider().
+        - "#Call to an undefined method Drupal\\\\Core\\\\Field\\\\FieldStorageDefinitionInterface::setProvider#"
+        # FlowDropWorkflowKernelTest deliberately exercises the entity's raw
+        # storage passthrough (setNodes/setEdges/setMetadata do not validate
+        # shape) with arbitrary/malformed fixtures, which will never satisfy
+        # the documented array<int, array<string,mixed>> node/edge shape.
+        - "#^Parameter \\#1 \\$(nodes|edges) of method Drupal\\\\flowdrop_workflow\\\\WorkflowDefinitionInterface::set(Nodes|Edges)\\(\\) expects array<int, array<string, mixed>>#"
+        # EntityListBuilder/ConfigEntityListBuilder's own __construct() (Drupal
+        # core, out of scope for analysis) requires EntityStorageInterface
+        # $storage; a subclass constructor cannot avoid that parameter type
+        # while still calling parent::__construct(). Each createInstance()
+        # already resolves storage via EntityTypeManagerInterface::getStorage()
+        # at the call site, per the rule's own recommendation.
+        -
+            identifier: drupal.entityStorageDirectInjection
+            paths:
+                - modules/flowdrop_job/src/FlowDropJobTypeListBuilder.php
+                - modules/flowdrop_node_category/src/FlowDropNodeCategoryListBuilder.php
+                - modules/flowdrop_node_type/src/FlowDropNodeTypeListBuilder.php
+                - modules/flowdrop_pipeline/src/FlowDropPipelineTypeListBuilder.php
+                - modules/flowdrop_runtime/src/FlowDropWorkflowSnapshotListBuilder.php
+                - modules/flowdrop_stategraph/src/StateCheckpointListBuilder.php
+                - modules/flowdrop_trigger/src/Controller/TriggerConfigListBuilder.php
+                - modules/flowdrop_workflow/src/FlowDropWorkflowListBuilder.php
+    excludePaths:
+      - scripts/*
+      - modules/*/examples/*
+      - '**/node_modules/**'
+      - modules/*/app/*/node_modules/**
+      - sites/*
+      - web/sites/*
+      # Copies of Drupal core scaffold files (example.settings.local.php etc.),
+      # not project code — same rationale as the default.settings.php exclusion.
+      - src/sites/*
+      - '**/default.settings.php'

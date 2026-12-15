@@ -1,0 +1,181 @@
+# FlowDrop Workflow Routes
+# All routes under /admin/flowdrop/workflows namespace
+
+# ============================================================================
+# WORKFLOW ENTITY ROUTES
+# ============================================================================
+
+# The collection, add-form, edit-form and delete-form routes are NOT declared
+# here: the entity type's link templates + AdminHtmlRouteProvider already
+# generate them (entity.flowdrop_workflow.{collection,add_form,edit_form,
+# delete_form}). Declaring them again created duplicate routes on the same paths
+# where the entity-generated ones won, orphaning the local-task tabs that pointed
+# at the manual names. Reference the entity.* names instead.
+
+flowdrop.workflow.duplicate:
+  path: '/admin/flowdrop/workflows/{flowdrop_workflow}/duplicate'
+  defaults:
+    _entity_form: 'flowdrop_workflow.duplicate'
+    _title: 'Duplicate Workflow'
+  requirements:
+    # Duplicating reads the source graph and creates a new workflow.
+    _entity_access: 'flowdrop_workflow.view'
+    _entity_create_access: 'flowdrop_workflow'
+  options:
+    parameters:
+      flowdrop_workflow:
+        type: entity:flowdrop_workflow
+
+# ============================================================================
+# WORKFLOW EDITOR
+# ============================================================================
+
+flowdrop.workflow.editor:
+  path: '/admin/flowdrop/workflows/{flowdrop_workflow}/editor'
+  defaults:
+    _title: 'Workflow Editor'
+    _controller: '\Drupal\flowdrop_workflow\Controller\WorkflowController::openWorkflowEntity'
+  requirements:
+    _entity_access: 'flowdrop_workflow.update'
+  options:
+    parameters:
+      flowdrop_workflow:
+        type: entity:flowdrop_workflow
+
+# Post-hoc clinic: diagnoses the STORED workflow (missing plugins, bad config,
+# dangling edges, …) and offers per-issue recovery actions through a two-step
+# review -> confirm form. The WorkflowDoctor service is UI-agnostic; this is the
+# admin surface for it.
+flowdrop.workflow.doctor:
+  path: '/admin/flowdrop/workflows/{flowdrop_workflow}/doctor'
+  defaults:
+    _form: '\Drupal\flowdrop_workflow\Form\WorkflowDoctorForm'
+    _title: 'Doctor'
+  requirements:
+    _entity_access: 'flowdrop_workflow.update'
+  options:
+    parameters:
+      flowdrop_workflow:
+        type: entity:flowdrop_workflow
+
+# ============================================================================
+# API ROUTES - Used by the workflow editor
+# ============================================================================
+# These routes use route-level _permission checks (OR'd with the admin
+# supersets) because {id} is a raw string, not an upcast entity. That is
+# semantically equivalent to entity access ONLY while the create/edit/delete
+# permissions are global ("any workflow"). If per-workflow access ever lands
+# (e.g. own/any granularity with the dual-storage content-entity backend),
+# route-level permissions cannot express it — these routes must switch to
+# loading the entity and checking entity access in the controller.
+
+flowdrop_workflow.api.workflows:
+  path: '/api/flowdrop/workflows'
+  defaults:
+    _controller: '\Drupal\flowdrop_workflow\Controller\Api\WorkflowsController::getWorkflows'
+  requirements:
+    # 'edit' is included so editor users can load workflows without a
+    # separate 'view' grant.
+    _permission: 'view flowdrop_workflow+edit flowdrop_workflow+administer flowdrop_workflow+administer flowdrop'
+  methods: [GET]
+  options:
+    no_cache: TRUE
+
+flowdrop_workflow.api.workflows.create:
+  path: '/api/flowdrop/workflows'
+  defaults:
+    _controller: '\Drupal\flowdrop_workflow\Controller\Api\WorkflowsController::createWorkflow'
+  requirements:
+    _permission: 'create flowdrop_workflow+administer flowdrop_workflow+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+  methods: [POST]
+
+flowdrop_workflow.api.workflows.import:
+  path: '/api/flowdrop/workflows/import'
+  defaults:
+    _controller: '\Drupal\flowdrop_workflow\Controller\Api\WorkflowsController::importWorkflow'
+  requirements:
+    _permission: 'import flowdrop_workflow+administer flowdrop_workflow+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+  methods: [POST]
+
+flowdrop_workflow.api.workflows.export:
+  path: '/api/flowdrop/workflows/{id}/export'
+  defaults:
+    _controller: '\Drupal\flowdrop_workflow\Controller\Api\WorkflowsController::exportWorkflow'
+  requirements:
+    _permission: 'view flowdrop_workflow+edit flowdrop_workflow+administer flowdrop_workflow+administer flowdrop'
+  methods: [GET]
+
+flowdrop_workflow.api.workflows.get:
+  path: '/api/flowdrop/workflows/{id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_workflow\Controller\Api\WorkflowsController::getWorkflow'
+  requirements:
+    # 'edit' is included so editor users can load workflows without a
+    # separate 'view' grant.
+    _permission: 'view flowdrop_workflow+edit flowdrop_workflow+administer flowdrop_workflow+administer flowdrop'
+  methods: [GET]
+
+flowdrop_workflow.api.workflows.update:
+  path: '/api/flowdrop/workflows/{id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_workflow\Controller\Api\WorkflowsController::updateWorkflow'
+  requirements:
+    _permission: 'edit flowdrop_workflow+administer flowdrop_workflow+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+  methods: [PUT]
+
+flowdrop_workflow.api.workflows.delete:
+  path: '/api/flowdrop/workflows/{id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_workflow\Controller\Api\WorkflowsController::deleteWorkflow'
+  requirements:
+    _permission: 'delete flowdrop_workflow+administer flowdrop_workflow+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+  methods: [DELETE]
+
+# The Doctor for the editor. Both take the editor's unsaved draft in the body
+# and save nothing: `diagnose` answers the problems, `remedy` answers editor
+# operations. Same permission and CSRF as the update route (they read a draft
+# the caller could save).
+flowdrop_workflow.api.workflows.diagnose:
+  path: '/api/flowdrop/workflow/{id}/diagnose'
+  defaults:
+    _controller: '\Drupal\flowdrop_workflow\Controller\Api\WorkflowDoctorApiController::diagnose'
+  requirements:
+    _permission: 'edit flowdrop_workflow+administer flowdrop_workflow+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+  methods: [POST]
+  options:
+    no_cache: TRUE
+
+flowdrop_workflow.api.workflows.remedy:
+  path: '/api/flowdrop/workflow/{id}/remedy'
+  defaults:
+    _controller: '\Drupal\flowdrop_workflow\Controller\Api\WorkflowDoctorApiController::remedy'
+  requirements:
+    _permission: 'edit flowdrop_workflow+administer flowdrop_workflow+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+  methods: [POST]
+  options:
+    no_cache: TRUE
+
+flowdrop_workflow.api.workflows.schema:
+  path: '/api/flowdrop/workflows/{id}/schema'
+  defaults:
+    _controller: '\Drupal\flowdrop_workflow\Controller\Api\WorkflowSchemaController::getSchema'
+  requirements:
+    _permission: 'access workflow schemas'
+  methods: [GET]
+
+# Operational recovery: re-save all workflows into the slim node-identity
+# format. Normally unnecessary (the post_update handles it on `drush updb`);
+# here for config re-imported after the update ran. @internal — admin only.
+flowdrop_workflow.migrate_node_identity:
+  path: '/admin/flowdrop/workflows/migrate-node-identity'
+  defaults:
+    _form: '\Drupal\flowdrop_workflow\Form\MigrateNodeIdentityForm'
+    _title: 'Migrate workflow node identity'
+  requirements:
+    _permission: 'administer flowdrop_workflow+administer flowdrop'

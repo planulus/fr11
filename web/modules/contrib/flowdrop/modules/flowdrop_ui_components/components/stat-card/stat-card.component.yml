@@ -1,0 +1,57 @@
+name: Stat Card
+status: stable
+description: 'Displays a statistic with a label and optional icon. Used in dashboard headers for workflow counts, pipeline counts, etc.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - value
+    - label
+  properties:
+    value:
+      type: ['string', 'integer']
+      title: Value
+      description: 'The statistic value to display (e.g., "12", "1,234")'
+    label:
+      type: string
+      title: Label
+      description: 'The label describing the statistic (e.g., "Workflows", "Active Pipelines")'
+    icon:
+      type: string
+      title: Icon
+      description: 'Optional SVG icon markup or icon name'
+    variant:
+      type: string
+      title: Variant
+      description: 'Color variant for the icon background'
+      enum:
+        - default
+        - primary
+        - success
+        - warning
+        - error
+      default: default
+    url:
+      type: ['string', 'null']
+      title: URL
+      description: 'Optional link URL to make the card clickable'
+    trend:
+      type: string
+      title: Trend
+      description: 'Optional trend indicator (up, down, neutral)'
+      enum:
+        - up
+        - down
+        - neutral
+    trend_value:
+      type: string
+      title: Trend Value
+      description: 'Optional trend percentage or value (e.g., "+12%")'
+
+libraryOverrides:
+  css:
+    component:
+      stat-card.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

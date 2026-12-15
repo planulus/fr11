@@ -1,0 +1,68 @@
+description: >
+  Data edges targeting DIFFERENT input ports use AND logic: the consumer
+  waits until every distinct port has at least one completed source, then
+  receives both values. Both sources complete here, so the probe executes
+  with both ports populated.
+
+covers:
+  - "execution-dependency-rules: Rule 2 (data AND across ports)"
+  - "spec-registry: DATA-4 (across-ports readiness = AND)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      name:
+        type: string
+      time:
+        type: string
+    parameters:
+      name:
+        connectable: true
+      time:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: data_and_across_ports
+  nodes:
+    - id: source_name
+      type: emitter
+      data:
+        config: {}
+    - id: source_time
+      type: emitter
+      data:
+        config: {}
+    - id: combiner
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: source_name
+      target: combiner
+      sourceHandle: source_name-output-result
+      targetHandle: combiner-input-name
+    - source: source_time
+      target: combiner
+      sourceHandle: source_time-output-result
+      targetHandle: combiner-input-time
+
+runtime:
+  node_outputs:
+    source_name: { result: ada }
+    source_time: { result: noon }
+
+expect:
+  status: completed
+  executed: [source_name, source_time, combiner]
+  executed_order: [source_name, source_time, combiner]
+  resolution:
+    combiner:
+      name: { value: ada, source: runtime }
+      time: { value: noon, source: runtime }

@@ -1,0 +1,9 @@
+editor:
+  version: 1.x
+  css:
+    layout:
+      css/editor-layout.css: {}
+  dependencies:
+    - flowdrop_ui_components/flowdrop
+    - flowdrop_ui_components/fullscreen-layout
+    - flowdrop_ui_components/inter

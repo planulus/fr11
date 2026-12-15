@@ -1,0 +1,89 @@
+name: Plugin Selector
+status: stable
+description: 'A grid-based plugin selector component that groups plugins by provider module. Used for selecting executor plugins in node type configuration.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - plugins
+    - input_name
+  properties:
+    plugins:
+      type: array
+      title: Grouped Plugins
+      description: 'Array of plugin groups, each with provider_name and plugins array'
+      items:
+        type: object
+        properties:
+          provider_name:
+            type: string
+            description: 'Display name for the provider module'
+          provider_id:
+            type: string
+            description: 'Machine name of the provider module'
+          plugins:
+            type: array
+            description: 'Array of plugins in this group'
+            items:
+              type: object
+              properties:
+                id:
+                  type: string
+                  description: 'Plugin ID (namespaced)'
+                label:
+                  type: string
+                  description: 'Plugin display name'
+                description:
+                  type: string
+                  description: 'Plugin description'
+                tags:
+                  type: array
+                  description: 'Capability tags marking non-default nodes (gateway, trigger, …)'
+                  items:
+                    type: object
+                    properties:
+                      key:
+                        type: string
+                        description: 'Machine key, used for the tag CSS modifier'
+                      label:
+                        type: string
+                        description: 'Display label for the tag'
+                usages:
+                  type: array
+                  description: 'Node types already using this plugin'
+                  items:
+                    type: object
+                    properties:
+                      label:
+                        type: string
+                        description: 'Node type label'
+                      url:
+                        type: string
+                        description: 'Edit-form URL for the node type'
+    input_name:
+      type: string
+      title: Input Name
+      description: 'Name attribute for the hidden input field'
+    input_id:
+      type: string
+      title: Input ID
+      description: 'ID attribute for the hidden input field'
+    selected:
+      type: string
+      title: Selected Plugin
+      description: 'ID of the currently selected plugin'
+    stagger:
+      type: boolean
+      title: Stagger Animation
+      description: 'Enable staggered entrance animation for plugin cards'
+      default: true
+
+libraryOverrides:
+  css:
+    component:
+      plugin-selector.css: {}
+  js:
+    plugin-selector.js: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

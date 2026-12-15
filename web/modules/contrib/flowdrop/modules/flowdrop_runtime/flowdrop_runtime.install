@@ -1,0 +1,258 @@
+<?php
+
+/**
+ * @file
+ * Install, update, and uninstall functions for the FlowDrop Runtime module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Entity\EntityTypeInterface;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
+use Drupal\flowdrop_runtime\Entity\FlowDropWorkflowSnapshotStorageSchema;
+
+/**
+ * Implements hook_install().
+ *
+ * Installs the snapshot_id field storage that
+ * RuntimeHooks::entityBaseFieldInfo() adds to flowdrop_pipeline. Drupal
+ * does not auto-install base fields contributed to another entity type via
+ * hook during module installation, so the storage is installed explicitly.
+ */
+function flowdrop_runtime_install(): void {
+  _flowdrop_runtime_install_snapshot_id_field();
+}
+
+/**
+ * Implements hook_uninstall().
+ *
+ * Clean up the snapshot_id field and all workflow snapshot data.
+ */
+function flowdrop_runtime_uninstall(): void {
+  // Remove the snapshot_id field from flowdrop_pipeline.
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $field = $manager->getFieldStorageDefinition('snapshot_id', 'flowdrop_pipeline');
+  if ($field) {
+    $manager->uninstallFieldStorageDefinition($field);
+  }
+
+  // Clean up all workflow snapshot entities.
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_workflow_snapshot');
+  while ($ids = $storage->getQuery()->accessCheck(FALSE)->range(0, 50)->execute()) {
+    $storage->delete($storage->loadMultiple($ids));
+  }
+}
+
+/**
+ * Implements hook_update_N().
+ *
+ * Install the flowdrop_workflow_snapshot entity type.
+ */
+function flowdrop_runtime_update_10001(): string {
+  $entity_type_manager = \Drupal::entityTypeManager();
+  $entity_definition_update_manager = \Drupal::entityDefinitionUpdateManager();
+
+  // Check if the entity type already exists.
+  $entity_type = $entity_type_manager->getDefinition('flowdrop_workflow_snapshot', FALSE);
+
+  if ($entity_type === NULL) {
+    // Install the new entity type.
+    $entity_type = $entity_type_manager->getDefinition('flowdrop_workflow_snapshot');
+    if ($entity_type instanceof EntityTypeInterface) {
+      $entity_definition_update_manager->installEntityType($entity_type);
+      return 'Installed the flowdrop_workflow_snapshot entity type.';
+    }
+    return 'Failed to get entity type definition for flowdrop_workflow_snapshot.';
+  }
+
+  return 'The flowdrop_workflow_snapshot entity type already exists.';
+}
+
+/**
+ * Migrate snapshot_id field provider.
+ *
+ * Migrates from flowdrop_pipeline to flowdrop_runtime. The snapshot_id
+ * field on flowdrop_pipeline was originally installed with provider
+ * 'flowdrop_pipeline', but since it references the
+ * flowdrop_workflow_snapshot entity type (owned by this module), the
+ * field definition now lives in
+ * RuntimeHooks::entityBaseFieldInfo().
+ *
+ * We update only the stored metadata (provider) without touching the DB schema
+ * since the column already exists and the field definition is identical.
+ * Using installFieldStorageDefinition() here would throw a
+ * SchemaObjectExistsException because the column is already present.
+ */
+function flowdrop_runtime_update_10002(): string {
+  /** @var \Drupal\Core\Entity\EntityLastInstalledSchemaRepositoryInterface $repository */
+  $repository = \Drupal::service('entity.last_installed_schema.repository');
+  $definitions = $repository->getLastInstalledFieldStorageDefinitions('flowdrop_pipeline');
+
+  if (isset($definitions['snapshot_id']) && $definitions['snapshot_id']->getProvider() === 'flowdrop_pipeline') {
+    $definitions['snapshot_id']->setProvider('flowdrop_runtime');
+    $repository->setLastInstalledFieldStorageDefinitions('flowdrop_pipeline', $definitions);
+
+    return 'Migrated snapshot_id field provider from flowdrop_pipeline to flowdrop_runtime.';
+  }
+
+  return 'No migration needed: snapshot_id field not found or already owned by flowdrop_runtime.';
+}
+
+/**
+ * Install in_memory pipeline bundle for synchronous orchestrator tracking.
+ */
+function flowdrop_runtime_update_10003(): string {
+  \Drupal::service('config.installer')->installDefaultConfig('module', 'flowdrop_runtime');
+  return 'Installed in_memory pipeline bundle for synchronous orchestrator tracking.';
+}
+
+/**
+ * Install the snapshot_id field storage for sites that missed it on install.
+ *
+ * Flowdrop_runtime_install() previously guarded on
+ * EntityDefinitionUpdateManager::getFieldStorageDefinition(), which returns the
+ * hook-declared field and is therefore never NULL — so fresh installs on the
+ * affected releases never created the physical snapshot_id column on
+ * flowdrop_pipeline. This backfills them. Idempotent and safe on sites that
+ * already have the column.
+ */
+function flowdrop_runtime_update_10004(): string {
+  return _flowdrop_runtime_install_snapshot_id_field()
+    ? 'Installed the missing snapshot_id field storage on flowdrop_pipeline.'
+    : 'The snapshot_id field storage is already present; nothing to do.';
+}
+
+/**
+ * Implements hook_runtime_requirements().
+ *
+ * Runtime phase only, so this is the 11.2+ runtime hook rather than a
+ * hook_requirements() with a phase switch — the latter is deprecated in
+ * drupal:11.3.0 without a #[LegacyRequirementsHook] attribute.
+ *
+ * @phpstan-return array<string, array<string, mixed>>
+ */
+function flowdrop_runtime_runtime_requirements(): array {
+  $requirements = [];
+
+  // Check if the snapshot entity table exists.
+  $entity_type_manager = \Drupal::entityTypeManager();
+  $entity_type = $entity_type_manager->getDefinition('flowdrop_workflow_snapshot', FALSE);
+
+  if ($entity_type !== NULL) {
+    $requirements['flowdrop_workflow_snapshot'] = [
+      'title' => t('Workflow snapshots'),
+      'value' => t('Entity type installed'),
+      'severity' => RequirementSeverity::OK,
+    ];
+  }
+  else {
+    $requirements['flowdrop_workflow_snapshot'] = [
+      'title' => t('Workflow snapshots'),
+      'value' => t('Entity type not installed'),
+      'description' => t('Run database updates to install the flowdrop_workflow_snapshot entity type.'),
+      'severity' => RequirementSeverity::Warning,
+    ];
+  }
+
+  return $requirements;
+}
+
+/**
+ * Installs the snapshot_id field storage on flowdrop_pipeline when missing.
+ *
+ * Reuses the definition declared in RuntimeHooks::entityBaseFieldInfo()
+ * so the runtime declaration and the installed storage can never drift.
+ *
+ * The guard reads the last-installed schema repository, not
+ * EntityDefinitionUpdateManager::getFieldStorageDefinition(): the latter
+ * returns the hook-declared field and so can never report whether the storage
+ * physically exists. Since Drush 13 / Drupal 11 no longer auto-update entity
+ * schemas, a wrong guard leaves flowdrop_pipeline without the snapshot_id
+ * column. Idempotent — a no-op once the column exists.
+ *
+ * @return bool
+ *   TRUE if the storage was installed, FALSE if it was already present.
+ */
+function _flowdrop_runtime_install_snapshot_id_field(): bool {
+  $repository = \Drupal::service('entity.last_installed_schema.repository');
+  $installed = $repository->getLastInstalledFieldStorageDefinitions('flowdrop_pipeline');
+  if (isset($installed['snapshot_id'])) {
+    return FALSE;
+  }
+
+  $definition = \Drupal::service('entity_field.manager')
+    ->getFieldStorageDefinitions('flowdrop_pipeline')['snapshot_id'] ?? NULL;
+  if ($definition === NULL) {
+    return FALSE;
+  }
+
+  \Drupal::entityDefinitionUpdateManager()->installFieldStorageDefinition(
+    'snapshot_id',
+    'flowdrop_pipeline',
+    'flowdrop_runtime',
+    $definition
+  );
+
+  return TRUE;
+}
+
+/**
+ * Add the snapshot lookup indexes to the workflow snapshot table.
+ *
+ * The table carried no index on any of the three columns the runtime queries.
+ * Adds `(execution_id)` for the per-execution load, save and existence checks,
+ * `(thread_id, created)` for `EntitySnapshotStorage::loadLatestByThread()` and
+ * `listByThread()` — the resume path, `thread_id = :id ORDER BY created DESC`
+ * — and `(created, snapshot_status)` for the cron cleanup sweep. The age
+ * column leads there because `created < :cutoff` is the only predicate always
+ * present: the status list comes from configuration and is legitimately empty,
+ * a shape a status-leading index could not serve at all. See
+ * FlowDropWorkflowSnapshotStorageSchema.
+ *
+ * The indexes are declared by a storage schema handler, and a handler named
+ * on the entity class has no effect on an existing site:
+ * `SqlContentEntityStorage::__construct()` assigns `$this->entityType =
+ * $this->entityTypeManager->getActiveDefinition($id)` — the *last-installed*
+ * definition — and `getStorageSchema()` resolves the
+ * handler from that one. Until the installed definition is re-saved the class
+ * is inert, and `EntityDefinitionUpdateManager::getChangeList()` cannot see
+ * the gap for the same reason, so `drush entity:updates` reports nothing to
+ * do. Re-saving it through `updateEntityType()` is what makes the handler
+ * active and, in the same call, applies the index changes.
+ *
+ * The definition re-saved here is the installed one from
+ * `EntityDefinitionUpdateManager::getEntityType()` with only the handler class
+ * set on it, not the live code-declared definition. That keeps the update to
+ * the one change it is about: any unrelated drift between code and installed
+ * definition stays visible on the status report instead of being silently
+ * absorbed by a schema update.
+ *
+ * Idempotent, and safe to re-run after a failure. A second run finds no schema
+ * difference and does nothing.
+ * `SqlContentEntityStorageSchema::onEntityTypeUpdate()` drops the recorded
+ * indexes, creates the new ones, and only then saves the
+ * schema data — so a crash in between leaves the entity-level indexes dropped
+ * while the stored data still describes the old set, which is exactly the
+ * state the next run diffs against. It converges; it does not need repair.
+ *
+ * Safe in either order against the module's uncache post_update,
+ * `flowdrop_runtime_post_update_uncache_snapshot()`,
+ * which re-saves the same definition for an unrelated reason and always
+ * runs after every hook_update_N: whichever runs second finds the schema
+ * already matching.
+ *
+ * `ALTER TABLE … ADD INDEX` and `DROP INDEX` rewrite the table's secondary
+ * indexes in place: on a large table that is long-running and holds a metadata
+ * lock for its duration, so run this update in a maintenance window rather
+ * than against live traffic.
+ */
+function flowdrop_runtime_update_10005(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type = $manager->getEntityType('flowdrop_workflow_snapshot');
+  if ($entity_type === NULL) {
+    return;
+  }
+
+  $entity_type->setHandlerClass('storage_schema', FlowDropWorkflowSnapshotStorageSchema::class);
+  $manager->updateEntityType($entity_type);
+}

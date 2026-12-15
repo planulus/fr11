@@ -1,0 +1,48 @@
+flowdrop_chat.settings:
+  type: config_object
+  label: 'FlowDrop Chat settings'
+  mapping:
+    llm_provider:
+      type: string
+      label: 'LLM Provider'
+      description: 'The AI provider and model to use for chat completions.'
+    system_prompt_template:
+      type: string
+      label: 'System Prompt Template'
+      description: 'Template for the system prompt with placeholder syntax.'
+    max_history_length:
+      type: integer
+      label: 'Max History Length'
+      description: 'Maximum number of messages to retain in chat history.'
+    memory_backend:
+      type: string
+      label: 'Memory Backend'
+      description: 'The memory backend to use for persisting chat history.'
+    processing_mode:
+      type: string
+      label: 'Processing Mode'
+      description: 'Whether to use the built-in PHP pipeline or a FlowDrop workflow for chat message processing.'
+    processing_workflow:
+      type: string
+      label: 'Processing Workflow'
+      description: 'The FlowDrop workflow ID to use when processing mode is set to workflow.'
+    node_type_index_threshold:
+      type: integer
+      label: 'Node type index threshold'
+      description: 'Above this many node types the system prompt lists a compact index and relies on describe <type> for ports and config.'
+    chat_mode:
+      type: string
+      label: 'Chat mode'
+      description: 'tools: the assistant calls the editor tools in a loop; dsl: the legacy text mode.'
+    max_tool_rounds:
+      type: integer
+      label: 'Max tool rounds'
+      description: 'Maximum reasoning rounds per user message in tools mode.'
+    agent_prompt_template:
+      type: string
+      label: 'Agent prompt template'
+      description: 'System prompt of a tools-mode turn; {{WORKFLOW_SUMMARY}} is replaced. Empty uses the built-in prompt.'
+    run_tools:
+      type: boolean
+      label: 'Run tools'
+      description: 'Whether the assistant may read test runs of the workflow (inputs, outputs, errors), which sends that run data to the model provider.'

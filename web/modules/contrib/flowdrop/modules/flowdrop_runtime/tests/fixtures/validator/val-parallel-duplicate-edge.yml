@@ -1,0 +1,56 @@
+description: >
+  Two distinct edges connect the same source port to the same target port.
+  R13 refuses the pair rather than deduplicating: with two wires the
+  same-port-latest-wins rule (see topology-same-port-latest-wins) makes the
+  outcome depend on edge order, which is not something an author can see on
+  the canvas.
+
+covers:
+  - "spec-registry: R13 (parallel duplicate edges between the same ports are refused)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_parallel_duplicate_edge
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges:
+    - id: first
+      source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-message
+    - id: second
+      source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-message
+
+expect:
+  launch:
+    refused: true
+    rule: R13

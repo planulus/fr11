@@ -1,0 +1,5 @@
+services:
+  flowdrop_write_pressure_test.pass_counter:
+    class: Drupal\flowdrop_write_pressure_test\EventSubscriber\PassCounter
+    tags:
+      - { name: event_subscriber }

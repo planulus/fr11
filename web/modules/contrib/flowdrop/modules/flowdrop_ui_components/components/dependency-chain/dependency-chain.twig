@@ -1,0 +1,41 @@
+{#
+/**
+ * @file
+ * FlowDrop Dependency Chain Component
+ *
+ * Available variables:
+ * - upstream, downstream: Arrays of jobs; current: one job. A job is the
+ *   run-card props {label, suffix?, code?, color?, badge?, meta?, url?}
+ *   (no url on current).
+ * - start_label, end_label: The dashed stand-ins for an empty side.
+ *
+ * Three columns, each under a heading: the jobs before, this job, the jobs
+ * after. A side stacks its cards, so it never wraps under the other side.
+ *
+ * Everything is printed with autoescape; never use |raw here.
+ */
+#}
+<div class="fd-chain" role="group" aria-label="{{ 'Job dependencies'|t }}">
+  <div class="fd-chain__side fd-chain__side--upstream">
+    <span class="fd-chain__heading">{{ 'Runs after'|t }}{% if upstream %} <span class="fd-chain__count">{{ upstream|length }}</span>{% endif %}</span>
+    {% for job in upstream %}
+      {% include 'flowdrop_ui_components:run-card' with job only %}
+    {% else %}
+      {% include 'flowdrop_ui_components:run-card' with {label: start_label|default('Pipeline start'|t), ghost: true} only %}
+    {% endfor %}
+  </div>
+  <span class="fd-chain__arrow" aria-hidden="true">&rarr;</span>
+  <div class="fd-chain__side fd-chain__side--current">
+    <span class="fd-chain__heading">{{ 'This job'|t }}</span>
+    {% include 'flowdrop_ui_components:run-card' with current|merge({selected: true}) only %}
+  </div>
+  <span class="fd-chain__arrow" aria-hidden="true">&rarr;</span>
+  <div class="fd-chain__side fd-chain__side--downstream">
+    <span class="fd-chain__heading">{{ 'Runs next'|t }}{% if downstream %} <span class="fd-chain__count">{{ downstream|length }}</span>{% endif %}</span>
+    {% for job in downstream %}
+      {% include 'flowdrop_ui_components:run-card' with job only %}
+    {% else %}
+      {% include 'flowdrop_ui_components:run-card' with {label: end_label|default('End of run'|t), ghost: true} only %}
+    {% endfor %}
+  </div>
+</div>

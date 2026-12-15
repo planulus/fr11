@@ -1,0 +1,59 @@
+dependencies:
+  module:
+    - flowdrop_node_processor
+id: data_to_dataframe
+label: 'Data to Dataframe'
+description: 'Convert data to dataframe format'
+category: data
+icon: 'mdi:database-export-outline'
+plugin_version: 1.0.0
+enabled: true
+parameters:
+  data:
+    configurable: false
+    connectable: true
+    required: false
+  format:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: json
+  includeIndex:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: false
+  orient:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: records
+outputs:
+  columns_count:
+    exposed: true
+    exposed_by_default: false
+  dataframe:
+    exposed: true
+  format:
+    exposed: true
+    exposed_by_default: false
+  include_index:
+    exposed: true
+    exposed_by_default: false
+  orient:
+    exposed: true
+    exposed_by_default: false
+  rows_count:
+    exposed: true
+    exposed_by_default: false
+tags: {  }
+executor_plugin: 'flowdrop_node_processor:data_to_dataframe'
+visual_type: default
+supported_visual_types:
+  - default
+unified_input_exposed: true
+unified_output_exposed: true
+tool_exposed: true

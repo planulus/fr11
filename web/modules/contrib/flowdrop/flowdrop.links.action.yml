@@ -1,0 +1,10 @@
+# FlowDrop Action Links (buttons displayed on admin pages)
+
+# The workflow add action lives in flowdrop_workflow, which owns the entity.
+
+# Add a trusted bundle publisher.
+entity.flowdrop_trusted_publisher.add_form:
+  route_name: entity.flowdrop_trusted_publisher.add_form
+  title: 'Add trusted publisher'
+  appears_on:
+    - entity.flowdrop_trusted_publisher.collection

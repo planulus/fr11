@@ -1,0 +1,226 @@
+services:
+  logger.channel.flowdrop:
+    parent: logger.channel_base
+    arguments: ['flowdrop']
+
+  # Retries a content entity save that lost a lock race (deadlock, lock-wait
+  # timeout). Every FlowDrop content entity's save() routes through it via
+  # RetriesTransientSaveFailureTrait.
+  Drupal\flowdrop\Database\TransientFailureRetry:
+    arguments:
+      - '@logger.factory'
+      - null
+      - '@database'
+
+  # Dashboard extension API.
+  # Cards, sections, and pages are contributed by whichever module owns the
+  # feature, so the base module no longer enumerates its own dependents.
+  # See flowdrop.api.php for the contract.
+  plugin.manager.flowdrop_dashboard_card:
+    class: Drupal\flowdrop\Dashboard\DashboardCardManager
+    arguments: ['@module_handler', '@cache.discovery']
+  Drupal\flowdrop\Dashboard\DashboardCardManagerInterface:
+    alias: plugin.manager.flowdrop_dashboard_card
+
+  flowdrop.dashboard_layout:
+    class: Drupal\flowdrop\Dashboard\DashboardLayoutRepository
+    arguments: ['@module_handler', '@cache.discovery', '@string_translation']
+  Drupal\flowdrop\Dashboard\DashboardLayoutRepositoryInterface:
+    alias: flowdrop.dashboard_layout
+
+  # Shared cells (status chip, workflow link, date) for the admin lists.
+  flowdrop.list_cells:
+    class: Drupal\flowdrop\ListBuilder\ListCells
+    arguments: ['@entity_type.manager', '@date.formatter']
+    # Not shared: the memo of loaded entities lives for one list render.
+    shared: false
+  Drupal\flowdrop\ListBuilder\ListCells:
+    alias: flowdrop.list_cells
+
+  flowdrop.dashboard_icons:
+    class: Drupal\flowdrop\Dashboard\DashboardIconRepository
+    arguments: ['@module_handler', '@extension.list.module', '@cache.discovery']
+  Drupal\flowdrop\Dashboard\DashboardIconRepositoryInterface:
+    alias: flowdrop.dashboard_icons
+
+  flowdrop.dashboard_builder:
+    class: Drupal\flowdrop\Dashboard\DashboardBuilder
+    arguments:
+      - '@plugin.manager.flowdrop_dashboard_card'
+      - '@flowdrop.dashboard_layout'
+      - '@flowdrop.dashboard_icons'
+      - '@current_user'
+  Drupal\flowdrop\Dashboard\DashboardBuilderInterface:
+    alias: flowdrop.dashboard_builder
+
+  flowdrop.node_processor_plugin_manager:
+    class: Drupal\flowdrop\Service\FlowDropNodeProcessorPluginManager
+    arguments: ['@container.namespaces', '@cache.default', '@module_handler']
+
+  flowdrop.expression_evaluator_plugin_manager:
+    class: Drupal\flowdrop\Service\ExpressionEvaluatorPluginManager
+    arguments: ['@container.namespaces', '@cache.default', '@module_handler']
+
+  flowdrop.route_subscriber:
+    class: Drupal\flowdrop\Routing\RouteSubscriber
+    tags:
+      - { name: event_subscriber }
+
+  # Keeps /api/flowdrop/* errors machine-readable. Those routes declare no
+  # `_format`, so core's JSON exception path never fires for them and a 403/404
+  # would otherwise render as a themed HTML page (or, for some anonymous
+  # denials, a redirect to the login form) to a caller that parses JSON.
+  flowdrop.api_exception_subscriber:
+    class: Drupal\flowdrop\EventSubscriber\FlowDropApiExceptionSubscriber
+    tags:
+      - { name: event_subscriber }
+
+  # Marks responses from deprecated API route aliases (the `.legacy` routes,
+  # removed in 3.0) with Deprecation and successor Link headers, and logs the
+  # call, so callers learn of the move before 3.0 breaks them.
+  flowdrop.deprecated_api_route_subscriber:
+    class: Drupal\flowdrop\EventSubscriber\DeprecatedApiRouteSubscriber
+    arguments: ['@url_generator', '@logger.channel.flowdrop', '@cache.default', '@datetime.time']
+    tags:
+      - { name: event_subscriber }
+
+  # Reasoning boundary: the default is a null implementation so a Reason node can
+  # be placed and validated with no AI backend installed. An AI provider module
+  # overrides this id with a working, backend-specific implementation.
+  flowdrop.chat_reasoner:
+    class: Drupal\flowdrop\Service\Reasoning\NullChatReasoner
+  Drupal\flowdrop\Service\Reasoning\ChatReasonerInterface:
+    alias: flowdrop.chat_reasoner
+
+  # Tool-call at-most-once boundary: the default never persists a claim, so
+  # `tool_invoke` works with no memory backend installed. `flowdrop_memory`
+  # overrides this id with a pipeline-scoped, persisted implementation.
+  flowdrop.execution_ledger:
+    class: Drupal\flowdrop\Service\Tool\NullExecutionLedger
+  Drupal\flowdrop\Service\Tool\ExecutionLedgerInterface:
+    alias: flowdrop.execution_ledger
+
+  flowdrop.hooks:
+    class: Drupal\flowdrop\Hook\FlowDropHooks
+    arguments: ['@router.route_provider', '@current_user']
+
+  # Entity Serializer Service
+  # Converts Drupal entities into arrays suitable for workflow executions.
+  # Provides a consistent serialization format used by triggers and processors.
+  flowdrop.entity_serializer:
+    class: Drupal\flowdrop\Service\EntitySerializer
+    arguments: ['@logger.factory']
+
+  # FlowDropSchema → Drupal Form renderer.
+  # FlowDropSchema is a documented subset of JSON Schema; see
+  # docs/reference/api/flowdrop-schema.md. Reusable across interrupt
+  # resolution, node config, and any other place that collects data
+  # described by a FlowDropSchema fragment.
+  flowdrop.schema_form_builder:
+    class: Drupal\flowdrop\Service\FlowDropSchemaFormBuilder
+  Drupal\flowdrop\Service\FlowDropSchemaFormBuilderInterface:
+    alias: flowdrop.schema_form_builder
+
+  # Workflow-bundle transport: deterministic canonicalization plus Ed25519
+  # signing/verification for portable, signed flow bundles (marketplace).
+  flowdrop.bundle_canonicalizer:
+    class: Drupal\flowdrop\Service\Bundle\BundleCanonicalizer
+
+  flowdrop.bundle_signer:
+    class: Drupal\flowdrop\Service\Bundle\BundleSigner
+    arguments: ['@flowdrop.bundle_canonicalizer']
+
+  flowdrop.trusted_publisher_resolver:
+    class: Drupal\flowdrop\Service\Bundle\TrustedPublisherResolver
+    arguments: ['@entity_type.manager']
+  Drupal\flowdrop\Service\Bundle\TrustedPublisherResolverInterface:
+    alias: flowdrop.trusted_publisher_resolver
+
+  flowdrop.bundle_verifier:
+    class: Drupal\flowdrop\Service\Bundle\BundleVerifier
+    arguments: ['@flowdrop.bundle_canonicalizer', '@flowdrop.trusted_publisher_resolver']
+
+  # Request-scoped set of secret values substituted into node config this
+  # request. Holds plaintext — must never gain durable backing. Lives in the base module
+  # so flowdrop_job (below flowdrop_runtime) can reach it.
+  flowdrop.resolved_secret_registry:
+    class: Drupal\flowdrop\Service\Secret\ResolvedSecretRegistry
+
+  # Removes those values again from anything a node echoes into persisted job
+  # data. Scrubbing is exact-match, not heuristic: the registry holds precisely
+  # the strings substituted this request.
+  flowdrop.secret_scrubber:
+    class: Drupal\flowdrop\Service\Secret\SecretScrubber
+    arguments: ['@flowdrop.resolved_secret_registry']
+
+  # Seals a payload with the site's own secrets so a later reader can tell a
+  # record written by trusted code from one planted in the same storage.
+  flowdrop.payload_sealer:
+    class: Drupal\flowdrop\Service\PayloadSealer
+    arguments:
+      - '@private_key'
+  Drupal\flowdrop\Service\PayloadSealerInterface:
+    alias: flowdrop.payload_sealer
+
+  # Declares what FlowDrop stores per run: the age field, status vocabulary
+  # and payload columns of every runtime entity type. Descriptive only —
+  # nothing in this release acts on it.
+  flowdrop.retention_info:
+    class: Drupal\flowdrop\Retention\RetentionInfo
+    arguments: ['@entity_type.manager', '@module_handler']
+  Drupal\flowdrop\Retention\RetentionInfoInterface:
+    alias: flowdrop.retention_info
+
+  # Counts and sizes those stores and previews what a policy would match.
+  # Every line is a table scan, so the whole report is cached (permanently,
+  # invalidated by the config it renders) and only ever built on purpose — by
+  # cron, or by an explicit drush refresh.
+  flowdrop.retention_report:
+    class: Drupal\flowdrop\Retention\RetentionReport
+    arguments:
+      - '@flowdrop.retention_info'
+      - '@entity_type.manager'
+      - '@database'
+      - '@config.factory'
+      - '@cache.default'
+      - '@datetime.time'
+      - '@logger.channel.flowdrop'
+  Drupal\flowdrop\Retention\RetentionReportInterface:
+    alias: flowdrop.retention_report
+
+  # Informational status-report line for the retention report. Off is a
+  # legitimate state, so this never raises a warning.
+  #
+  # Registered under the class name, not a flowdrop.* id, because that is the
+  # id core's HookCollectorPass looks for: it registers an autowired service
+  # at the FQCN whenever no *definition* holds that id, and an alias is not a
+  # definition. Defining the service here and aliasing the readable id to it
+  # is what keeps the dispatched object and the injected one the same object.
+  Drupal\flowdrop\Hook\RequirementsHooks:
+    arguments: ['@flowdrop.retention_report']
+    tags:
+      - { name: drupal.hook }
+  flowdrop.retention_requirements_hooks:
+    alias: Drupal\flowdrop\Hook\RequirementsHooks
+
+  # Builds the retention report once a day so the status report has numbers to
+  # show. Read-only: it measures and caches, and deletes nothing.
+  Drupal\flowdrop\Hook\CronHooks:
+    arguments:
+      - '@flowdrop.retention_report'
+      - '@state'
+      - '@datetime.time'
+      - '@logger.channel.flowdrop'
+    tags:
+      - { name: drupal.hook }
+  flowdrop.retention_cron_hooks:
+    alias: Drupal\flowdrop\Hook\CronHooks
+
+  # Narrows "<entity_type>_access" entity queries to the rows the viewer may
+  # view ("view own"), for the job, pipeline, session and checkpoint types.
+  Drupal\flowdrop\Access\OwnerQueryAccess:
+    arguments:
+      - '@entity_type.manager'
+      - '@current_user'
+  flowdrop.owner_query_access:
+    alias: Drupal\flowdrop\Access\OwnerQueryAccess

@@ -1,0 +1,90 @@
+description: >
+  Trigger edges use OR logic. A node with two incoming trigger edges executes
+  as soon as ANY one trigger source fires. Here a gateway activates only
+  branch A; the join node must still execute even though branch B (its second
+  trigger source) never runs.
+
+covers:
+  - "execution-dependency-rules: Rule 1 (trigger OR)"
+  - "spec-registry: EDGE-3 (-input-trigger handle classifies trigger edge)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  gateway:
+    parameter_schema:
+      value:
+        type: string
+    parameters:
+      value:
+        connectable: true
+    outputs:
+      a:
+        exposed: true
+      b:
+        exposed: true
+  probe:
+    parameter_schema: {}
+    parameters: {}
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: trigger_or
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: branch_gateway
+      type: gateway
+      data:
+        config: {}
+    - id: branch_a
+      type: probe
+      data:
+        config: {}
+    - id: branch_b
+      type: probe
+      data:
+        config: {}
+    - id: join
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: source
+      target: branch_gateway
+      sourceHandle: source-output-result
+      targetHandle: branch_gateway-input-value
+    - source: branch_gateway
+      target: branch_a
+      sourceHandle: branch_gateway-output-a
+      targetHandle: branch_a-input-trigger
+    - source: branch_gateway
+      target: branch_b
+      sourceHandle: branch_gateway-output-b
+      targetHandle: branch_b-input-trigger
+    - source: branch_a
+      target: join
+      sourceHandle: branch_a-output-result
+      targetHandle: join-input-trigger
+    - source: branch_b
+      target: join
+      sourceHandle: branch_b-output-result
+      targetHandle: join-input-trigger
+
+runtime:
+  node_outputs:
+    source: { result: go }
+    branch_a: { result: from_a }
+  active_outputs:
+    branch_gateway: a
+
+expect:
+  status: completed
+  executed: [source, branch_gateway, branch_a, join]
+  skipped: [branch_b]

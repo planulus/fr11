@@ -1,0 +1,98 @@
+name: Pill
+status: stable
+description: 'A versatile pill/tag component for status flags, state flags, labels, and tags. Supports multiple styles, sizes, and optional icons.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - label
+  properties:
+    label:
+      type: string
+      title: Label
+      description: 'The pill text content'
+    variant:
+      type: string
+      title: Variant
+      description: 'The semantic color variant'
+      enum:
+        - primary
+        - secondary
+        - success
+        - warning
+        - error
+        - info
+        - neutral
+        - brand-droplet
+        - brand-red
+        - brand-purple
+        - brand-yellow
+      default: neutral
+    style:
+      type: string
+      title: Style
+      description: 'The visual style of the pill'
+      enum:
+        - filled
+        - outlined
+        - ghost
+        - soft
+      default: soft
+    size:
+      type: string
+      title: Size
+      description: 'Pill size'
+      enum:
+        - xs
+        - sm
+        - md
+        - lg
+      default: md
+    icon:
+      type: string
+      title: Icon
+      description: 'Optional icon or emoji to display before the label'
+    icon_position:
+      type: string
+      title: Icon Position
+      description: 'Position of the icon relative to the label'
+      enum:
+        - before
+        - after
+      default: before
+    dismissible:
+      type: boolean
+      title: Dismissible
+      description: 'Show a dismiss/remove button'
+      default: false
+    rounded:
+      type: boolean
+      title: Fully Rounded
+      description: 'Use full pill shape (true) or slightly rounded corners (false)'
+      default: true
+    uppercase:
+      type: boolean
+      title: Uppercase
+      description: 'Transform text to uppercase'
+      default: false
+    interactive:
+      type: boolean
+      title: Interactive
+      description: 'Enable hover/focus states for clickable pills'
+      default: false
+    url:
+      type: string
+      title: URL
+      description: 'Optional URL to make the pill a link'
+    attributes:
+      type: Drupal\Core\Template\Attribute
+      title: Attributes
+      description: 'Additional HTML attributes'
+
+libraryOverrides:
+  css:
+    component:
+      pill.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

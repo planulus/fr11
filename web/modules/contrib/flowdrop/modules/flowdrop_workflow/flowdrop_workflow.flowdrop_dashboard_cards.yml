@@ -1,0 +1,21 @@
+flowdrop_workflow.workflows:
+  class: Drupal\flowdrop\Plugin\DashboardCard\EntityCollectionCard
+  sections:
+    - flowdrop.stats
+    - flowdrop.manage
+  entity_type: flowdrop_workflow
+  title: 'Workflows'
+  description: 'Create and manage workflow definitions'
+  icon: workflow
+  weight: 10
+
+flowdrop_workflow.add:
+  sections:
+    - flowdrop.quick_actions
+  title: 'Add Workflow'
+  description: 'Create a new workflow'
+  # Previously pointed at 'flowdrop.workflow.add', which is the ID of an action
+  # link rather than a route, so this card never rendered.
+  route_name: entity.flowdrop_workflow.add_form
+  icon: create
+  weight: 30

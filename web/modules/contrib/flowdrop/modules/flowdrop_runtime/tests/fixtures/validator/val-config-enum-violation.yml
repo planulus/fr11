@@ -1,0 +1,41 @@
+description: >
+  A config value outside its schema `enum`. R6.e rejects it, strictly — the
+  enum is compared by identity, so a value that merely looks like a member
+  does not pass.
+
+covers:
+  - "spec-registry: R6.e (a value outside its enum is refused)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  mode_switch:
+    parameter_schema:
+      mode:
+        type: string
+        enum:
+          - fast
+          - careful
+    parameters:
+      mode:
+        connectable: false
+        configurable: true
+        exposed_by_default: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_config_enum_violation
+  nodes:
+    - id: chooser
+      type: mode_switch
+      data:
+        config:
+          mode: reckless
+  edges: []
+
+expect:
+  launch:
+    refused: true
+    rule: R6
+    ports: [chooser.mode]

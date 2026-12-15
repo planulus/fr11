@@ -1,0 +1,71 @@
+description: >
+  `minLength`/`maxLength` count CHARACTERS, not bytes. R6.g is measured with
+  mb_strlen, so the four-character string below — eight bytes in UTF-8 — sits
+  on the character side of both bounds and the byte side of neither. A bound
+  only discriminates when it falls BETWEEN the two counts, which is the whole
+  design of this fixture: `within_max` caps at 4, which four characters satisfy
+  and eight bytes exceed, and `below_min` floors at 5, which four characters
+  violate and eight bytes clear. A byte-counting implementation therefore
+  refuses the port that must pass and admits the port that must be refused —
+  it fails both halves, in opposite directions, and `ports`/`ports_absent`
+  catch one each.
+
+  Note the asymmetry that dictates those numbers: a byte count is never lower
+  than a character count, so byte counting can only ever over-refuse a
+  `maxLength` and under-refuse a `minLength`. A bound outside both counts —
+  `maxLength: 3` against a 4-character value, say — is agreed on by both
+  implementations and pins nothing.
+
+covers:
+  - "spec-registry: R6.g (length bounds count characters, via mb_strlen)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  labelled:
+    parameter_schema:
+      within_max:
+        type: string
+        # Four characters fit; eight bytes do not.
+        maxLength: 4
+      below_min:
+        type: string
+        # Four characters fall short; eight bytes do not.
+        minLength: 5
+    parameters:
+      within_max:
+        connectable: false
+        configurable: true
+        exposed_by_default: false
+      below_min:
+        connectable: false
+        configurable: true
+        exposed_by_default: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_config_length_bounds
+  nodes:
+    - id: namer
+      type: labelled
+      data:
+        config:
+          # Four characters, eight bytes — the same value the unit witness
+          # `WorkflowValidatorTest::testR6LengthBoundsUseCharacterCount` uses,
+          # so the two witnesses for this rule cannot drift apart.
+          within_max: "äöüß"
+          below_min: "äöüß"
+  edges: []
+
+expect:
+  launch:
+    refused: true
+    rule: R6
+    # Four characters against minLength 5. A byte-counting implementation
+    # measures eight, clears the floor, and points at nothing here.
+    ports: [namer.below_min]
+    # Four characters against maxLength 4, which is the boundary itself.
+    # A byte-counting implementation measures eight and refuses this port,
+    # which is the mistake in the other direction.
+    ports_absent: [namer.within_max]

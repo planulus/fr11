@@ -1,0 +1,309 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall hooks for the FlowDrop UI Components module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+
+/**
+ * Pin config to a modal + console/AI Assistant to the sidebar; hide `ui`.
+ *
+ * Seeds `ui.configPlacement` / `ui.consolePlacement` into the default settings
+ * and drops the `ui` category from the Navbar settings modal so users cannot
+ * move these surfaces. The library only filters exposure per-category, so
+ * hiding `ui` is the only way to lock the placements. Existing customisations
+ * to other keys are preserved; only the two placement keys and the `ui`
+ * exposure are touched.
+ */
+function flowdrop_ui_components_update_10001(): void {
+  $config = \Drupal::configFactory()
+    ->getEditable('flowdrop_ui_components.settings');
+
+  // Merge the two placement keys into the JSON default_settings document,
+  // leaving any existing categories/keys intact.
+  $raw = $config->get('default_settings');
+  $raw = is_string($raw) ? $raw : '';
+  $decoded = $raw !== '' ? json_decode($raw, TRUE) : [];
+  if (!is_array($decoded)) {
+    $decoded = [];
+  }
+  $ui = is_array($decoded['ui'] ?? NULL) ? $decoded['ui'] : [];
+  $ui['configPlacement'] = 'modal';
+  $ui['consolePlacement'] = 'sidebar';
+  $decoded['ui'] = $ui;
+  $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES;
+  $config->set('default_settings', json_encode($decoded, $flags));
+
+  // Remove `ui` from the exposed categories, preserving order and the rest.
+  $exposed = $config->get('exposed_categories');
+  $exposed = is_array($exposed) ? $exposed : [];
+  $exposed = array_values(array_filter(
+    $exposed,
+    static fn ($category): bool => $category !== 'ui',
+  ));
+  $config->set('exposed_categories', $exposed);
+
+  $config->save();
+}
+
+/**
+ * Default the editor theme to 'auto' (follow system) instead of forcing dark.
+ *
+ * Migrates the previous shipped default (`theme.preference: dark`) to `auto`.
+ * Only flips a stored `dark`, so a site that deliberately set `light` or `auto`
+ * is left untouched; other `default_settings` keys are preserved.
+ */
+function flowdrop_ui_components_update_10002(): void {
+  $config = \Drupal::configFactory()
+    ->getEditable('flowdrop_ui_components.settings');
+
+  $raw = $config->get('default_settings');
+  $raw = is_string($raw) ? $raw : '';
+  $decoded = $raw !== '' ? json_decode($raw, TRUE) : [];
+  if (!is_array($decoded)) {
+    $decoded = [];
+  }
+
+  $theme = is_array($decoded['theme'] ?? NULL) ? $decoded['theme'] : [];
+  if (($theme['preference'] ?? 'dark') === 'dark') {
+    $theme['preference'] = 'auto';
+    $decoded['theme'] = $theme;
+    $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES;
+    $config->set('default_settings', json_encode($decoded, $flags))->save();
+  }
+}
+
+/**
+ * Re-expose the `ui` settings category so users can relocate the surfaces.
+ *
+ * Reverses the exposure change from update_10001: the modal / sidebar
+ * placements stay as seeded defaults, but users regain the `ui` category in
+ * the Navbar settings modal to move them. Idempotent — appends `ui` only if
+ * absent, preserving order and any other exposed categories.
+ */
+function flowdrop_ui_components_update_10003(): void {
+  $config = \Drupal::configFactory()
+    ->getEditable('flowdrop_ui_components.settings');
+
+  $exposed = $config->get('exposed_categories');
+  $exposed = is_array($exposed) ? array_values($exposed) : [];
+  if (!in_array('ui', $exposed, TRUE)) {
+    $exposed[] = 'ui';
+    $config->set('exposed_categories', $exposed)->save();
+  }
+}
+
+/**
+ * Default the node config form to the sidebar instead of a modal.
+ *
+ * Migrates the previous shipped default (`ui.configPlacement: modal`, from
+ * update_10001) to `sidebar`, so a node's config form opens in the right
+ * sidebar. Only flips a stored `modal`, leaving a deliberate `below`/`sidebar`
+ * choice untouched; other `default_settings` keys are preserved. Seeding is
+ * non-authoritative in the library, so users who already moved the surface
+ * keep their persisted browser choice.
+ */
+function flowdrop_ui_components_update_10004(): void {
+  $config = \Drupal::configFactory()
+    ->getEditable('flowdrop_ui_components.settings');
+
+  $raw = $config->get('default_settings');
+  $raw = is_string($raw) ? $raw : '';
+  $decoded = $raw !== '' ? json_decode($raw, TRUE) : [];
+  if (!is_array($decoded)) {
+    $decoded = [];
+  }
+
+  $ui = is_array($decoded['ui'] ?? NULL) ? $decoded['ui'] : [];
+  if (($ui['configPlacement'] ?? 'modal') === 'modal') {
+    $ui['configPlacement'] = 'sidebar';
+    $decoded['ui'] = $ui;
+    $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES;
+    $config->set('default_settings', json_encode($decoded, $flags))->save();
+  }
+}
+
+/**
+ * Add the WebMCP settings (tools on, desktop bridge off) to existing config.
+ *
+ * Sites installed before these keys existed behaved as "tools on, bridge
+ * off"; storing the same values keeps behaviour unchanged and makes the two
+ * checkboxes on the UI settings form reflect reality.
+ */
+function flowdrop_ui_components_update_10005(): void {
+  $config = \Drupal::configFactory()
+    ->getEditable('flowdrop_ui_components.settings');
+  $changed = FALSE;
+  if ($config->get('webmcp_tools') === NULL) {
+    $config->set('webmcp_tools', TRUE);
+    $changed = TRUE;
+  }
+  if ($config->get('webmcp_bridge') === NULL) {
+    $config->set('webmcp_bridge', FALSE);
+    $changed = TRUE;
+  }
+  if ($changed) {
+    $config->save();
+  }
+}
+
+/**
+ * Store the editor surface switches for sites installed before they existed.
+ *
+ * Such sites showed both the Command Console and the AI Assistant; storing
+ * TRUE for both keeps that unchanged. New installs get the shipped default
+ * (console off, assistant on) from config/install.
+ */
+function flowdrop_ui_components_update_10006(): void {
+  $config = \Drupal::configFactory()
+    ->getEditable('flowdrop_ui_components.settings');
+  $changed = FALSE;
+  if ($config->get('console_enabled') === NULL) {
+    $config->set('console_enabled', TRUE);
+    $changed = TRUE;
+  }
+  if ($config->get('assistant_enabled') === NULL) {
+    $config->set('assistant_enabled', TRUE);
+    $changed = TRUE;
+  }
+  if ($changed) {
+    $config->save();
+  }
+}
+
+/**
+ * Open the Command Console as a bottom drawer instead of in the sidebar.
+ *
+ * Migrates the previous shipped default (`ui.consolePlacement: sidebar`) to
+ * `below`, the editor library's own default. Only flips a stored `sidebar`: a
+ * site that chose `below` or `modal`, or stores no value at all, is left
+ * untouched, and other `default_settings` keys are preserved. Idempotent.
+ *
+ * @return \Drupal\Core\StringTranslation\TranslatableMarkup
+ *   A message saying what was done.
+ */
+function flowdrop_ui_components_update_10007(): TranslatableMarkup {
+  $config = \Drupal::configFactory()
+    ->getEditable('flowdrop_ui_components.settings');
+
+  $raw = $config->get('default_settings');
+  $raw = is_string($raw) ? $raw : '';
+  $decoded = $raw !== '' ? json_decode($raw, TRUE) : [];
+  if (!is_array($decoded)) {
+    $decoded = [];
+  }
+
+  $ui = is_array($decoded['ui'] ?? NULL) ? $decoded['ui'] : [];
+  if (($ui['consolePlacement'] ?? NULL) !== 'sidebar') {
+    return new TranslatableMarkup('The console placement is not the old default (sidebar); left unchanged.');
+  }
+
+  $ui['consolePlacement'] = 'below';
+  $decoded['ui'] = $ui;
+  $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES;
+  $config->set('default_settings', json_encode($decoded, $flags))->save();
+  return new TranslatableMarkup('The Command Console now opens as a bottom drawer (ui.consolePlacement: sidebar changed to below).');
+}
+
+/**
+ * Add the default theme and branding settings, empty, to existing config.
+ *
+ * Both default to "not set" (the editor decides its theme, the FlowDrop
+ * wordmark stays), which is what sites showed before these keys existed, so
+ * behaviour is unchanged. A `ui.theme` already stored in `default_settings`
+ * keeps applying while the new `theme` key is empty. Idempotent.
+ *
+ * @return \Drupal\Core\StringTranslation\TranslatableMarkup
+ *   A message saying what was done.
+ */
+function flowdrop_ui_components_update_10008(): TranslatableMarkup {
+  $config = \Drupal::configFactory()
+    ->getEditable('flowdrop_ui_components.settings');
+  $changed = FALSE;
+  if ($config->get('theme') === NULL) {
+    $config->set('theme', '');
+    $changed = TRUE;
+  }
+  if (!is_array($config->get('branding'))) {
+    $config->set('branding', ['logo' => '', 'name' => '', 'link' => '']);
+    $changed = TRUE;
+  }
+  if (!$changed) {
+    return new TranslatableMarkup('The theme and branding settings already exist; left unchanged.');
+  }
+  $config->save();
+  return new TranslatableMarkup('Added the empty default theme and branding settings.');
+}
+
+/**
+ * Default the editor colour scheme to `host` (Match Drupal).
+ *
+ * The editor can follow the admin theme's light/dark setting (the library's
+ * `host` colour scheme, fed by editor.js). Migrates the previous shipped
+ * default (`theme.preference: auto`) to `host`. Only a stored `auto` changes:
+ * an explicit `light` or `dark` is a deliberate choice and stays, a missing
+ * value is not invented, and other `default_settings` keys are preserved.
+ *
+ * @return \Drupal\Core\StringTranslation\TranslatableMarkup
+ *   A message saying what was done.
+ */
+function flowdrop_ui_components_update_10009(): TranslatableMarkup {
+  $config = \Drupal::configFactory()
+    ->getEditable('flowdrop_ui_components.settings');
+
+  $raw = $config->get('default_settings');
+  $raw = is_string($raw) ? $raw : '';
+  $decoded = $raw !== '' ? json_decode($raw, TRUE) : [];
+  if (!is_array($decoded)) {
+    $decoded = [];
+  }
+
+  $theme = is_array($decoded['theme'] ?? NULL) ? $decoded['theme'] : [];
+  if (($theme['preference'] ?? NULL) !== 'auto') {
+    return new TranslatableMarkup('The colour scheme default is not the old one (auto); left unchanged.');
+  }
+
+  $theme['preference'] = 'host';
+  $decoded['theme'] = $theme;
+  $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES;
+  $config->set('default_settings', json_encode($decoded, $flags))->save();
+  return new TranslatableMarkup('The editor colour scheme now follows the admin theme by default (theme.preference: auto changed to host).');
+}
+
+/**
+ * Ship the editor zoom tiers: full card down to 45%, outline to 25%, map below.
+ *
+ * Adds `editor.zoomTiers` to `default_settings` when it is absent, including
+ * an empty document. A stored value is a site's choice and stays; a document
+ * that is not valid JSON is left alone rather than replaced. Other keys are
+ * preserved. Idempotent.
+ *
+ * @return \Drupal\Core\StringTranslation\TranslatableMarkup
+ *   A message saying what was done.
+ */
+function flowdrop_ui_components_update_10010(): TranslatableMarkup {
+  $config = \Drupal::configFactory()
+    ->getEditable('flowdrop_ui_components.settings');
+
+  $raw = $config->get('default_settings');
+  $raw = is_string($raw) ? trim($raw) : '';
+  $decoded = $raw !== '' ? json_decode($raw, TRUE) : [];
+  if (!is_array($decoded)) {
+    return new TranslatableMarkup('The default settings are not valid JSON; zoom tiers not added.');
+  }
+
+  $editor = is_array($decoded['editor'] ?? NULL) ? $decoded['editor'] : [];
+  if (array_key_exists('zoomTiers', $editor)) {
+    return new TranslatableMarkup('The zoom tiers are already set; left unchanged.');
+  }
+
+  $editor['zoomTiers'] = ['full' => 0.45, 'outline' => 0.25, 'map' => 0];
+  $decoded['editor'] = $editor;
+  $flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION;
+  $config->set('default_settings', json_encode($decoded, $flags))->save();
+  return new TranslatableMarkup('The editor now shows the full card down to 45% zoom, an outline down to 25% and a map below (editor.zoomTiers added).');
+}

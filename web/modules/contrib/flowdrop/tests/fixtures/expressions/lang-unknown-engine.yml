@@ -1,0 +1,17 @@
+description: >
+  An unrecognized engine id fails at the resolution boundary
+  (ExpressionEvaluatorAwareTrait::getEvaluator) with a \RuntimeException
+  naming the engine — no evaluator is ever reached. The harness replays
+  this through the same trait node processors use, so the fixture pins the
+  production boundary, not a test shortcut.
+
+covers:
+  - "spec-registry: LANG-2 (unknown engine id throws \\RuntimeException)"
+
+expression: anything
+
+engines:
+  no_such_engine:
+    throws:
+      class: \RuntimeException
+      message_contains: "Unknown expression engine 'no_such_engine'"

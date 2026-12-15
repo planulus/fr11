@@ -1,0 +1,21 @@
+name: 'FlowDrop Chat'
+type: module
+description: 'LLM chat endpoints for AI-assisted workflow building in the FlowDrop editor.'
+package: FlowDrop
+core_version_requirement: ^11.3
+php: ^8.3
+lifecycle: experimental
+
+dependencies:
+  - flowdrop:flowdrop
+  - flowdrop:flowdrop_node_type
+  - flowdrop:flowdrop_node_processor
+  - flowdrop:flowdrop_memory
+  - flowdrop:flowdrop_session
+  - flowdrop_ai_provider:flowdrop_ai_provider
+  - flowdrop:flowdrop_workflow_executor
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

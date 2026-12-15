@@ -1,0 +1,98 @@
+description: >
+  Multiple data edges targeting the SAME input port use OR logic: the
+  consumer executes when ANY one source completes. A gateway activates only
+  branch A, so only template A runs — the logger must still execute, fed by
+  the single completed source.
+
+covers:
+  - "execution-dependency-rules: Rule 3 (data OR same port)"
+  - "spec-registry: DATA-4 (same-port readiness = OR)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  gateway:
+    parameter_schema:
+      value:
+        type: string
+    parameters:
+      value:
+        connectable: true
+    outputs:
+      a:
+        exposed: true
+      b:
+        exposed: true
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: data_or_same_port
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: branch_gateway
+      type: gateway
+      data:
+        config: {}
+    - id: template_a
+      type: probe
+      data:
+        config: {}
+    - id: template_b
+      type: probe
+      data:
+        config: {}
+    - id: logger
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: source
+      target: branch_gateway
+      sourceHandle: source-output-result
+      targetHandle: branch_gateway-input-value
+    - source: branch_gateway
+      target: template_a
+      sourceHandle: branch_gateway-output-a
+      targetHandle: template_a-input-trigger
+    - source: branch_gateway
+      target: template_b
+      sourceHandle: branch_gateway-output-b
+      targetHandle: template_b-input-trigger
+    - source: template_a
+      target: logger
+      sourceHandle: template_a-output-result
+      targetHandle: logger-input-message
+    - source: template_b
+      target: logger
+      sourceHandle: template_b-output-result
+      targetHandle: logger-input-message
+
+runtime:
+  node_outputs:
+    source: { result: go }
+    template_a: { result: hello_from_a }
+    template_b: { result: hello_from_b }
+  active_outputs:
+    branch_gateway: a
+
+expect:
+  status: completed
+  executed: [source, branch_gateway, template_a, logger]
+  skipped: [template_b]
+  resolution:
+    logger:
+      message: { value: hello_from_a, source: runtime }

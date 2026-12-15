@@ -1,0 +1,20 @@
+description: >
+  property_path validate() delegates to the same Symfony PropertyAccess
+  parse that evaluate() feeds (after dot->bracket normalization), so its
+  accept-set is a superset of what evaluate() can resolve. A bracket
+  segment with a hyphenated key is a perfectly readable index path:
+  evaluate() resolves it, and validate() agrees instead of rejecting it
+  with a word-characters-only regex. Malformed paths that PropertyAccess
+  itself cannot parse (e.g. an unclosed bracket) still validate FALSE.
+
+covers:
+  - "spec-registry: LANG-11 (property_path validate() accepts every path evaluate() resolves)"
+
+context:
+  user-name: Ada
+
+engines:
+  property_path:
+    expression: '[user-name]'
+    validate: true
+    result: Ada

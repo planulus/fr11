@@ -1,0 +1,278 @@
+services:
+  # The session contracts. Inject them by interface name.
+  #
+  # The room itself: create, load, find, delete.
+  flowdrop_session.room_repository:
+    class: Drupal\flowdrop_session\Room\RoomRepository
+    arguments:
+      - '@entity_type.manager'
+      - '@logger.channel.flowdrop_session'
+  Drupal\flowdrop_session\Room\RoomRepositoryInterface:
+    alias: flowdrop_session.room_repository
+
+  # The only way a row is created: post(MessageDraft).
+  flowdrop_session.room_writer:
+    class: Drupal\flowdrop_session\Room\RoomWriter
+    arguments:
+      - '@entity_type.manager'
+      - '@database'
+  Drupal\flowdrop_session\Room\RoomWriterInterface:
+    alias: flowdrop_session.room_writer
+
+  # Bounded reads: read()/count(MessageQuery).
+  flowdrop_session.room_reader:
+    class: Drupal\flowdrop_session\Room\RoomReader
+    arguments:
+      - '@entity_type.manager'
+  Drupal\flowdrop_session\Room\RoomReaderInterface:
+    alias: flowdrop_session.room_reader
+
+  # Stop and reset.
+  flowdrop_session.run_control:
+    class: Drupal\flowdrop_session\Service\SessionRunControl
+    arguments:
+      - '@entity_type.manager'
+      - '@event_dispatcher'
+      - '@Drupal\flowdrop_runtime\Service\Runtime\PipelineCancellationAnnouncer'
+      - '@logger.channel.flowdrop_session'
+  Drupal\flowdrop_session\Service\SessionRunControlInterface:
+    alias: flowdrop_session.run_control
+
+  # Tool artifacts parked on a turn's carrier across a pause.
+  flowdrop_session.tool_artifact_parking:
+    class: Drupal\flowdrop_session\Service\ToolArtifactParking
+    arguments:
+      - '@Drupal\flowdrop_session\Room\RoomReaderInterface'
+      - '@logger.channel.flowdrop_session'
+  Drupal\flowdrop_session\Service\ToolArtifactParkingInterface:
+    alias: flowdrop_session.tool_artifact_parking
+
+  # The session HTTP wire (session row, message row).
+  flowdrop_session.api_normalizer:
+    class: Drupal\flowdrop_session\Serializer\SessionApiNormalizer
+    arguments:
+      - '@entity_type.manager'
+      - '@database'
+      - '@Drupal\flowdrop_pipeline\Service\PipelineLineageResolver'
+  Drupal\flowdrop_session\Serializer\SessionApiNormalizer:
+    alias: flowdrop_session.api_normalizer
+
+  # The run read model: a session's runs and one run in detail, bounded.
+  # Behind GET /sessions/{uuid}/runs and the Assistant's run tools.
+  flowdrop_session.run_reader:
+    class: Drupal\flowdrop_session\Run\SessionRunReader
+    arguments:
+      - '@entity_type.manager'
+      - '@database'
+      - '@Drupal\flowdrop_session\Room\RoomReaderInterface'
+  Drupal\flowdrop_session\Run\SessionRunReaderInterface:
+    alias: flowdrop_session.run_reader
+
+  # Deprecated facade over the contracts above; removed in 3.0.
+  flowdrop_session.service:
+    class: Drupal\flowdrop_session\Service\SessionService
+    arguments:
+      - '@entity_type.manager'
+      - '@current_user'
+      - '@logger.factory'
+      - '@event_dispatcher'
+      - '@database'
+      - '@Drupal\flowdrop_pipeline\Service\PipelineLineageResolver'
+      - '@Drupal\flowdrop_runtime\Service\Runtime\PipelineCancellationAnnouncer'
+      - '@Drupal\flowdrop_session\Room\RoomRepositoryInterface'
+      - '@Drupal\flowdrop_session\Room\RoomWriterInterface'
+      - '@Drupal\flowdrop_session\Room\RoomReaderInterface'
+      - '@Drupal\flowdrop_session\Service\SessionRunControlInterface'
+      - '@Drupal\flowdrop_session\Service\ToolArtifactParkingInterface'
+      - '@Drupal\flowdrop_session\Serializer\SessionApiNormalizer'
+    deprecated: 'The "%service_id%" service is deprecated in flowdrop:2.7.0 and is removed from flowdrop:3.0.0. Inject the session contracts instead: RoomRepositoryInterface, RoomWriterInterface, RoomReaderInterface, SessionRunControlInterface, ToolArtifactParkingInterface, SessionApiNormalizer. See https://www.drupal.org/project/flowdrop/issues/3592465'
+
+  # Execution service - handles workflow execution for session messages.
+  flowdrop_session.execution_service:
+    class: Drupal\flowdrop_session\Service\SessionExecutionService
+    arguments:
+      - '@entity_type.manager'
+      - '@logger.factory'
+      - '@flowdrop_orchestration.helper'
+      - '@Drupal\flowdrop_session\Room\RoomWriterInterface'
+      - '@flowdrop_runtime.pipeline_storage_registry'
+      - '@datetime.time'
+      - '@event_dispatcher'
+      - '@flowdrop_workflow.schema_resolver'
+      - '@flowdrop_runtime.job_observer_registry'
+      - '@flowdrop_runtime.tool_artifact_collector'
+      - '@flowdrop_session.interrupt_presentation_metadata'
+      - '@flowdrop.payload_sealer'
+      - '@flowdrop_pipeline.failure_recorder'
+      - '@Drupal\flowdrop_session\Room\RoomReaderInterface'
+      - '@Drupal\flowdrop_session\Service\ToolArtifactParkingInterface'
+      - '@flowdrop_session.turn_input_builder'
+      - '@flowdrop_session.turn_reply_mapper'
+      - '@flowdrop_session.interrupt_hand_off'
+
+  # Where a workflow's chat turn on a session reads and writes. Ships
+  # reading the deprecated interface `turn`; flowdrop_playground decorates it
+  # with the workflow's Playground settings. Decorate it to vary the binding
+  # per session.
+  flowdrop_session.turn_binding_resolver:
+    class: Drupal\flowdrop_session\Turn\InterfaceTurnBindingResolver
+    arguments:
+      - '@logger.channel.flowdrop_session'
+  Drupal\flowdrop_session\Turn\TurnBindingResolverInterface:
+    alias: flowdrop_session.turn_binding_resolver
+
+  # A turn is a call against the workflow interface. The builder resolves the
+  # turn's named inputs and fills each input the session's binding names
+  # through the tagged fillers (flowdrop_session.turn_port_filler, one per
+  # `turn` value; tag a service of your own to add or replace one).
+  flowdrop_session.turn_input_builder:
+    class: Drupal\flowdrop_session\Turn\TurnInputBuilder
+    arguments:
+      - !tagged_iterator flowdrop_session.turn_port_filler
+      - '@Drupal\flowdrop_session\Turn\TurnBindingResolverInterface'
+      - '@flowdrop_workflow.schema_resolver'
+
+  flowdrop_session.turn_port_filler.message:
+    class: Drupal\flowdrop_session\Turn\Filler\MessageFiller
+    tags:
+      - { name: flowdrop_session.turn_port_filler }
+  flowdrop_session.turn_port_filler.history:
+    class: Drupal\flowdrop_session\Turn\Filler\HistoryFiller
+    arguments:
+      - '@Drupal\flowdrop_session\Room\RoomReaderInterface'
+    tags:
+      - { name: flowdrop_session.turn_port_filler }
+  flowdrop_session.turn_port_filler.session_id:
+    class: Drupal\flowdrop_session\Turn\Filler\SessionIdFiller
+    tags:
+      - { name: flowdrop_session.turn_port_filler }
+  flowdrop_session.turn_port_filler.message_id:
+    class: Drupal\flowdrop_session\Turn\Filler\MessageIdFiller
+    tags:
+      - { name: flowdrop_session.turn_port_filler }
+
+  # The end of a stop, one implementation for the turn and the interrupt
+  # resume: the bound reply ports become assistant rows, the run's tool
+  # artifacts go onto the last one.
+  flowdrop_session.turn_reply_mapper:
+    class: Drupal\flowdrop_session\Turn\TurnReplyMapper
+    arguments:
+      - '@Drupal\flowdrop_session\Room\RoomWriterInterface'
+      - '@Drupal\flowdrop_session\Service\ToolArtifactParkingInterface'
+      - '@Drupal\flowdrop_session\Turn\TurnBindingResolverInterface'
+      - '@logger.channel.flowdrop_session'
+      - '@flowdrop_runtime.tool_artifact_collector'
+
+  # A stop on an interrupt: the question, the pause state.
+  flowdrop_session.interrupt_hand_off:
+    class: Drupal\flowdrop_session\Turn\InterruptHandOff
+    arguments:
+      - '@entity_type.manager'
+      - '@Drupal\flowdrop_session\Room\RoomWriterInterface'
+      - '@flowdrop_session.interrupt_presentation_metadata'
+      - '@logger.channel.flowdrop_session'
+
+  # Translates a consolidated `schema_form` interrupt into the presentation
+  # metadata the frontend dispatcher understands. Shared by the fresh-run
+  # path (SessionExecutionService) and the resume path
+  # (flowdrop_interrupt's SessionInterruptResolvedSubscriber).
+  flowdrop_session.interrupt_presentation_metadata:
+    class: Drupal\flowdrop_session\Service\InterruptPresentationMetadata
+
+  # Chat-turn verb - posts a user message and executes the session's
+  # workflow on it. Composes the room writer with the execution
+  # scheduling; the single entry point for driving a chat turn.
+  flowdrop_session.turn_service:
+    class: Drupal\flowdrop_session\Service\SessionTurnService
+    arguments:
+      - '@entity_type.manager'
+      - '@Drupal\flowdrop_session\Room\RoomWriterInterface'
+      - '@flowdrop_session.execution_service'
+      - '@flowdrop_session.deferred_message_processor'
+      - '@queue'
+      - '@logger.channel.flowdrop_session'
+      - '@Drupal\flowdrop_session\Room\RoomReaderInterface'
+      - '@Drupal\flowdrop_session\Service\ToolArtifactParkingInterface'
+      - '@current_user'
+      - '@event_dispatcher'
+      - '@Drupal\flowdrop_session\Turn\TurnBindingResolverInterface'
+
+  Drupal\flowdrop_session\Service\SessionTurnServiceInterface:
+    alias: flowdrop_session.turn_service
+
+  # Deferred message processor - handles workflow execution after HTTP response.
+  # Tagged with 'needs_destruction' so destruct() is only called when the service
+  # was actually used (more efficient than kernel.terminate). The execution
+  # service is injected directly: it depends on the room writer and reader, not
+  # on anything that depends on this processor, so there is no cycle to break.
+  flowdrop_session.deferred_message_processor:
+    class: Drupal\flowdrop_session\Service\DeferredMessageProcessor
+    arguments:
+      - '@entity_type.manager'
+      - '@flowdrop_session.execution_service'
+      - '@logger.channel.flowdrop_session'
+    tags:
+      - { name: needs_destruction }
+
+  logger.channel.flowdrop_session:
+    parent: logger.channel_base
+    arguments: ['flowdrop_session']
+
+  # Event Subscribers. The reporting rows (job logs, run outcome, started,
+  # no output, stop/reset/timeout notices) are the Playground's observers.
+  # Bridges the session turn domain events onto the RealTime broadcast
+  # channel (session-keyed, type 'session').
+  Drupal\flowdrop_session\EventSubscriber\SessionTurnRealTimeSubscriber:
+    arguments:
+      - '@flowdrop_runtime.real_time_manager'
+    tags:
+      - { name: event_subscriber }
+
+  # Upcasts {flowdrop_session} on the session HTTP surface from the UUID,
+  # bypassing the persistent entity cache (#3592435).
+  Drupal\flowdrop_session\Routing\SessionUuidConverter:
+    arguments:
+      - '@entity_type.manager'
+    tags:
+      - { name: paramconverter }
+
+  # Hook Classes
+  Drupal\flowdrop_session\Hook\CronHooks:
+    arguments:
+      - '@entity_type.manager'
+      - '@queue'
+      - '@logger.channel.flowdrop_session'
+      - '@event_dispatcher'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_session\Hook\EntityHooks:
+    tags:
+      - { name: drupal.hook }
+
+  # Post-commit repair of the entity cache for session rows written inside a
+  # transaction while the playground polls them (#3592435).
+  Drupal\flowdrop_session\Hook\EntityCacheHooks:
+    arguments:
+      - '@database'
+      - '@entity_type.manager'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_session\Hook\ThemeHooks:
+    tags:
+      - { name: drupal.hook }
+
+  # The session page's model: one page of turns with their runs and tool calls.
+  flowdrop_session.transcript_builder:
+    class: Drupal\flowdrop_session\Service\SessionTranscriptBuilder
+    arguments: ['@entity_type.manager']
+  Drupal\flowdrop_session\Service\SessionTranscriptBuilder:
+    alias: flowdrop_session.transcript_builder
+
+  # Makes access-checked list queries honour "view own".
+  Drupal\flowdrop_session\Hook\QueryHooks:
+    arguments:
+      - '@Drupal\flowdrop\Access\OwnerQueryAccess'
+    tags:
+      - { name: drupal.hook }

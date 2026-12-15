@@ -1,0 +1,10 @@
+# Layout of the session page.
+session_page:
+  version: VERSION
+  css:
+    component:
+      css/flowdrop-session.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer
+    - flowdrop_ui_components/detail-section
+    - flowdrop_ui_components/record-details

@@ -1,0 +1,6 @@
+id: tools
+status: true
+label: Tools
+description: 'Extend your workflow capabilities with external tools, APIs, calculators, web scrapers, and other specialized utilities.'
+icon: 'mdi:wrench'
+color: '#f59e0b'

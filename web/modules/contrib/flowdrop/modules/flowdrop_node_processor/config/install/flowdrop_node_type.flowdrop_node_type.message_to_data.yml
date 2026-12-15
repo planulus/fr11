@@ -1,0 +1,47 @@
+dependencies:
+  module:
+    - flowdrop_node_processor
+id: message_to_data
+label: 'Message to Data'
+description: 'Convert messages to structured data'
+category: data
+icon: 'mdi:message-cog-outline'
+plugin_version: 1.0.0
+enabled: true
+parameters:
+  extractFields:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: {  }
+  format:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: json
+  message:
+    configurable: false
+    connectable: true
+    required: false
+outputs:
+  data:
+    exposed: true
+  extracted_fields:
+    exposed: true
+    exposed_by_default: false
+  format:
+    exposed: true
+    exposed_by_default: false
+  original_message:
+    exposed: true
+    exposed_by_default: false
+tags: {  }
+executor_plugin: 'flowdrop_node_processor:message_to_data'
+visual_type: default
+supported_visual_types:
+  - default
+unified_input_exposed: true
+unified_output_exposed: true
+tool_exposed: true

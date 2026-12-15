@@ -1,0 +1,78 @@
+# FlowDrop Job Routes
+# All routes under /admin/flowdrop/jobs namespace
+
+# ============================================================================
+# JOB ENTITY ROUTES
+# ============================================================================
+
+flowdrop.jobs:
+  alias: entity.flowdrop_job.collection
+  deprecated:
+    package: drupal/flowdrop
+    version: 2.7.0
+    message: 'The "%alias_id%" route is deprecated in flowdrop:2.7.0 and is removed from flowdrop:3.0.0. Use "entity.flowdrop_job.collection". See https://www.drupal.org/node/TBD'
+
+flowdrop.job.view:
+  path: '/admin/flowdrop/jobs/{flowdrop_job}'
+  defaults:
+    _entity_view: 'flowdrop_job'
+    _title: 'Job'
+  requirements:
+    _permission: 'view own flowdrop_job+view any flowdrop_job+administer flowdrop'
+  options:
+    parameters:
+      flowdrop_job:
+        type: entity:flowdrop_job
+
+# ============================================================================
+# JOB TYPE ROUTES (Structure)
+# ============================================================================
+
+flowdrop.structure.job_types:
+  alias: entity.flowdrop_job_type.collection
+  deprecated:
+    package: drupal/flowdrop
+    version: 2.7.0
+    message: 'The "%alias_id%" route is deprecated in flowdrop:2.7.0 and is removed from flowdrop:3.0.0. Use "entity.flowdrop_job_type.collection". See https://www.drupal.org/node/TBD'
+
+flowdrop.structure.job_type.add:
+  path: '/admin/flowdrop/structure/job-types/add'
+  defaults:
+    _entity_form: 'flowdrop_job_type.add'
+    _title: 'Add Job Type'
+  requirements:
+    _permission: 'administer flowdrop_job types'
+
+flowdrop.structure.job_type.edit:
+  path: '/admin/flowdrop/structure/job-types/{flowdrop_job_type}'
+  defaults:
+    _entity_form: 'flowdrop_job_type.edit'
+    _title: 'Edit Job Type'
+  requirements:
+    _permission: 'administer flowdrop_job types'
+  options:
+    parameters:
+      flowdrop_job_type:
+        type: entity:flowdrop_job_type
+
+# ============================================================================
+# API ROUTES
+# ============================================================================
+
+flowdrop_job.api.job:
+  path: '/api/flowdrop/job/{job_id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_job\Controller\JobApiController::getJob'
+    _title: 'Job API'
+  requirements:
+    # `+` is OR within _permission; Drupal ANDs _permission with _custom_access.
+    _permission: 'view any flowdrop_job+administer flowdrop'
+    # Allows an unknown job id through on purpose, so the controller answers
+    # the documented `{error: 'Job not found', message, error_code}` 404 rather than the
+    # access layer turning it into a 403. See JobApiController::accessJob().
+    _custom_access: '\Drupal\flowdrop_job\Controller\JobApiController::accessJob'
+  methods: [GET]
+  options:
+    parameters:
+      job_id:
+        type: string

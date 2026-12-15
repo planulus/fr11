@@ -1,0 +1,72 @@
+description: >
+  The full cascade on a fully-open parameter (connectable + exposed +
+  configurable), exercised three times on one probe node: `wired` has a
+  runtime value and takes it (priority 1) even though config also sets it;
+  `configured` has no runtime value and falls to instance config (priority
+  2); `untouched` has neither and falls to the schema default (priority 3).
+
+covers:
+  - "parameter-resolution-truth-table: Layer 2 row (F,T,T,T)"
+  - "spec-registry: CFG-4 (runtime taken when connectable+exposed)"
+  - "spec-registry: CFG-5 (config taken when configurable)"
+  - "spec-registry: CFG-6 (default as unconditional fallback)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      wired:
+        type: string
+      configured:
+        type: string
+      untouched:
+        type: string
+        default: schema_default
+    parameters:
+      wired:
+        connectable: true
+        configurable: true
+      configured:
+        connectable: true
+        configurable: true
+      untouched:
+        connectable: true
+        configurable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: cascade_runtime_config_default
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          wired: config_loses
+          configured: config_wins
+  edges:
+    - source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-wired
+
+runtime:
+  node_outputs:
+    source: { result: runtime_wins }
+
+expect:
+  status: completed
+  executed: [source, consumer]
+  resolution:
+    consumer:
+      wired: { value: runtime_wins, source: runtime }
+      configured: { value: config_wins, source: config }
+      untouched: { value: schema_default, source: default }

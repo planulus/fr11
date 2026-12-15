@@ -1,0 +1,67 @@
+services:
+  # Logger channel for StateGraph module.
+  logger.channel.flowdrop_stategraph:
+    parent: logger.channel_base
+    arguments: ['flowdrop_stategraph']
+
+  # State Manager Service
+  # Handles state lifecycle, reducer application, and serialization.
+  flowdrop_stategraph.state_manager:
+    class: Drupal\flowdrop_stategraph\Service\StateManager
+    public: false
+    arguments:
+      - '@logger.channel.flowdrop_stategraph'
+      - '@config.factory'
+
+  # Checkpointer Factory Service
+  # Creates the appropriate checkpointer based on configuration.
+  flowdrop_stategraph.checkpointer_factory:
+    class: Drupal\flowdrop_stategraph\Service\CheckpointerFactory
+    arguments:
+      - '@entity_type.manager'
+      - '@logger.channel.flowdrop_stategraph'
+
+  # Memory Checkpointer (for development/testing)
+  flowdrop_stategraph.memory_checkpointer:
+    class: Drupal\flowdrop_stategraph\Checkpointer\MemoryCheckpointer
+    public: false
+    arguments:
+      - '@logger.channel.flowdrop_stategraph'
+
+  # Entity Checkpointer (for production with Drupal entity storage)
+  flowdrop_stategraph.entity_checkpointer:
+    class: Drupal\flowdrop_stategraph\Checkpointer\EntityCheckpointer
+    public: false
+    arguments:
+      - '@entity_type.manager'
+      - '@logger.channel.flowdrop_stategraph'
+
+  # StateGraph Orchestrator Service
+  # The main orchestrator service - discovered via attribute-based plugin in Plugin/Orchestrator.
+  # This service is kept for internal use and backwards compatibility.
+  # Extends AbstractOrchestratorBase with StateGraph-specific functionality.
+  flowdrop_stategraph.orchestrator:
+    class: Drupal\flowdrop_stategraph\Service\StateGraphOrchestrator
+    arguments:
+      - '@flowdrop_runtime.pipeline_storage_registry'
+      - '@flowdrop_runtime.storage.drupal_job'
+      - '@flowdrop_runtime.node_runtime'
+      - '@flowdrop_pipeline.job_generation'
+      - '@event_dispatcher'
+      - '@logger.channel.flowdrop_stategraph'
+      - '@flowdrop_stategraph.state_manager'
+      - '@flowdrop_stategraph.checkpointer_factory'
+      - '@flowdrop_runtime.workflow_state_manager'
+      - '@flowdrop_runtime.real_time_manager'
+      - '@?flowdrop_runtime.tool_collection_factory'
+      - '@?flowdrop_node_type.metadata_resolver'
+      - '@flowdrop_runtime.job_observer_registry'
+      - '@?flowdrop_runtime.tool_plan_builder'
+      - '@flowdrop_pipeline.failure_recorder'
+
+  # Makes access-checked list queries honour "view own".
+  Drupal\flowdrop_stategraph\Hook\QueryHooks:
+    arguments:
+      - '@Drupal\flowdrop\Access\OwnerQueryAccess'
+    tags:
+      - { name: drupal.hook }

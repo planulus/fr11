@@ -1,0 +1,9 @@
+# Schema definitions for the FlowDrop Workflow Executor module.
+
+flowdrop_workflow_executor.settings:
+  type: config_object
+  label: 'FlowDrop Workflow Executor settings'
+  mapping:
+    sub_workflow_share_session:
+      type: boolean
+      label: 'Run Workflow nodes run their sub-workflow in the parent session by default'

@@ -1,0 +1,69 @@
+description: >
+  When several sources targeting the SAME port have ALL completed, the engine
+  keeps a single value — never an array — and it must come from the source
+  with the highest execution_order (last executor wins; alphabetical node-id
+  fallback on ties). Pinned in AbstractOrchestratorBase::buildRuntimeInputData.
+  Turning this overwrite into ordered-array collection (the proposed
+  `multiple: true` fan-in) must change this fixture on purpose.
+
+covers:
+  - "execution-dependency-rules: Data Resolution (same port, multiple sources)"
+  - "MultiSourcePortResolutionTest (last-executor-wins contract)"
+  - "spec-registry: DATA-2 (last-executor-wins, per-builder only)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: same_port_latest_wins
+  nodes:
+    - id: early_source
+      type: emitter
+      data:
+        config: {}
+    - id: late_source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: early_source
+      target: consumer
+      sourceHandle: early_source-output-result
+      targetHandle: consumer-input-message
+    - source: late_source
+      target: consumer
+      sourceHandle: late_source-output-result
+      targetHandle: consumer-input-message
+
+runtime:
+  node_outputs:
+    early_source: { result: first_value }
+    late_source: { result: second_value }
+  completion_order:
+    - early_source
+    - late_source
+    - consumer
+
+expect:
+  status: completed
+  executed: [early_source, late_source, consumer]
+  resolution:
+    consumer:
+      message: { value: second_value, source: runtime }

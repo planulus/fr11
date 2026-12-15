@@ -1,0 +1,54 @@
+description: >
+  Two edges share one id. Like R2 for nodes, R3 exists because the read path
+  minted or reused ids silently; an author-visible wire vanishing is not an
+  acceptable repair. Pinned against real node types rather than mocks.
+
+covers:
+  - "spec-registry: R3 (duplicate edge ids are refused)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_duplicate_edge_id
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges:
+    - id: same_id
+      source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-message
+    - id: same_id
+      source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-message
+
+expect:
+  launch:
+    refused: true
+    rule: R3

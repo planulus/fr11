@@ -1,0 +1,43 @@
+services:
+  logger.channel.flowdrop_pipeline:
+    parent: logger.channel_base
+    arguments: ['flowdrop_pipeline']
+
+  # The one place a job or pipeline is marked failed and saved on the error
+  # path. Decorate it to keep more of a failure than the row holds.
+  flowdrop_pipeline.failure_recorder:
+    class: Drupal\flowdrop_pipeline\Service\FailureRecorder
+    arguments: ['@logger.channel.flowdrop_pipeline']
+  Drupal\flowdrop_pipeline\Service\FailureRecorderInterface:
+    alias: flowdrop_pipeline.failure_recorder
+
+  # Groups a run's jobs by loop iteration for the pipeline page timeline.
+  flowdrop_pipeline.run_timeline:
+    class: Drupal\flowdrop_pipeline\Service\RunTimelineBuilder
+
+  flowdrop_pipeline.job_generation:
+    class: Drupal\flowdrop_pipeline\Service\JobGenerationService
+    arguments: ['@entity_type.manager', '@logger.factory', '@event_dispatcher', '@flowdrop.node_processor_plugin_manager', '@flowdrop_node_type.metadata_resolver']
+
+  Drupal\flowdrop_pipeline\Service\PipelineRerunService:
+    arguments: ['@entity_type.manager', '@flowdrop_pipeline.job_generation']
+
+  Drupal\flowdrop_pipeline\Service\PipelineLineageResolver:
+    arguments: ['@database']
+
+  Drupal\flowdrop_pipeline\Hook\UserHooks:
+    arguments:
+      - '@entity_type.manager'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_pipeline\Hook\ThemeHooks:
+    tags:
+      - { name: drupal.hook }
+
+  # Makes access-checked list queries honour "view own".
+  Drupal\flowdrop_pipeline\Hook\QueryHooks:
+    arguments:
+      - '@Drupal\flowdrop\Access\OwnerQueryAccess'
+    tags:
+      - { name: drupal.hook }

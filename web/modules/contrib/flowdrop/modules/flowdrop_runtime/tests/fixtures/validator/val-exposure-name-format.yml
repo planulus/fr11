@@ -1,0 +1,53 @@
+description: >
+  Workflow-level exposure names must match `[a-z0-9_-]+`, anchored to the true
+  end of the string. Three entries break it three ways — a space, a trailing
+  newline (the `$` versus `\z` hole that let "total\n" pass as "total"), and
+  a name that is absent altogether — and each is refused at its own
+  `schema.input.{index}` locator. Every entry points at a real, declared,
+  exposed port, so R4.a is the only rule with anything to say, and the
+  fixture asserts that by naming the sibling R4 codes and R10 as absent.
+
+covers:
+  - "spec-registry: R4.a (exposure name format, trailing newline, absent name)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_exposure_name_format
+  nodes:
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges: []
+  input_ports:
+    - name: "Bad Name"
+      node_id: consumer
+      port: message
+    - name: "total\n"
+      node_id: consumer
+      port: message
+    - node_id: consumer
+      port: message
+
+expect:
+  launch:
+    refused: true
+    rule: R4_NAME_FORMAT
+    ports: [schema.input.0, schema.input.1, schema.input.2]
+    # The three names are distinct (the third is empty, once), so uniqueness
+    # has nothing to flag, and the port and node exist.
+    rules_absent: [R4_NAME_DUPLICATE, R4_NAME_RESERVED, R4_NODE_MISSING, R4_PORT_MISSING, R10]

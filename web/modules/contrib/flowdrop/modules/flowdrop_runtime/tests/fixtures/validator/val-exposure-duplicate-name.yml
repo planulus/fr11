@@ -1,0 +1,60 @@
+description: >
+  Exposed names are unique PER SIDE. Two input entries both called `answer` is
+  refused as a duplicate at the second, while an output entry of the same name
+  is a different namespace and is left alone — the input and output sides are
+  independent, and a validator that pooled them would wrongly refuse a
+  workflow that takes `answer` in and hands `answer` back.
+
+covers:
+  - "spec-registry: R4.b (exposure names unique per side, sides independent)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  probe:
+    parameter_schema:
+      message:
+        type: string
+      other:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+      other:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_exposure_duplicate_name
+  nodes:
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges: []
+  input_ports:
+    - name: answer
+      node_id: consumer
+      port: message
+    - name: answer
+      node_id: consumer
+      port: other
+  output_ports:
+    - name: answer
+      node_id: consumer
+      port: result
+
+expect:
+  launch:
+    refused: true
+    rule: R4_NAME_DUPLICATE
+    ports: [schema.input.1]
+    # Only the repeat is charged: not the first holder of the name, and not
+    # the same name on the other side.
+    ports_absent: [schema.input.0, schema.output.0]
+    rules_absent: [R4_NAME_FORMAT, R4_NAME_RESERVED, R4_NODE_MISSING, R4_PORT_MISSING]

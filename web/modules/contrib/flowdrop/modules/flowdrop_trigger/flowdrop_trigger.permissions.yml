@@ -1,0 +1,8 @@
+administer flowdrop triggers:
+  title: 'Administer FlowDrop triggers'
+  description: 'Create, edit, and delete trigger configurations.'
+  restrict access: true
+
+view flowdrop triggers:
+  title: 'View FlowDrop triggers'
+  description: 'View trigger configuration list and details.'

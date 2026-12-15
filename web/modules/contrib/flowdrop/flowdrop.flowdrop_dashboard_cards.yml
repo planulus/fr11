@@ -1,0 +1,41 @@
+# Dashboard cards owned by the base module.
+#
+# Only cards for things the base module itself provides belong here. Cards for a
+# submodule's feature live in that submodule, which is what keeps this module
+# from having to know which of its dependents are installed.
+
+flowdrop.configuration:
+  sections:
+    - flowdrop.overview
+  title: 'Configuration'
+  description: 'Manage node types, categories, and settings'
+  route_name: flowdrop.config
+  icon: settings
+  weight: 10
+
+flowdrop.structure:
+  sections:
+    - flowdrop.overview
+  title: 'Structure'
+  description: 'Manage pipeline types and job types'
+  route_name: flowdrop.structure
+  icon: structure
+  weight: 20
+
+flowdrop.settings:
+  sections:
+    - flowdrop.configure
+  title: 'Settings'
+  description: 'Configure logging, execution, and real-time settings'
+  route_name: flowdrop.settings
+  icon: settings
+  weight: 100
+
+flowdrop.trusted_publishers:
+  sections:
+    - flowdrop.configure
+  title: 'Trusted publishers'
+  description: 'Manage the publisher keys used to verify signed workflow bundles'
+  route_name: entity.flowdrop_trusted_publisher.collection
+  icon: secret
+  weight: 90

@@ -1,0 +1,23 @@
+# FlowDrop Workflow Executor API Routes
+
+# Launch a workflow run with schema-resolved initial inputs.
+# Returns 202 + the new pipeline ID. Replaces "post a chat message to start a
+# run" with a semantically correct verb; chat is no longer required.
+#
+# Drupal upcasts {flowdrop_workflow} to the entity, so a missing workflow
+# yields 404 before access checks run. Permission gates execution as a
+# distinct capability from view / administer.
+flowdrop_workflow_executor.api.workflow.run:
+  path: '/api/flowdrop/workflow/{flowdrop_workflow}/run'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_workflow_executor\Controller\WorkflowLaunchApiController::runWorkflow'
+    _title: 'Run Workflow API'
+  requirements:
+    _permission: 'execute flowdrop_workflow+administer flowdrop_workflow+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    no_cache: TRUE
+    parameters:
+      flowdrop_workflow:
+        type: entity:flowdrop_workflow

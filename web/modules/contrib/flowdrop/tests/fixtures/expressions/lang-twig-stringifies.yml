@@ -1,0 +1,19 @@
+description: >
+  twig is a template renderer, not a value transformer: a non-empty
+  expression always yields a string. An integer variable comes back as its
+  string rendering — the number 5 becomes '5'. (Contrast
+  expression_language, which returns the raw value.)
+
+covers:
+  - "spec-registry: LANG-7 (twig result is always a string)"
+
+context:
+  n: 5
+
+engines:
+  twig:
+    expression: '{{ n }}'
+    result: '5'
+  expression_language:
+    expression: n
+    result: 5

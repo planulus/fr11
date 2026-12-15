@@ -1,0 +1,370 @@
+/**
+ * @file
+ * FlowDrop Session Transcript Component Styles
+ *
+ * Turns divided by a rule; inside a turn, a role column and a body column that
+ * stack on narrow screens. No clock times per message: one per turn header.
+ */
+
+.fd-transcript {
+  display: grid;
+  min-width: 0;
+  color: var(--fd-foreground);
+}
+
+.fd-transcript__turn {
+  display: grid;
+  padding: var(--fd-space-4);
+  border-top: var(--fd-border-width) solid var(--fd-border);
+  gap: var(--fd-space-3);
+}
+
+.fd-transcript__turn:first-child {
+  border-top: 0;
+}
+
+.fd-transcript__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+  gap: var(--fd-space-1) var(--fd-space-3);
+}
+
+.fd-transcript__title {
+  margin: 0;
+  color: var(--fd-foreground);
+  font-size: var(--fd-text-sm);
+  font-weight: var(--fd-font-weight-semibold, 600);
+}
+
+.fd-transcript__failed {
+  padding: 0.125rem var(--fd-space-2);
+  letter-spacing: 0.04em;
+  color: var(--fd-error);
+  border-radius: var(--fd-radius-sm);
+  background-color: var(--fd-error-muted);
+  font-weight: var(--fd-font-weight-medium);
+}
+
+.fd-transcript__partial {
+  font-style: italic;
+}
+
+.fd-transcript__msg {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--fd-space-1) var(--fd-space-4);
+}
+
+.fd-transcript__role {
+  padding-top: 0.25rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--fd-muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: var(--fd-font-weight-medium);
+}
+
+.fd-transcript__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: var(--fd-space-2);
+}
+
+.fd-transcript__bubble {
+  box-sizing: border-box;
+  min-width: 0;
+  border-radius: var(--fd-radius-lg);
+  overflow-wrap: anywhere;
+  font-size: var(--fd-text-sm);
+}
+
+.fd-transcript__bubble--user {
+  justify-self: start;
+  max-width: 70ch;
+  padding: var(--fd-space-2) var(--fd-space-3);
+  white-space: pre-wrap;
+  background-color: var(--fd-primary-muted);
+}
+
+.fd-transcript__bubble--reply {
+  position: relative;
+  padding: var(--fd-space-3) var(--fd-space-4);
+  border: var(--fd-border-width) solid var(--fd-border);
+  background-color: var(--fd-card);
+}
+
+.fd-transcript__bubble--clamped {
+  overflow: hidden;
+  max-height: 300px;
+}
+
+.fd-transcript__bubble--clamped::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4rem;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--fd-card));
+}
+
+/* Plain text until the script renders the Markdown. */
+.fd-transcript__md {
+  white-space: pre-wrap;
+}
+
+.fd-transcript__md--rendered {
+  white-space: normal;
+}
+
+.fd-transcript__md--rendered > :first-child {
+  margin-top: 0;
+}
+
+.fd-transcript__md--rendered > :last-child {
+  margin-bottom: 0;
+}
+
+.fd-transcript__md--rendered p,
+.fd-transcript__md--rendered ul,
+.fd-transcript__md--rendered ol,
+.fd-transcript__md--rendered pre {
+  margin: 0 0 var(--fd-space-2);
+}
+
+.fd-transcript__md--rendered pre {
+  overflow-x: auto;
+  padding: var(--fd-space-2) var(--fd-space-3);
+  border-radius: var(--fd-radius-md, var(--fd-radius-lg));
+  background-color: var(--fd-subtle);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-transcript__md--rendered h1,
+.fd-transcript__md--rendered h2,
+.fd-transcript__md--rendered h3,
+.fd-transcript__md--rendered h4,
+.fd-transcript__md--rendered h5,
+.fd-transcript__md--rendered h6 {
+  margin: var(--fd-space-3) 0 var(--fd-space-1);
+  font-size: var(--fd-text-sm);
+  font-weight: var(--fd-font-weight-medium);
+}
+
+.fd-transcript__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fd-space-2);
+}
+
+.fd-transcript__btn {
+  padding: 0.125rem var(--fd-space-2);
+  cursor: pointer;
+  color: var(--fd-foreground);
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-sm);
+  background-color: var(--fd-card);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-transcript__btn:hover {
+  border-color: var(--fd-primary);
+}
+
+/* Gin's page-wide :focus rule would otherwise win the tie on specificity. */
+.fd-transcript .fd-transcript__btn:focus-visible,
+.fd-transcript .fd-transcript__inputs-summary:focus-visible,
+.fd-transcript .fd-transcript__log-summary:focus-visible {
+  outline: 2px solid var(--fd-ring);
+  outline-offset: 2px;
+}
+
+.fd-transcript__status {
+  color: var(--fd-success-hover);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-transcript__status--error {
+  color: var(--fd-error);
+}
+
+.fd-transcript__nid {
+  padding: 0;
+  white-space: nowrap;
+  color: var(--fd-muted-foreground);
+  background: none;
+  font-family: var(--fd-font-family-mono);
+  font-size: 0.6875rem;
+  font-variant-ligatures: none;
+}
+
+/* "Show inputs": Gin styles a bare <details>; this one is just a toggle. */
+.fd-transcript__inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: var(--fd-space-2);
+}
+
+.fd-transcript__inputs-summary,
+.fd-transcript__log-summary {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  list-style: none;
+  cursor: pointer;
+  color: var(--fd-muted-foreground);
+  background: transparent;
+  font-size: var(--fd-text-xs);
+  gap: var(--fd-space-2);
+}
+
+.fd-transcript__inputs-summary::-webkit-details-marker,
+.fd-transcript__log-summary::-webkit-details-marker {
+  display: none;
+}
+
+.fd-transcript__inputs-hide,
+.fd-transcript__inputs[open] .fd-transcript__inputs-show {
+  display: none;
+}
+
+.fd-transcript__inputs[open] .fd-transcript__inputs-hide {
+  display: inline;
+}
+
+/* The run */
+.fd-transcript__run {
+  display: grid;
+  gap: var(--fd-space-2);
+}
+
+.fd-transcript__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin: 0;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+  gap: var(--fd-space-1) var(--fd-space-3);
+}
+
+.fd-transcript__tools-label {
+  font-weight: var(--fd-font-weight-medium);
+}
+
+.fd-transcript__tool-duration {
+  margin-inline-start: var(--fd-space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-transcript__norun {
+  padding: var(--fd-space-2) var(--fd-space-3);
+  color: var(--fd-muted-foreground);
+  border: var(--fd-border-width) dashed var(--fd-border);
+  border-radius: var(--fd-radius-lg);
+  font-size: var(--fd-text-sm);
+}
+
+/* The folded log */
+.fd-transcript__log {
+  margin: 0;
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-lg);
+  background-color: var(--fd-card);
+  box-shadow: none;
+}
+
+.fd-transcript__log-summary {
+  flex-wrap: wrap;
+  padding: var(--fd-space-2) var(--fd-space-3);
+  font-size: var(--fd-text-sm);
+}
+
+.fd-transcript__caption {
+  opacity: 0.8;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-transcript__loglist {
+  display: grid;
+  margin: 0;
+  padding: 0 var(--fd-space-2) var(--fd-space-2);
+  list-style: none;
+  font-size: var(--fd-text-sm);
+}
+
+.fd-transcript__logline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding: var(--fd-space-1) var(--fd-space-2);
+  border-radius: var(--fd-radius-sm);
+  gap: var(--fd-space-3);
+}
+
+.fd-transcript__logline:hover {
+  background-color: var(--fd-subtle);
+}
+
+.fd-transcript__logname {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  gap: var(--fd-space-2);
+}
+
+.fd-transcript__logname b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--fd-font-weight-medium);
+}
+
+.fd-transcript__logdur {
+  text-align: end;
+  color: var(--fd-muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-transcript__logdur--failed {
+  color: var(--fd-error);
+  font-weight: var(--fd-font-weight-medium);
+}
+
+/* Notices and errors */
+.fd-transcript__notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin: 0;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+  gap: var(--fd-space-1) var(--fd-space-3);
+}
+
+.fd-transcript__notice--error,
+.fd-transcript__notice--error .fd-transcript__nid {
+  color: var(--fd-error);
+}
+
+@media (max-width: 40rem) {
+  .fd-transcript__msg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fd-transcript__role {
+    padding-top: 0;
+  }
+}

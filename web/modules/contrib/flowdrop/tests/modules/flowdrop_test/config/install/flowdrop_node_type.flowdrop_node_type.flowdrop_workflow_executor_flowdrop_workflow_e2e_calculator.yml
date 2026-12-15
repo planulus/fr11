@@ -1,0 +1,29 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - flowdrop_workflow_executor
+id: flowdrop_workflow_executor_flowdrop_workflow_e2e_calculator
+label: 'Run workflow: E2E Calculator'
+description: ''
+category: tools
+icon: 'mdi:calculator'
+plugin_version: 1.0.0
+enabled: true
+parameters:
+  values:
+    configurable: false
+    connectable: true
+    required: false
+outputs:
+  message:
+    exposed: true
+  result:
+    exposed: true
+tags: {  }
+executor_plugin: 'flowdrop_workflow_executor:flowdrop_workflow:e2e_calculator'
+visual_type: default
+supported_visual_types:
+  - default
+unified_input_exposed: false
+unified_output_exposed: false

@@ -1,0 +1,15 @@
+description: >
+  property_path never throws. A path that descends through a scalar leaf —
+  unreadable at every level past the first — quietly resolves to NULL,
+  indistinguishable from a stored NULL (the scalar-context variant lives
+  in lang-property-path-scalar-context.yml).
+
+covers:
+  - "spec-registry: LANG-8 (property_path never throws; unreadable path is NULL)"
+
+engines:
+  property_path:
+    expression: a.b.c
+    context:
+      a: 1
+    result: null

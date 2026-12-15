@@ -1,0 +1,56 @@
+/**
+ * @file
+ * FlowDrop Dependency Chain Component Styles
+ *
+ * The cards are run-card components; this file lays out the three columns.
+ */
+
+.fd-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--fd-space-2) var(--fd-space-3);
+}
+
+.fd-chain__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--fd-space-2);
+}
+
+.fd-chain__heading {
+  display: flex;
+  align-items: center;
+  letter-spacing: var(--fd-letter-spacing-wide);
+  text-transform: uppercase;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+  font-weight: var(--fd-font-weight-semibold);
+  gap: var(--fd-space-1);
+}
+
+.fd-chain__count {
+  padding: 0 var(--fd-space-1);
+  border-radius: var(--fd-radius-full);
+  background-color: var(--fd-muted);
+}
+
+.fd-chain__arrow {
+  align-self: start;
+  /* Level with the first chip, below the heading. */
+  margin-block-start: calc(var(--fd-text-xs) * 1.5 + var(--fd-space-2) + var(--fd-space-3));
+  color: var(--fd-muted-foreground);
+}
+
+@media (max-width: 600px) {
+  .fd-chain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fd-chain__arrow {
+    margin-block-start: 0;
+    margin-inline-start: var(--fd-space-4);
+    transform: rotate(90deg);
+  }
+}

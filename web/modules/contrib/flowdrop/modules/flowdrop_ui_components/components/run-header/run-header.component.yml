@@ -1,0 +1,76 @@
+name: Run Header
+status: stable
+description: 'The title bar of a job or pipeline page: the title, a status badge, optional chips, a node ID that copies on click and a quiet subline. Every value is printed escaped.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - status
+  properties:
+    title:
+      type: string
+      title: Title
+      description: 'The run or job name. Leave it out when the page title already shows it, as on Drupal admin pages.'
+    status:
+      type: object
+      title: Status
+      description: 'The status badge'
+      required:
+        - label
+      properties:
+        label:
+          type: string
+        variant:
+          type: string
+          enum:
+            - success
+            - warning
+            - error
+            - info
+            - neutral
+          default: neutral
+        dot:
+          type: boolean
+    chips:
+      type: array
+      title: Chips
+      description: 'Small labels after the status, for example "Nested run"'
+      items:
+        type: object
+        required:
+          - label
+        properties:
+          label:
+            type: string
+          url:
+            type: string
+            description: 'Makes the chip a link'
+          mono:
+            type: boolean
+            description: 'Set the label in the monospace face, for a hash or an id'
+          error:
+            type: boolean
+            description: 'Draw the chip as an error, for example "LAST TURN FAILED"'
+    copy_value:
+      type: string
+      title: Copy value
+      description: 'A value shown as a button that copies it, for example a node ID. Dotted values may break after each dot.'
+    copy_label:
+      type: string
+      title: Copy label
+      description: 'The accessible name of the copy button'
+    subline:
+      type: string
+      title: Subline
+      description: 'A quiet line under the title, for example the job ID'
+    subline_note:
+      type: string
+      title: Subline note
+      description: 'A smaller note after the subline, for example "(UTC)"'
+
+libraryOverrides:
+  dependencies:
+    - flowdrop_ui_components/theme-layer
+    - core/once
+    - core/drupal

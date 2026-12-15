@@ -1,0 +1,113 @@
+/**
+ * @file
+ * FlowDrop Run Header Component Styles
+ */
+
+.fd-run-header {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--fd-space-2);
+}
+
+.fd-run-header__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fd-space-2) var(--fd-space-3);
+}
+
+.fd-run-header__title {
+  min-width: 0;
+  margin: 0;
+  letter-spacing: -0.01em;
+  color: var(--fd-foreground);
+  font-size: var(--fd-text-xl);
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.fd-run-header__chip {
+  padding: 0.125rem var(--fd-space-2);
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--fd-muted-foreground);
+  border-radius: var(--fd-radius-sm);
+  background-color: var(--fd-subtle);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-run-header__chip--mono {
+  font-family: var(--fd-font-family-mono);
+  font-variant-ligatures: none;
+}
+
+.fd-run-header__chip--error {
+  letter-spacing: 0.04em;
+  color: var(--fd-error);
+  background-color: var(--fd-error-muted);
+  font-weight: var(--fd-font-weight-medium);
+}
+
+a.fd-run-header__chip {
+  color: var(--fd-primary);
+}
+
+a.fd-run-header__chip:hover,
+a.fd-run-header__chip:focus-visible {
+  text-decoration: underline;
+}
+
+.fd-run-header__subline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--fd-muted-foreground);
+  gap: var(--fd-space-1) var(--fd-space-3);
+  font-size: var(--fd-text-sm);
+}
+
+.fd-run-header__subline-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fd-run-header__note {
+  font-size: var(--fd-text-xs);
+}
+
+.fd-run-header__id,
+.fd-run-header__copy {
+  max-width: 100%;
+  padding: 0.125rem var(--fd-space-2);
+  cursor: pointer;
+  text-align: start;
+  color: var(--fd-foreground);
+  border: 0;
+  border-radius: var(--fd-radius-sm);
+  background-color: var(--fd-subtle);
+  font-family: var(--fd-font-family-mono);
+  font-size: var(--fd-text-xs);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.fd-run-header__copy:hover,
+.fd-run-header__copy:focus-visible {
+  color: var(--fd-primary);
+}
+
+.fd-run-header__copy:focus-visible {
+  outline: 2px solid var(--fd-ring);
+  outline-offset: 2px;
+}
+
+.fd-run-header__copied:empty {
+  display: none;
+}
+
+.fd-run-header__copied {
+  color: var(--fd-success-hover);
+  font-size: var(--fd-text-xs);
+}

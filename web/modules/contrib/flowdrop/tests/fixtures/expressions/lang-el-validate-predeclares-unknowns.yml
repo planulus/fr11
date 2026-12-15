@@ -1,0 +1,19 @@
+description: >
+  expression_language validate() extracts every identifier-like token from
+  the expression and pre-declares it as a known variable name before
+  parsing, so parse() can only reject genuine syntax errors — an expression
+  referencing variables that will never exist validates TRUE and then
+  throws at evaluation time (a missing variable is a SyntaxError to
+  Symfony EL, hence the "Expression syntax error" prefix). validate() is
+  therefore a syntax-only check, blind to the most common authoring
+  mistake.
+
+covers:
+  - "spec-registry: LANG-10 (EL validate() pre-declares identifiers; unknown variables validate OK, throw at runtime)"
+
+engines:
+  expression_language:
+    expression: 'first ~ " " ~ last'
+    validate: true
+    throws:
+      message_contains: 'Expression syntax error'

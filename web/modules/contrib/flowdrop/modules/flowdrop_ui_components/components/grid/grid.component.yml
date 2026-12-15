@@ -1,0 +1,53 @@
+name: Grid
+status: stable
+description: 'A responsive grid layout component for organizing cards with consistent responsive behavior. Used for stat cards, action links, and content cards.'
+group: FlowDrop
+
+props:
+  type: object
+  properties:
+    variant:
+      type: string
+      title: Variant
+      description: 'Grid layout variant. stats/actions have identical behavior (280px min-width), cards uses wider minimum (320px) for richer content.'
+      enum:
+        - stats
+        - actions
+        - cards
+      default: actions
+    gap:
+      type: string
+      title: Gap Size
+      description: 'Gap between grid items'
+      enum:
+        - sm
+        - md
+        - lg
+      default: md
+    stagger:
+      type: boolean
+      title: Stagger Animation
+      description: 'Enable staggered entrance animation for grid items'
+      default: false
+    min_item_width:
+      type: string
+      title: Minimum Item Width
+      description: 'CSS value for minimum item width (e.g., "280px", "320px")'
+    columns:
+      type: integer
+      title: Fixed Columns
+      description: 'Optional fixed number of columns (overrides auto-fit behavior)'
+      minimum: 1
+      maximum: 6
+
+slots:
+  default:
+    title: Grid Items
+    description: 'The grid items to display (stat cards, action links, etc.)'
+
+libraryOverrides:
+  css:
+    component:
+      grid.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

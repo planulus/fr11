@@ -1,0 +1,40 @@
+# FlowDrop Trigger Local Tasks
+
+# Trigger configuration page - no tabs needed, single page.
+# Local tasks for trigger config are handled by entity operations.
+
+# ============================================================================
+# TRIGGER SETTINGS LOCAL TASKS (under /admin/flowdrop/config/triggers)
+# ============================================================================
+
+# Default local task for trigger settings.
+# When route_name equals base_route, it becomes the default tab.
+flowdrop.config.triggers:
+  route_name: flowdrop.config.triggers
+  title: 'General'
+  base_route: flowdrop.config.triggers
+  weight: 0
+
+flowdrop.config.triggers.entity:
+  route_name: flowdrop.config.triggers.entity
+  title: 'Entity Events'
+  base_route: flowdrop.config.triggers
+  weight: 10
+
+flowdrop.config.triggers.form:
+  route_name: flowdrop.config.triggers.form
+  title: 'Form Events'
+  base_route: flowdrop.config.triggers
+  weight: 20
+
+flowdrop.config.triggers.user:
+  route_name: flowdrop.config.triggers.user
+  title: 'User Events'
+  base_route: flowdrop.config.triggers
+  weight: 30
+
+flowdrop.config.triggers.cron:
+  route_name: flowdrop.config.triggers.cron
+  title: 'Cron Events'
+  base_route: flowdrop.config.triggers
+  weight: 40

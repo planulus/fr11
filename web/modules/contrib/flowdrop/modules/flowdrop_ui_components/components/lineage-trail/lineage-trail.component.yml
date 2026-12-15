@@ -1,0 +1,41 @@
+name: Lineage Trail
+status: stable
+description: 'A breadcrumb-style trail that places a run in its lineage, for example workflow, pipeline, job. A crumb with a url is a link; one without is plain text. The last crumb is the current page. Every value is printed escaped.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - crumbs
+  properties:
+    crumbs:
+      type: array
+      title: Crumbs
+      description: 'The trail, outermost first'
+      items:
+        type: object
+        required:
+          - label
+        properties:
+          kind:
+            type: string
+            description: 'A small caption before the label, for example Workflow'
+          label:
+            type: string
+            description: 'The crumb text'
+          url:
+            type: string
+            description: 'Makes the crumb a link; leave out when the viewer may not open it'
+          note:
+            type: string
+            description: 'A quiet chip after the label, for example a start time'
+          via_label:
+            type: string
+            description: 'Text of a trailing "via" link, for example "job 35507"'
+          via_url:
+            type: string
+            description: 'The via link target; leave out for plain text'
+
+libraryOverrides:
+  dependencies:
+    - flowdrop_ui_components/theme-layer

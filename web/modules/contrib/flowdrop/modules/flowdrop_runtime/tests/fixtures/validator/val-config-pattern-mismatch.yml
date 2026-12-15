@@ -1,0 +1,51 @@
+description: >
+  A config string not matching its schema `pattern`. R6.h rejects it. The
+  rule's other half — an INVALID schema pattern must not block the author,
+  because a broken regex is the schema's fault and not the author's — is
+  exercised on the same node: `loose` carries an unclosed character class and
+  a value that could never match it, and must pass anyway.
+
+covers:
+  - "spec-registry: R6.h (a pattern mismatch is refused; an invalid schema pattern is not the author's fault)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  patterned:
+    parameter_schema:
+      slug:
+        type: string
+        pattern: '^[a-z]+$'
+      loose:
+        type: string
+        pattern: '^[a-z'
+    parameters:
+      slug:
+        connectable: false
+        configurable: true
+        exposed_by_default: false
+      loose:
+        connectable: false
+        configurable: true
+        exposed_by_default: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_config_pattern_mismatch
+  nodes:
+    - id: namer
+      type: patterned
+      data:
+        config:
+          slug: "Not A Slug"
+          loose: "ANYTHING"
+  edges: []
+
+expect:
+  launch:
+    refused: true
+    rule: R6
+    ports: [namer.slug]
+    # The unclosed character class must not be charged to the author.
+    ports_absent: [namer.loose]

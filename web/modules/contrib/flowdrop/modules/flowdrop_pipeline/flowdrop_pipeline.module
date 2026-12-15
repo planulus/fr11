@@ -1,0 +1,1026 @@
+<?php
+
+/**
+ * @file
+ * Provides a flowdrop pipeline entity type.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Component\Utility\Html;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Render\Element;
+use Drupal\Core\Url;
+use Drupal\flowdrop\Utility\Duration;
+use Drupal\flowdrop\Utility\InspectorData;
+use Drupal\flowdrop\Utility\RunPresenter;
+use Drupal\flowdrop\Utility\RunTime;
+use Drupal\flowdrop_job\Constants\JobStatus;
+use Drupal\flowdrop_job\FlowDropJobInterface;
+use Drupal\flowdrop_job\Utility\RunCard;
+use Drupal\flowdrop_pipeline\Entity\FlowDropPipeline;
+use Drupal\flowdrop_pipeline\Entity\FlowDropPipelineInterface;
+use Drupal\flowdrop_pipeline\Service\RunTimelineBuilder;
+
+/**
+ * How many sub-pipelines the pipeline page lists before it stops.
+ */
+const FLOWDROP_PIPELINE_SUB_PIPELINE_LIMIT = 50;
+
+/**
+ * Prepares variables for flowdrop pipeline templates.
+ *
+ * Default template: flowdrop-pipeline.html.twig.
+ *
+ * @param array<string, mixed> $variables
+ *   An associative array containing:
+ *   - elements: An associative array containing the
+ *     flowdrop pipeline information and any
+ *     fields attached to the entity.
+ *   - attributes: HTML attributes for the containing element.
+ */
+function template_preprocess_flowdrop_pipeline(array &$variables): void {
+  $elements = is_array($variables['elements'] ?? NULL) ? $variables['elements'] : [];
+  $variables['view_mode'] = $elements['#view_mode'] ?? NULL;
+  foreach (Element::children($elements) as $key) {
+    if (!is_string($key) && !is_int($key)) {
+      continue;
+    }
+    $content = is_array($variables['content'] ?? NULL) ? $variables['content'] : [];
+    $content[$key] = $elements[$key];
+    $variables['content'] = $content;
+  }
+
+  // Get the pipeline entity.
+  $entity = $elements['#flowdrop_pipeline'] ?? NULL;
+  if (!$entity instanceof FlowDropPipeline) {
+    return;
+  }
+
+  // Pass the pipeline entity to the template.
+  $variables['pipeline'] = $entity;
+
+  // Times are formatted in the viewer's time zone, and every job's status,
+  // duration and count reaches the page whether or not the viewer may open
+  // the job, so the page depends on all of them.
+  $cacheability = CacheableMetadata::createFromRenderArray($variables);
+  $cacheability->addCacheContexts(['timezone']);
+  $jobs = $entity->getJobs();
+  foreach ($jobs as $job) {
+    $cacheability->addCacheableDependency($job);
+  }
+
+  // Get workflow information.
+  // Link to the FlowDrop editor instead of the default edit form.
+  $workflow = $entity->getWorkflow();
+  $workflow_label = RunPresenter::workflowLabel($workflow, $cacheability);
+  if ($workflow !== NULL && $workflow_label !== NULL) {
+    $variables['workflow_label'] = $workflow_label;
+    $variables['workflow_url'] = Url::fromRoute('flowdrop.workflow.editor', [
+      'flowdrop_workflow' => $workflow->id(),
+    ])->toString();
+  }
+
+  // Get author information.
+  $owner = $entity->getOwner();
+  if ($owner !== NULL) {
+    $variables['author_name'] = $owner->getDisplayName();
+    $variables['author_url'] = $owner->toUrl()->toString();
+  }
+
+  // The stored label is stamped with a UTC time on purpose; the header shows
+  // it, marked as UTC, while the page title is the workflow's.
+  $variables['pipeline_label'] = (string) $entity->label();
+
+  // Format dates, with seconds.
+  $date_formatter = \Drupal::service('date.formatter');
+  $created = $entity->get('created')->value;
+  $variables['created_date'] = RunTime::format(
+    $date_formatter,
+    is_numeric($created) ? (int) $created : 0
+  );
+  $changed = $entity->get('changed')->value;
+  $variables['changed_date'] = RunTime::format(
+    $date_formatter,
+    is_numeric($changed) ? (int) $changed : 0
+  );
+
+  // Started and completed times.
+  $started = $entity->getStarted();
+  if ($started > 0) {
+    $variables['started_date'] = RunTime::format($date_formatter, $started);
+  }
+
+  $completed = $entity->getCompleted();
+  if ($completed > 0) {
+    $variables['completed_date'] = RunTime::format($date_formatter, $completed);
+  }
+
+  $duration = _flowdrop_pipeline_duration($entity, $cacheability);
+  if ($duration !== NULL) {
+    $variables['duration'] = $duration;
+  }
+
+  // Get job counts and job data.
+  $job_counts = $entity->calculateJobCounts();
+  $variables['job_counts'] = $job_counts;
+
+  // Prepare jobs data for template.
+  $jobs_data = [];
+  foreach ($jobs as $job) {
+    $job_started = $job->getStarted();
+    $job_completed = $job->getCompleted();
+    $job_status = $job->getStatus();
+
+    // Calculate duration based on job status and timestamps.
+    // Jobs never executed (idle, pending, skipped) show "N/A".
+    // Prefer execution_time_us from metadata (microsecond precision).
+    $execution_time_us = $job->getMetadataValue('execution_time_us');
+    if (is_numeric($execution_time_us)) {
+      // Use precise microsecond timing from metadata.
+      $job_duration = Duration::formatMicroseconds((int) $execution_time_us);
+    }
+    elseif ($job_started > 0 && $job_completed > 0) {
+      // Fall back to timestamp-based calculation (second precision).
+      $job_duration = Duration::formatMicroseconds(($job_completed - $job_started) * 1000000);
+    }
+    elseif ($job_started > 0 && $job_status === 'running') {
+      $job_duration = RunPresenter::running(Duration::formatMicroseconds((time() - $job_started) * 1000000));
+      $cacheability->setCacheMaxAge(0);
+    }
+    else {
+      // Jobs without timestamps (idle, pending, skipped) show N/A.
+      $job_duration = RunPresenter::notAvailable();
+    }
+
+    $node_type_entity = $job->get('node_type_id')->entity;
+    $node_type_label = $node_type_entity !== NULL ? $node_type_entity->label() : '';
+    $node_type_url = $node_type_entity !== NULL ? $node_type_entity->toUrl()->toString() : '';
+
+    $jobs_data[] = [
+      'id' => $job->id(),
+      'label' => $job->label(),
+      'url' => $job->toUrl()->toString(),
+      'status' => $job_status,
+      'node_type' => $node_type_label,
+      'node_type_url' => $node_type_url,
+      'duration' => $job_duration,
+      'error_message' => $job->getErrorMessage(),
+    ];
+  }
+  $variables['jobs_data'] = $jobs_data;
+
+  // applyTo() on a scratch array: on $variables it would widen the
+  // parameter's declared shape for static analysis.
+  $build = [];
+  $cacheability->applyTo($build);
+  $variables['#cache'] = $build['#cache'];
+
+  _flowdrop_pipeline_preprocess_lineage($variables, $entity);
+
+  _flowdrop_pipeline_preprocess_header($variables, $entity, $jobs, $job_counts, $duration);
+  _flowdrop_pipeline_preprocess_timeline($variables, $entity, $jobs);
+  _flowdrop_pipeline_preprocess_inspector($variables, $entity, $jobs);
+
+  // Attach library.
+  $attached = is_array($variables['#attached'] ?? NULL) ? $variables['#attached'] : [];
+  $libraries = is_array($attached['library'] ?? NULL) ? $attached['library'] : [];
+  $libraries[] = 'flowdrop_pipeline/pipeline_detail';
+  $attached['library'] = $libraries;
+  $variables['#attached'] = $attached;
+}
+
+/**
+ * Prepares the grouped run timeline of the pipeline page.
+ *
+ * Sets `run_timeline`, the props of the `run-timeline` component, built from
+ * RunTimelineBuilder's model: every duration is formatted here, and a job's
+ * link is given only when the viewer may open that job.
+ * Each access check's cacheability is carried on the page.
+ *
+ * @param array<string, mixed> $variables
+ *   The template variables.
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $pipeline
+ *   The pipeline.
+ * @param iterable<mixed> $jobs
+ *   The pipeline's jobs.
+ */
+function _flowdrop_pipeline_preprocess_timeline(array &$variables, FlowDropPipeline $pipeline, iterable $jobs): void {
+  $cacheability = CacheableMetadata::createFromRenderArray($variables);
+
+  $started = $pipeline->getStarted();
+  $completed = $pipeline->getCompleted();
+  $run_us = $started > 0 && $completed > 0 ? ($completed - $started) * 1000000 : NULL;
+
+  $builder = \Drupal::service('flowdrop_pipeline.run_timeline');
+  assert($builder instanceof RunTimelineBuilder);
+  $model = $builder->build(RunTimelineBuilder::rowsFromJobs($jobs), $run_us);
+
+  $links = [];
+  foreach ($jobs as $job) {
+    if (!$job instanceof FlowDropJobInterface || $job->id() === NULL) {
+      continue;
+    }
+    $access = $job->access('view', NULL, TRUE);
+    $cacheability->addCacheableDependency($access);
+    // Every job's status and time reach the page, so it depends on all of them.
+    $cacheability->addCacheableDependency($job);
+    if ($access->isAllowed()) {
+      $links[(int) $job->id()] = ['url' => (string) $job->toUrl()->toString()];
+    }
+  }
+
+  $total = $model['total_us'];
+  $has_bars = FALSE;
+  $groups = [];
+  foreach ($model['groups'] as $group) {
+    $rows = [];
+    foreach ($group['rows'] as $row) {
+      $has_bars = $has_bars || ($row['bar'] && ($row['duration_us'] ?? 0) > 0);
+      $rows[] = _flowdrop_pipeline_timeline_row($row, $links, $row['children']);
+    }
+    $title = match ($group['kind']) {
+      'before' => (string) t('Before the loop'),
+      'iteration' => (string) t('Iteration @n of @m', [
+        '@n' => $group['iteration'] ?? '',
+        '@m' => $group['iterations'] ?? '',
+      ]),
+      'after' => (string) t('After the loop'),
+      default => '',
+    };
+    $summary = [];
+    if ($group['model_us'] > 0) {
+      $summary[] = (string) t('Reason @duration', ['@duration' => Duration::formatMicroseconds($group['model_us'])]);
+    }
+    if ($group['tools'] !== []) {
+      $shown = array_slice($group['tools'], 0, 3);
+      $more = count($group['tools']) - count($shown);
+      $called = implode(', ', $shown) . ($more > 0 ? ' ' . (string) t('and @count more', ['@count' => $more]) : '');
+      $summary[] = RunPresenter::plain(t('called @tools', ['@tools' => $called]));
+    }
+    $item = [
+      'duration' => Duration::formatMicroseconds($group['duration_us']),
+      'rows' => $rows,
+    ];
+    if ($title !== '') {
+      $item['title'] = $title;
+      $item['summary'] = implode(' · ', $summary);
+    }
+    $groups[] = $item;
+  }
+
+  $timeline = [
+    'groups' => $groups,
+  ];
+  // A run with no measured job time has nothing to put on an axis.
+  if ($has_bars) {
+    $timeline['ticks'] = array_map(
+      static fn (int $percent): string => $percent === 0 ? '0' : Duration::formatMicroseconds((int) round($total * $percent / 100)),
+      [0, 25, 50, 75, 100],
+    );
+  }
+  if ($has_bars && $model['orchestration']['duration_us'] > 0) {
+    $timeline['orchestration'] = [
+      'duration' => Duration::formatMicroseconds($model['orchestration']['duration_us']),
+      'offset' => $model['orchestration']['offset'],
+      'width' => $model['orchestration']['width'],
+    ];
+  }
+  if ($model['show_split'] && $has_bars) {
+    $labels = [
+      'model' => (string) t('Model'),
+      'tools' => (string) t('Tools'),
+      'flow' => (string) t('Flow steps'),
+      'orchestration' => (string) t('Orchestration'),
+    ];
+    $split = [];
+    foreach ($labels as $key => $label) {
+      $us = $model['split'][$key];
+      if ($us <= 0) {
+        continue;
+      }
+      $share = $us / $total * 100;
+      $split[] = [
+        'key' => $key,
+        'label' => $label,
+        'duration' => Duration::formatMicroseconds($us),
+        'percent' => $share < 1 ? '<1%' : round($share) . '%',
+        'share' => round($share, 3),
+      ];
+    }
+    if ($split !== []) {
+      $timeline['split'] = $split;
+    }
+  }
+  $variables['run_timeline'] = $timeline;
+
+  // applyTo() on a scratch array, as in the lineage code above.
+  $build = [];
+  $cacheability->applyTo($build);
+  $variables['#cache'] = $build['#cache'];
+}
+
+/**
+ * One timeline row or nested tool call, as the run-timeline component wants it.
+ *
+ * @param array{id: int, label: string, node_id: string, status: string, kind: string, duration_us: int|null, bar: bool, offset: float, width: float} $row
+ *   A row of RunTimelineBuilder's model.
+ * @param array<int, array{url: string}> $links
+ *   The job page URLs of the jobs the viewer may open, by job id.
+ * @param list<array{id: int, label: string, node_id: string, status: string, kind: string, duration_us: int|null, bar: bool, offset: float, width: float}> $calls
+ *   The tool calls nested under the row.
+ *
+ * @return array<string, mixed>
+ *   The component row. Optional keys are left out, not set to NULL.
+ */
+function _flowdrop_pipeline_timeline_row(array $row, array $links, array $calls = []): array {
+  $id = $row['id'];
+  $us = $row['duration_us'];
+  $out = [
+    'id' => $id,
+    'label' => $row['label'],
+    'node_id' => $row['node_id'],
+    'status' => $row['status'],
+    'status_label' => RunPresenter::statusLabel($row['status']),
+    'kind' => $row['kind'],
+    'bar' => $row['bar'],
+    'offset' => $row['offset'],
+    'width' => $row['width'],
+    'duration' => $row['status'] === 'skipped'
+      ? (string) t('skipped')
+      : ($us !== NULL ? Duration::formatMicroseconds($us) : RunPresenter::notAvailable()),
+  ];
+  if (isset($links[$id])) {
+    $out['url'] = $links[$id]['url'];
+  }
+  if ($calls !== []) {
+    $out['children'] = array_map(
+      static fn (array $call): array => _flowdrop_pipeline_timeline_row($call, $links),
+      $calls,
+    );
+  }
+  return $out;
+}
+
+/**
+ * Prepares the header of the pipeline page.
+ *
+ * Sets, all plain text for components that escape it:
+ * - `lineage_crumbs`: for a nested run the root run (when it is not the
+ *   parent), the parent run with the job that started this one, then the
+ *   workflow and this run. The #3592461 lineage rows live here now.
+ * - `run_title`: the workflow label, else "Pipeline <id>".
+ * - `run_status`: the status badge props.
+ * - `run_chips`: "Nested run" and the session or trigger chip.
+ * - `run_subline`: the stored label, which carries a UTC stamp on purpose.
+ * - `fact_items`: duration, jobs, started, run settings and run by.
+ * - `run_settings`: max concurrent jobs, priority and retry strategy as one
+ *   line.
+ *
+ * @param array<string, mixed> $variables
+ *   The template variables.
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $pipeline
+ *   The pipeline.
+ * @param array<int|string, mixed> $jobs
+ *   The pipeline's jobs.
+ * @param array<string, int> $job_counts
+ *   The job counts by status.
+ * @param string|null $duration
+ *   The formatted duration, or NULL when the run has not started.
+ */
+function _flowdrop_pipeline_preprocess_header(array &$variables, FlowDropPipeline $pipeline, array $jobs, array $job_counts, ?string $duration): void {
+  $cacheability = CacheableMetadata::createFromRenderArray($variables);
+  // The Started fact is formatted in the viewer's time zone.
+  $cacheability->addCacheContexts(['timezone']);
+  $workflow_label = RunPresenter::workflowLabel($pipeline->getWorkflow(), $cacheability);
+
+  // Lineage trail.
+  $crumbs = [];
+  $parent_id = $pipeline->getParentPipelineId();
+  if ($parent_id !== NULL) {
+    $root_id = $pipeline->getRootPipelineId();
+    if ($root_id !== NULL && $root_id !== $parent_id) {
+      $crumbs[] = _flowdrop_pipeline_lineage_crumb($root_id, (string) t('Root pipeline'), $cacheability);
+    }
+    $parent = \Drupal::entityTypeManager()->getStorage('flowdrop_pipeline')->load($parent_id);
+    $parent_crumb = _flowdrop_pipeline_lineage_crumb($parent_id, (string) t('Pipeline'), $cacheability);
+    if ($parent instanceof FlowDropPipeline && isset($parent_crumb['url'])) {
+      $parent_workflow = _flowdrop_pipeline_workflow_crumb($parent, $cacheability);
+      if ($parent_workflow !== NULL) {
+        $crumbs[] = $parent_workflow;
+      }
+      $executor = _flowdrop_pipeline_executor_job($parent, $pipeline);
+      if ($executor !== NULL) {
+        $access = $executor->access('view', NULL, TRUE);
+        $cacheability->addCacheableDependency($access);
+        $cacheability->addCacheableDependency($executor);
+        $parent_crumb['via_label'] = (string) t('job @id', ['@id' => $executor->id() ?? '']);
+        if ($access->isAllowed()) {
+          $parent_crumb['via_url'] = (string) $executor->toUrl()->toString();
+        }
+      }
+    }
+    $crumbs[] = $parent_crumb;
+  }
+  $own_workflow = _flowdrop_pipeline_workflow_crumb($pipeline, $cacheability);
+  if ($own_workflow !== NULL) {
+    $crumbs[] = $own_workflow;
+  }
+  // No start time on this crumb: the Started fact below already shows it.
+  $crumbs[] = ['kind' => (string) t('Pipeline'), 'label' => (string) $pipeline->id()];
+  $variables['lineage_crumbs'] = $crumbs;
+
+  // Title bar.
+  $variables['run_title'] = $workflow_label ?? (string) t('Pipeline @id', ['@id' => $pipeline->id() ?? '']);
+  $variables['run_status'] = RunPresenter::statusBadge($pipeline->getStatus());
+  $chips = [];
+  if ($parent_id !== NULL) {
+    $chips[] = ['label' => (string) t('Nested run')];
+  }
+  $origin = _flowdrop_pipeline_origin_chip($pipeline, $cacheability);
+  if ($origin !== NULL) {
+    $chips[] = $origin;
+  }
+  $variables['run_chips'] = $chips;
+  $variables['run_subline'] = (string) $pipeline->label();
+
+  // Jobs fact: "25 done · 1 skipped · 2 tool calls".
+  $parts = [(string) t('@count done', ['@count' => $job_counts[JobStatus::Completed->value] ?? 0])];
+  foreach ([
+    JobStatus::Skipped,
+    JobStatus::Failed,
+    JobStatus::Running,
+    JobStatus::Pending,
+    JobStatus::Idle,
+    JobStatus::Interrupted,
+    JobStatus::Cancelled,
+  ] as $status) {
+    $count = $job_counts[$status->value] ?? 0;
+    if ($count > 0) {
+      $args = ['@count' => $count];
+      $parts[] = (string) match ($status) {
+        JobStatus::Skipped => t('@count skipped', $args),
+        JobStatus::Failed => t('@count failed', $args),
+        JobStatus::Running => t('@count running', $args),
+        JobStatus::Pending => t('@count pending', $args),
+        JobStatus::Idle => t('@count idle', $args),
+        JobStatus::Interrupted => t('@count interrupted', $args),
+        default => t('@count cancelled', $args),
+      };
+    }
+  }
+  $tool_calls = 0;
+  foreach ($jobs as $job) {
+    if ($job instanceof FlowDropJobInterface && !empty($job->getMetadataValue('tool_invocation'))) {
+      $tool_calls++;
+    }
+  }
+  if ($tool_calls > 0) {
+    $parts[] = (string) \Drupal::translation()->formatPlural($tool_calls, '1 tool call', '@count tool calls');
+  }
+  $jobs_value = ($job_counts['total'] ?? 0) > 0 ? implode(' · ', $parts) : (string) t('No jobs');
+
+  // Run settings as one quiet line.
+  $max_concurrent = RunPresenter::intValue($pipeline->get('max_concurrent_jobs')->value ?? 5);
+  $priority = RunPresenter::stringValue($pipeline->get('job_priority_strategy')->value, 'dependency_order');
+  $retry = RunPresenter::stringValue($pipeline->get('retry_strategy')->value, 'individual');
+  $settings = implode(' · ', [
+    (string) t('@count at once', ['@count' => $max_concurrent]),
+    RunPresenter::priorityLabel($priority),
+    $retry === 'individual' ? (string) t('retry each job') : (string) t('retry: @strategy', ['@strategy' => str_replace('_', ' ', $retry)]),
+  ]);
+  $variables['run_settings'] = $settings;
+
+  $variables['fact_items'] = [
+    ['label' => (string) t('Duration'), 'value' => $duration ?? RunPresenter::notAvailable()],
+    ['label' => (string) t('Jobs'), 'value' => $jobs_value],
+    ['label' => (string) t('Started'), 'value' => $variables['started_date'] ?? (string) t('Not started')],
+    ['label' => (string) t('Run settings'), 'value' => $settings, 'quiet' => TRUE],
+    RunPresenter::runBy($pipeline->getOwner(), $cacheability),
+  ];
+  $snapshot_fact = _flowdrop_pipeline_snapshot_fact($pipeline, $cacheability);
+  if ($snapshot_fact !== NULL) {
+    $variables['fact_items'][] = $snapshot_fact;
+  }
+
+  // applyTo() on a scratch array, as in the lineage code above.
+  $build = [];
+  $cacheability->applyTo($build);
+  $variables['#cache'] = $build['#cache'];
+}
+
+/**
+ * The "Snapshot" fact of a run: "#<id>", linked when it may be viewed.
+ *
+ * The `snapshot_id` field is provided by flowdrop_runtime, which this module
+ * does not depend on. So the function reads it through the field, not through
+ * that module's classes, and guards for the field's absence.
+ *
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $pipeline
+ *   The pipeline.
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects the access check's cacheability.
+ *
+ * @return array{label: string, value: string, url?: string}|null
+ *   A fact for the fact-strip component, or NULL when the run has no
+ *   snapshot. The id is plain text when the viewer may not view the snapshot.
+ */
+function _flowdrop_pipeline_snapshot_fact(FlowDropPipeline $pipeline, CacheableMetadata $cacheability): ?array {
+  if (!$pipeline->hasField('snapshot_id')) {
+    return NULL;
+  }
+  $snapshot = $pipeline->get('snapshot_id')->entity;
+  if (!$snapshot instanceof EntityInterface) {
+    return NULL;
+  }
+  $fact = ['label' => (string) t('Snapshot'), 'value' => '#' . $snapshot->id()];
+  $access = $snapshot->access('view', NULL, TRUE);
+  $cacheability->addCacheableDependency($access);
+  $cacheability->addCacheableDependency($snapshot);
+  if ($access->isAllowed()) {
+    $fact['url'] = (string) $snapshot->toUrl()->toString();
+  }
+  return $fact;
+}
+
+/**
+ * A lineage-trail crumb for another run: linked only when it may be viewed.
+ *
+ * @param string $id
+ *   The pipeline id.
+ * @param string $kind
+ *   The crumb caption.
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects the access check's cacheability.
+ *
+ * @return array{kind: string, label: string, url?: string}
+ *   The crumb. A run the viewer may not see is named by its id alone; a
+ *   deleted one says so.
+ */
+function _flowdrop_pipeline_lineage_crumb(string $id, string $kind, CacheableMetadata $cacheability): array {
+  $pipeline = \Drupal::entityTypeManager()->getStorage('flowdrop_pipeline')->load($id);
+  if (!$pipeline instanceof FlowDropPipelineInterface) {
+    return ['kind' => $kind, 'label' => (string) t('@id (deleted)', ['@id' => $id])];
+  }
+  $crumb = ['kind' => $kind, 'label' => $id];
+  $access = $pipeline->access('view', NULL, TRUE);
+  $cacheability->addCacheableDependency($access);
+  if ($access->isAllowed()) {
+    $cacheability->addCacheableDependency($pipeline);
+    $crumb['url'] = (string) $pipeline->toUrl()->toString();
+  }
+  return $crumb;
+}
+
+/**
+ * The workflow crumb of a run, linked to the editor when it may be opened.
+ *
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $pipeline
+ *   The pipeline.
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects the access check's cacheability.
+ *
+ * @return array{kind: string, label: string, url?: string}|null
+ *   The crumb, or NULL when the run has no workflow or the viewer may not
+ *   view it.
+ */
+function _flowdrop_pipeline_workflow_crumb(FlowDropPipeline $pipeline, CacheableMetadata $cacheability): ?array {
+  $workflow = $pipeline->getWorkflow();
+  $label = RunPresenter::workflowLabel($workflow, $cacheability);
+  if ($workflow === NULL || $label === NULL) {
+    return NULL;
+  }
+  $crumb = ['kind' => (string) t('Workflow'), 'label' => $label];
+  $editor = Url::fromRoute('flowdrop.workflow.editor', ['flowdrop_workflow' => $workflow->id()]);
+  $access = $editor->access(NULL, TRUE);
+  $cacheability->addCacheableDependency($access);
+  if ($access->isAllowed()) {
+    $crumb['url'] = $editor->toString();
+  }
+  return $crumb;
+}
+
+/**
+ * Finds the job of the parent run that started a nested run.
+ *
+ * Nothing records that job on the child (#3592461), so this is a best guess:
+ * a workflow node's type is `flowdrop_workflow_<workflow id>` and a Workflow
+ * Executor node carries `config.workflow_id`.
+ *
+ * The parent's jobs are narrowed by an entity query on the node type first;
+ * only when that finds nothing are they all loaded and scanned for the
+ * config. Of the candidates, sorted by (started, id), the k-th is taken for
+ * the k-th of the parent's runs of that workflow (by id), so runs created in
+ * the same second still each get their own job. When the counts differ, the
+ * latest job started at or before the child was created is taken, the lower
+ * id winning a tie, else the first.
+ *
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $parent
+ *   The parent run.
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $child
+ *   The nested run.
+ *
+ * @return \Drupal\flowdrop_job\FlowDropJobInterface|null
+ *   The job, or NULL when none of the parent's jobs targets the workflow.
+ */
+function _flowdrop_pipeline_executor_job(FlowDropPipeline $parent, FlowDropPipeline $child): ?FlowDropJobInterface {
+  $workflow_id = (string) $child->getWorkflow()?->id();
+  if ($workflow_id === '') {
+    return NULL;
+  }
+  $manager = \Drupal::entityTypeManager();
+  $candidates = [];
+  $job_ids = $parent->getJobIds();
+  if ($job_ids !== []) {
+    $ids = $manager->getStorage('flowdrop_job')->getQuery()
+      ->accessCheck(FALSE)
+      ->condition('id', $job_ids, 'IN')
+      ->condition('node_type_id', 'flowdrop_workflow_' . $workflow_id)
+      ->execute();
+    if (is_array($ids) && $ids !== []) {
+      $candidates = array_values($manager->getStorage('flowdrop_job')->loadMultiple($ids));
+    }
+  }
+  if ($candidates === []) {
+    foreach ($parent->getJobs() as $job) {
+      $config = $job->getMetadataValue('config');
+      if (is_array($config) && ($config['workflow_id'] ?? NULL) === $workflow_id) {
+        $candidates[] = $job;
+      }
+    }
+  }
+  $candidates = array_values(array_filter($candidates, static fn ($job): bool => $job instanceof FlowDropJobInterface));
+  if ($candidates === []) {
+    return NULL;
+  }
+  usort($candidates, static fn (FlowDropJobInterface $a, FlowDropJobInterface $b): int => [
+    $a->getStarted(),
+    (int) $a->id(),
+  ] <=> [
+    $b->getStarted(),
+    (int) $b->id(),
+  ]);
+
+  // Pair by position with the parent's runs of this workflow.
+  $storage = $manager->getStorage('flowdrop_pipeline');
+  $sibling_ids = array_values($storage->getQuery()
+    ->accessCheck(FALSE)
+    ->condition('parent_pipeline_id', $parent->id())
+    ->condition('workflow_id', $workflow_id)
+    ->sort('id')
+    ->execute());
+  $position = array_search((string) $child->id(), array_map('strval', $sibling_ids), TRUE);
+  if ($position !== FALSE && count($sibling_ids) === count($candidates)) {
+    return $candidates[$position];
+  }
+
+  $created = RunPresenter::intValue($child->get('created')->value);
+  $chosen = NULL;
+  foreach ($candidates as $job) {
+    // Sorted by (started, id): a later job wins on a later start only, so of
+    // equal starts the lower id stays.
+    if ($job->getStarted() <= $created && ($chosen === NULL || $job->getStarted() > $chosen->getStarted())) {
+      $chosen = $job;
+    }
+  }
+  return $chosen ?? $candidates[0];
+}
+
+/**
+ * The chip naming how a run started: its session, else its trigger.
+ *
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $pipeline
+ *   The pipeline.
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects the access check's cacheability.
+ *
+ * @return array{label: string, url?: string}|null
+ *   The chip, or NULL when nothing says how the run started. The session is
+ *   linked only when the viewer may open it.
+ */
+function _flowdrop_pipeline_origin_chip(FlowDropPipeline $pipeline, CacheableMetadata $cacheability): ?array {
+  $session_id = $pipeline->getSessionId();
+  if ($session_id !== NULL) {
+    $chip = ['label' => (string) t('Session @id', ['@id' => $session_id])];
+    $manager = \Drupal::entityTypeManager();
+    if ($manager->hasDefinition('flowdrop_session')) {
+      $session = $manager->getStorage('flowdrop_session')->load($session_id);
+      if ($session !== NULL) {
+        $access = $session->access('view', NULL, TRUE);
+        $cacheability->addCacheableDependency($access);
+        if ($access->isAllowed()) {
+          $cacheability->addCacheableDependency($session);
+          $chip['url'] = (string) $session->toUrl()->toString();
+        }
+      }
+    }
+    return $chip;
+  }
+  $input = json_decode(RunPresenter::stringValue($pipeline->get('input_data')->value), TRUE);
+  $trigger = is_array($input) ? ($input['trigger_type'] ?? NULL) : NULL;
+  if (is_string($trigger) && $trigger !== '' && mb_strlen($trigger) <= 40) {
+    return ['label' => RunPresenter::plain(t('Triggered by @trigger', ['@trigger' => $trigger]))];
+  }
+  return NULL;
+}
+
+/**
+ * Prepares the data-inspector tabs and hints of the pipeline page.
+ *
+ * Sets:
+ * - `inspector_tabs`: Input, Output by node, Execution context, and Error
+ *   when the run has an error message: in the order the data flows.
+ * - `inspector_default_tab`: always the input.
+ * - `inspector_hints`: top-level output key to `{label, url}` for the job that
+ *   produced it, only for jobs the current user may view. Empty when none.
+ * - `inspector_timezone`: the zone for the inspector's timestamp hints.
+ *
+ * The output keys are the ones StateGraphOrchestrator writes: the node id,
+ * with a `:<n>` suffix where n is the job's `loop_iteration` when it has one,
+ * else its n-th run (n >= 1). Jobs are walked in id order and only those that
+ * completed with output count, as the orchestrator does when it builds keys.
+ *
+ * @param array<string, mixed> $variables
+ *   The template variables.
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $pipeline
+ *   The pipeline.
+ * @param array<int|string, mixed> $jobs
+ *   The pipeline's jobs.
+ */
+function _flowdrop_pipeline_preprocess_inspector(array &$variables, FlowDropPipeline $pipeline, array $jobs): void {
+  $cacheability = CacheableMetadata::createFromRenderArray($variables);
+  // The hints and the timestamp hints are shown in the viewer's time zone.
+  $cacheability->addCacheContexts(['timezone']);
+
+  $completed = array_filter($jobs, static fn ($job): bool => $job instanceof FlowDropJobInterface
+    && $job->getStatus() === JobStatus::Completed->value);
+  usort($completed, static fn (FlowDropJobInterface $a, FlowDropJobInterface $b): int => (int) $a->id() <=> (int) $b->id());
+
+  $hints = [];
+  $runs = [];
+  foreach ($completed as $job) {
+    $output = $job->get('output_data')->value;
+    if (!is_string($output) || in_array(trim($output), ['', '{}', '[]', 'null'], TRUE)) {
+      continue;
+    }
+    $node_id = $job->getNodeId();
+    $n = $runs[$node_id] ?? 0;
+    $runs[$node_id] = $n + 1;
+
+    $access = $job->access('view', NULL, TRUE);
+    $cacheability->addCacheableDependency($access);
+    if (!$access->isAllowed()) {
+      continue;
+    }
+    $cacheability->addCacheableDependency($job);
+
+    // The orchestrator keys a loop run by its loop_iteration and falls back
+    // to the occurrence count, so the two can differ when a run had no output.
+    $iteration = $job->getMetadataValue('loop_iteration');
+    $suffix = is_int($iteration) || (is_string($iteration) && ctype_digit($iteration)) ? (int) $iteration : NULL;
+    $key = $suffix !== NULL ? $node_id . ':' . $suffix : ($n > 0 ? $node_id . ':' . $n : $node_id);
+    $loops = $job->getMetadataValue('loops');
+    $in_loop = $suffix !== NULL || $n > 0 || (is_array($loops) && $loops !== []);
+    $hints[$key] = [
+      'label' => $in_loop
+        ? (string) t('iteration @n · job @id', ['@n' => ($suffix ?? $n) + 1, '@id' => $job->id() ?? ''])
+        : (string) t('job @id', ['@id' => $job->id() ?? '']),
+      'url' => (string) $job->toUrl()->toString(),
+    ];
+  }
+
+  $error = $pipeline->getErrorMessage();
+  $tabs = [
+    [
+      'id' => 'input',
+      'label' => (string) t('Input'),
+      'json' => InspectorData::pretty($pipeline->get('input_data')->value),
+      'empty_text' => (string) t('This run received no input.'),
+    ],
+    [
+      'id' => 'output',
+      'label' => (string) t('Output by node'),
+      'json' => InspectorData::pretty($pipeline->get('output_data')->value),
+      'empty_text' => (string) t('This run has no output yet.'),
+      'note' => (string) t('Each top-level key is a node. Its job is linked next to it.'),
+    ],
+    [
+      'id' => 'context',
+      'label' => (string) t('Execution context'),
+      'json' => InspectorData::pretty($pipeline->get('execution_context')->value),
+      'empty_text' => (string) t('This run has no execution context.'),
+    ],
+  ];
+  if ($error !== '') {
+    $tabs[] = [
+      'id' => 'error',
+      'label' => (string) t('Error'),
+      'json' => InspectorData::encode($error),
+    ];
+  }
+
+  $variables['inspector_tabs'] = $tabs;
+  $variables['inspector_default_tab'] = 'input';
+  $variables['inspector_hints'] = $hints;
+  $variables['inspector_timezone'] = InspectorData::timezone();
+
+  // applyTo() on a scratch array, as in the lineage code above.
+  $build = [];
+  $cacheability->applyTo($build);
+  $variables['#cache'] = $build['#cache'];
+}
+
+/**
+ * The run time of a pipeline, or NULL when it has not started.
+ *
+ * Prefers execution_time_us from the execution context (microsecond
+ * precision), then the started and completed stamps (second precision), then
+ * the time since start for a run still going.
+ *
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $pipeline
+ *   The pipeline.
+ * @param \Drupal\Core\Cache\CacheableMetadata|null $cacheability
+ *   Receives max-age 0 when the duration printed is a running one.
+ *
+ * @return string|null
+ *   The formatted duration, or NULL.
+ */
+function _flowdrop_pipeline_duration(FlowDropPipeline $pipeline, ?CacheableMetadata $cacheability = NULL): ?string {
+  $execution_time_us = $pipeline->getExecutionContext()['execution_time_us'] ?? NULL;
+  if (is_numeric($execution_time_us)) {
+    return Duration::formatMicroseconds((int) $execution_time_us);
+  }
+  $started = $pipeline->getStarted();
+  $completed = $pipeline->getCompleted();
+  if ($started > 0 && $completed > 0) {
+    return Duration::formatMicroseconds(($completed - $started) * 1000000);
+  }
+  if ($started > 0 && $pipeline->isRunning()) {
+    // A running duration is the time since start: never cache it.
+    $cacheability?->setCacheMaxAge(0);
+    return RunPresenter::running(Duration::formatMicroseconds((time() - $started) * 1000000));
+  }
+  return NULL;
+}
+
+/**
+ * Links a pipeline page to the runs it is nested in and the runs it started.
+ *
+ * A Workflow Executor node records its child run as a pipeline of its own,
+ * with `parent_pipeline_id` pointing at the run that started it and
+ * `root_pipeline_id` at the top of the chain (#3592461). Sets:
+ * - `parent_pipeline` and `root_pipeline` (the latter only when it differs
+ *   from the parent): `{label, url}` for the Overview grid. A run the viewer
+ *   may not see is named by its id without a link; a deleted one says so.
+ * - `sub_pipelines`: the runs whose parent is this one, oldest first, at most
+ *   FLOWDROP_PIPELINE_SUB_PIPELINE_LIMIT, in the run-card props shape; and
+ *   `sub_pipeline_total`, the number of such runs before access filtering.
+ *
+ * The children query is served by the `flowdrop_pipeline__parent` index. The
+ * pipeline page is render-cached under the pipeline's own tags, which a child
+ * being created does not touch, so the list depends on the pipeline list tag,
+ * and every access check's cacheability is carried too.
+ *
+ * @param array<string, mixed> $variables
+ *   The template variables.
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $pipeline
+ *   The pipeline being displayed.
+ */
+function _flowdrop_pipeline_preprocess_lineage(array &$variables, FlowDropPipeline $pipeline): void {
+  $cacheability = CacheableMetadata::createFromRenderArray($variables);
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_pipeline');
+  $cacheability->addCacheTags($storage->getEntityType()->getListCacheTags());
+
+  $parent_id = $pipeline->getParentPipelineId();
+  if ($parent_id !== NULL) {
+    $variables['parent_pipeline'] = _flowdrop_pipeline_lineage_link($parent_id, $cacheability);
+    $root_id = $pipeline->getRootPipelineId();
+    if ($root_id !== NULL && $root_id !== $parent_id) {
+      $variables['root_pipeline'] = _flowdrop_pipeline_lineage_link($root_id, $cacheability);
+    }
+  }
+
+  $query = $storage->getQuery()
+    ->accessCheck(FALSE)
+    ->condition('parent_pipeline_id', $pipeline->id());
+  $total = (int) (clone $query)->count()->execute();
+  $variables['sub_pipeline_total'] = $total;
+
+  $sub_pipelines = [];
+  if ($total > 0) {
+    $ids = $query->sort('id')->range(0, FLOWDROP_PIPELINE_SUB_PIPELINE_LIMIT)->execute();
+    foreach ($storage->loadMultiple($ids) as $child) {
+      if (!$child instanceof FlowDropPipeline) {
+        continue;
+      }
+      $access = $child->access('view', NULL, TRUE);
+      $cacheability->addCacheableDependency($access);
+      if (!$access->isAllowed()) {
+        continue;
+      }
+      $cacheability->addCacheableDependency($child);
+      $sub_pipelines[] = _flowdrop_pipeline_sub_pipeline_card($pipeline, $child, $cacheability);
+    }
+  }
+  $variables['sub_pipelines'] = $sub_pipelines;
+  $variables['sub_pipeline_limit'] = FLOWDROP_PIPELINE_SUB_PIPELINE_LIMIT;
+
+  // applyTo() on a scratch array: on $variables it would widen the
+  // parameter's declared shape for static analysis.
+  $build = [];
+  $cacheability->applyTo($build);
+  $variables['#cache'] = $build['#cache'];
+}
+
+/**
+ * A sub-pipeline as a run card.
+ *
+ * Named as the parent's workflow names the node that started it (the
+ * executor job's title), else by the child's workflow, else by its own label.
+ * The code is the child's workflow id; the meta line says which run and job.
+ *
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $parent
+ *   The run being displayed.
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipeline $child
+ *   The run it started.
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects the executor job's and the node's cacheability.
+ *
+ * @return array<string, mixed>
+ *   The run-card props.
+ */
+function _flowdrop_pipeline_sub_pipeline_card(FlowDropPipeline $parent, FlowDropPipeline $child, CacheableMetadata $cacheability): array {
+  $workflow = $child->getWorkflow();
+  $workflow_label = RunPresenter::workflowLabel($workflow, $cacheability);
+  $card = ['label' => $workflow_label ?? (string) $child->label()];
+
+  $via = NULL;
+  $executor = _flowdrop_pipeline_executor_job($parent, $child);
+  if ($executor !== NULL) {
+    $cacheability->addCacheableDependency($executor);
+    $node = RunCard::node($executor, $cacheability);
+    $card['label'] = $node['label'];
+    if (isset($node['suffix'])) {
+      $card['suffix'] = $node['suffix'];
+    }
+    if (isset($node['color'])) {
+      $card['color'] = $node['color'];
+    }
+    $via = (string) t('via job @id', ['@id' => $executor->id() ?? '']);
+  }
+  if ($workflow !== NULL) {
+    $card['code'] = (string) $workflow->id();
+  }
+
+  $job_count = count($child->getJobIds());
+  $card['badge'] = RunPresenter::statusBadge($child->getStatus());
+  $card['meta'] = implode(' · ', array_filter([
+    (string) t('pipeline @id', ['@id' => $child->id() ?? '']),
+    (string) \Drupal::translation()->formatPlural($job_count, '1 job', '@count jobs'),
+    _flowdrop_pipeline_duration($child, $cacheability),
+    $via,
+  ]));
+  $error = $child->getErrorMessage();
+  if ($error !== '') {
+    $card['error'] = $error;
+  }
+  $card['url'] = $child->toUrl()->toString();
+  return $card;
+}
+
+/**
+ * A lineage item for the Overview grid: a linked label, or a plain id.
+ *
+ * The value is escaped here because the detail-grid component prints it raw.
+ *
+ * @param string $id
+ *   The pipeline id.
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects the pipeline's and the access check's cacheability.
+ *
+ * @return array{label: string, url: string|null}
+ *   The escaped label, and the URL when the viewer may open the pipeline.
+ */
+function _flowdrop_pipeline_lineage_link(string $id, CacheableMetadata $cacheability): array {
+  $pipeline = \Drupal::entityTypeManager()->getStorage('flowdrop_pipeline')->load($id);
+  if (!$pipeline instanceof FlowDropPipelineInterface) {
+    return [
+      'label' => Html::escape((string) t('Pipeline @id (deleted)', ['@id' => $id])),
+      'url' => NULL,
+    ];
+  }
+  $access = $pipeline->access('view', NULL, TRUE);
+  $cacheability->addCacheableDependency($access);
+  if (!$access->isAllowed()) {
+    return [
+      'label' => Html::escape((string) t('Pipeline @id', ['@id' => $id])),
+      'url' => NULL,
+    ];
+  }
+  $cacheability->addCacheableDependency($pipeline);
+  return [
+    'label' => Html::escape((string) $pipeline->label()),
+    'url' => $pipeline->toUrl()->toString(),
+  ];
+}

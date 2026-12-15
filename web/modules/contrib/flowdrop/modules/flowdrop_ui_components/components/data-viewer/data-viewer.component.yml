@@ -1,0 +1,50 @@
+name: Data Viewer
+status: stable
+description: 'Deprecated: use data-inspector. Removed in 3.0. Displays JSON data in a formatted, collapsible view with syntax highlighting. Used for viewing input/output data, metadata, and execution context.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - label
+  properties:
+    label:
+      type: string
+      title: Label
+      description: 'The label for the data section'
+    data:
+      type: string
+      title: Data
+      description: 'The JSON string to display'
+    collapsed:
+      type: boolean
+      title: Initially Collapsed
+      description: 'Whether the data should be initially collapsed'
+      default: true
+    max_height:
+      type: string
+      title: Max Height
+      description: 'Maximum height for the data container (CSS value)'
+      default: '300px'
+    variant:
+      type: string
+      title: Variant
+      description: 'Visual variant for the container'
+      enum:
+        - default
+        - success
+        - warning
+        - error
+        - info
+      default: default
+
+libraryOverrides:
+  css:
+    component:
+      data-viewer.css: {}
+  js:
+    data-viewer.js: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer
+    - core/once
+    - core/drupal

@@ -1,0 +1,7 @@
+# FlowDrop Job Action Links
+
+flowdrop.structure.job_type.add:
+  route_name: flowdrop.structure.job_type.add
+  title: 'Add job type'
+  appears_on:
+    - entity.flowdrop_job_type.collection

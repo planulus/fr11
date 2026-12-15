@@ -1,0 +1,98 @@
+description: >
+  When a node has BOTH trigger and data edges, only the trigger edges control
+  execution timing; data edges never block. Here the data source is on a
+  branch the gateway did not take, so its value is simply absent — the node
+  must still execute once its trigger fires, falling back through the cascade
+  (no config, so schema default).
+
+covers:
+  - "execution-dependency-rules: Rule 4 (trigger priority)"
+  - "execution-dependency-rules: Missing Data"
+  - "spec-registry: CMP-7 (trigger deps beat data deps for ordering)"
+  - "spec-registry: DATA-3 (trigger edge delivers no data value)"
+  - "spec-registry: DATA-4 (data-port readiness applies only with zero trigger edges)"
+  - "spec-registry: EDGE-3 (-input-trigger handle classifies trigger edge)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  gateway:
+    parameter_schema:
+      value:
+        type: string
+    parameters:
+      value:
+        connectable: true
+    outputs:
+      go:
+        exposed: true
+      draft:
+        exposed: true
+  probe:
+    parameter_schema:
+      content:
+        type: string
+        default: default_content
+    parameters:
+      content:
+        connectable: true
+        configurable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: trigger_priority_over_data
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: branch_gateway
+      type: gateway
+      data:
+        config: {}
+    - id: draft_content
+      type: probe
+      data:
+        config: {}
+    - id: send
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: source
+      target: branch_gateway
+      sourceHandle: source-output-result
+      targetHandle: branch_gateway-input-value
+    # Trigger path: taken.
+    - source: branch_gateway
+      target: send
+      sourceHandle: branch_gateway-output-go
+      targetHandle: send-input-trigger
+    # Data path: NOT taken (gateway activates "go", not "draft").
+    - source: branch_gateway
+      target: draft_content
+      sourceHandle: branch_gateway-output-draft
+      targetHandle: draft_content-input-trigger
+    - source: draft_content
+      target: send
+      sourceHandle: draft_content-output-result
+      targetHandle: send-input-content
+
+runtime:
+  node_outputs:
+    source: { result: click }
+    draft_content: { result: drafted_text }
+  active_outputs:
+    branch_gateway: go
+
+expect:
+  status: completed
+  executed: [source, branch_gateway, send]
+  skipped: [draft_content]
+  resolution:
+    send:
+      content: { value: default_content, source: default }

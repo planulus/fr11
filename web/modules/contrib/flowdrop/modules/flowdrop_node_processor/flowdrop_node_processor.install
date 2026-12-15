@@ -1,0 +1,36 @@
+<?php
+
+/**
+ * @file
+ * Install hooks for the flowdrop_node_processor module.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_install().
+ *
+ * The caption node type this module ships uses the `caption` visual type, and
+ * the visual type list is flowdrop_node_type's config, not ours. A site that
+ * installed flowdrop_node_type before the caption existed has a list without
+ * it, so the node type form would not offer the caption node type's own
+ * visual type. Add it when it is missing; a site's own entry is kept.
+ */
+function flowdrop_node_processor_install(bool $is_syncing): void {
+  // A config import brings its own settings; never write over them.
+  if ($is_syncing) {
+    return;
+  }
+
+  $config = \Drupal::configFactory()->getEditable('flowdrop_node_type.settings');
+  $visualTypes = $config->get('visual_types');
+  if (!is_array($visualTypes) || array_key_exists('caption', $visualTypes)) {
+    return;
+  }
+
+  $visualTypes['caption'] = [
+    'label' => 'Caption',
+    'description' => 'Short high-contrast text that names or marks nearby nodes',
+  ];
+  $config->set('visual_types', $visualTypes)->save();
+}

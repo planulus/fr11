@@ -1,0 +1,327 @@
+services:
+  logger.channel.flowdrop_runtime:
+    parent: logger.channel_base
+    arguments: [ 'flowdrop_runtime' ]
+
+  # Applies the central FlowDrop logging settings (verbosity + "log to
+  # watchdog") to every write on the flowdrop_runtime channel. Decorating the
+  # factory covers both channel-service and logger.factory consumers.
+  flowdrop_runtime.logger_channel_filter:
+    class: Drupal\flowdrop_runtime\Service\Logging\FilteredLoggerChannelFactory
+    decorates: logger.factory
+    arguments:
+      - '@flowdrop_runtime.logger_channel_filter.inner'
+      - '@config.factory'
+
+  # Centralized Execution Logging
+  # Verbosity configured via: /admin/flowdrop/settings → Logging
+  flowdrop_runtime.execution_logger:
+    class: Drupal\flowdrop_runtime\Service\Logging\ExecutionLogger
+    public: false
+    arguments: ['@logger.factory', '@config.factory']
+
+  # Phase 4 — invokes node processors' cancel() hooks when their outward
+  # interrupts are auto-cancelled by an inward Cancel signal.
+  flowdrop_runtime.interrupt_cancellation_dispatcher:
+    class: Drupal\flowdrop_runtime\Service\Runtime\InterruptCancellationDispatcher
+    arguments:
+      - '@entity_type.manager'
+      - '@flowdrop.node_processor_plugin_manager'
+      - '@logger.channel.flowdrop_runtime'
+
+  # Announces out-of-band pipeline cancellations (interaction form, trigger
+  # overlap policies, session stop) via PipelineCompletedEvent carrying
+  # CANCELLED. The in-loop signal cancel path dispatches the event itself.
+  Drupal\flowdrop_runtime\Service\Runtime\PipelineCancellationAnnouncer:
+    arguments:
+      - '@event_dispatcher'
+
+  # Core Runtime Services
+  flowdrop_runtime.node_runtime:
+    class: Drupal\flowdrop_runtime\Service\Runtime\NodeRuntimeService
+    arguments:
+      - '@flowdrop_runtime.execution_logger'
+      - '@event_dispatcher'
+      - '@flowdrop.node_processor_plugin_manager'
+      - '@flowdrop_runtime.real_time_manager'
+      - '@flowdrop_runtime.parameter_resolver'
+      - '@entity_type.manager'
+      # The confirmation gate's consent store (optional — the implementation
+      # lives in flowdrop_interrupt; NULL when that module is absent, and the
+      # gate is then skipped: no interrupt channel exists to pause through).
+      - '@?flowdrop_interrupt.confirmation_gate'
+
+  # Flattens tool wiring through passthrough nodes (ToolBoxes) to leaf tools.
+  flowdrop_runtime.tool_graph_flattener:
+    class: Drupal\flowdrop_runtime\Service\Tool\ToolGraphFlattener
+    arguments:
+      - '@flowdrop.node_processor_plugin_manager'
+      - '@entity_type.manager'
+      - '@logger.channel.flowdrop_runtime'
+
+  # Resolves + validates a graph's tool wiring into the run's ToolPlan, once
+  # per pipeline. Shared by the synchronous compiler and the Job-mode launch
+  # paths so both doors apply one rule set.
+  flowdrop_runtime.tool_plan_builder:
+    class: Drupal\flowdrop_runtime\Service\Tool\ToolPlanBuilder
+    arguments:
+      - '@flowdrop_runtime.tool_graph_flattener'
+      - '@flowdrop_runtime.tool_consumer_validator'
+      - '@flowdrop.node_processor_plugin_manager'
+      - '@entity_type.manager'
+      - '@?flowdrop_node_type.metadata_resolver'
+
+  # Hydrates one consumer's ToolPlan entry into live tool bindings (a
+  # ScopedToolInvoker + described ToolBindings) right before it runs. The one
+  # seam where a serialised tool reference becomes an invoker.
+  flowdrop_runtime.tool_collection_factory:
+    class: Drupal\flowdrop_runtime\Service\Tool\ToolCollectionFactory
+    arguments:
+      - '@flowdrop.node_processor_plugin_manager'
+      - '@entity_type.manager'
+      - '@flowdrop_runtime.node_runtime'
+      - '@logger.channel.flowdrop_runtime'
+      - '@event_dispatcher'
+      - '@flowdrop_runtime.job_observer_registry'
+      - '@?flowdrop_node_type.metadata_resolver'
+
+  # Deprecated adapter (build + hydrate per call); orchestrators use the two
+  # services above. Removed in 3.0.
+  flowdrop_runtime.tool_projector:
+    class: Drupal\flowdrop_runtime\Service\Runtime\ToolProjector
+    arguments:
+      - '@flowdrop.node_processor_plugin_manager'
+      - '@entity_type.manager'
+      - '@flowdrop_runtime.node_runtime'
+      - '@logger.channel.flowdrop_runtime'
+      - '@flowdrop_runtime.tool_graph_flattener'
+      - '@event_dispatcher'
+      - '@flowdrop_runtime.job_observer_registry'
+
+  # Request-scoped registry of per-run job-completion observers (see
+  # JobObserverRegistryInterface). Consulted right after JobCompletedEvent
+  # is dispatched, both on the orchestrator plane (dispatchJobCompleted())
+  # and the tool plane (ScopedToolInvoker). Ordinary service sharing makes
+  # this request-scoped: one instance per container, one container per
+  # request.
+  flowdrop_runtime.job_observer_registry:
+    class: Drupal\flowdrop_runtime\Service\Observer\JobObserverRegistry
+    arguments:
+      - '@logger.channel.flowdrop_runtime'
+
+  Drupal\flowdrop_runtime\Service\Observer\JobObserverRegistryInterface:
+    alias: flowdrop_runtime.job_observer_registry
+
+  # Opt-in collector of typed tool-call artifacts (see
+  # ToolArtifactCollectorInterface). Fed by ToolInvoke as it invokes tools,
+  # keyed by pipeline id, but only for a run a drain owner registered with
+  # expect() first — the container is per-process in a queue worker, so a
+  # path that never drains must retain nothing. Drained by the session
+  # write-back path once the run completes and released in a finally.
+  flowdrop_runtime.tool_artifact_collector:
+    class: Drupal\flowdrop_runtime\Service\Observer\ToolArtifactCollector
+    arguments:
+      - '@logger.channel.flowdrop_runtime'
+
+  Drupal\flowdrop\Service\Tool\ToolArtifactCollectorInterface:
+    alias: flowdrop_runtime.tool_artifact_collector
+
+  flowdrop_runtime.execution_context:
+    class: Drupal\flowdrop_runtime\Service\Runtime\ExecutionContext
+    arguments: ['@logger.factory']
+
+  # Real-Time Services
+  flowdrop_runtime.real_time_manager:
+    class: Drupal\flowdrop_runtime\Service\RealTime\RealTimeManager
+    arguments: ['@logger.factory', '@flowdrop_runtime.event_broadcaster', '@event_dispatcher']
+
+  flowdrop_runtime.event_broadcaster:
+    class: Drupal\flowdrop_runtime\Service\RealTime\EventBroadcaster
+    public: false
+    arguments: ['@logger.factory', '@event_dispatcher']
+
+  # Compiler Services
+  flowdrop_runtime.tool_consumer_validator:
+    class: Drupal\flowdrop_runtime\Service\Compiler\ToolConsumerValidator
+    public: false
+    arguments:
+      - '@flowdrop.node_processor_plugin_manager'
+      - '@entity_type.manager'
+      - '@logger.channel.flowdrop_runtime'
+
+  flowdrop_runtime.workflow_compiler:
+    class: Drupal\flowdrop_runtime\Service\Compiler\WorkflowCompiler
+    public: false
+    arguments:
+      - '@logger.factory'
+      - '@flowdrop_runtime.tool_consumer_validator'
+      - '@flowdrop_runtime.tool_graph_flattener'
+      - '@flowdrop.node_processor_plugin_manager'
+      - '@?flowdrop_node_type.metadata_resolver'
+      - '@flowdrop_runtime.tool_plan_builder'
+
+  # Pipeline Storage Registry — maps bundle names to storage implementations.
+  # Populated at container build time via RegisterPipelineStoragesPass.
+  flowdrop_runtime.pipeline_storage_registry:
+    class: Drupal\flowdrop_runtime\Service\Storage\PipelineStorageRegistry
+
+  # Storage Services
+  # Abstract storage layer for pipelines and jobs, enabling different backends.
+  flowdrop_runtime.storage.drupal_pipeline:
+    class: Drupal\flowdrop_runtime\Service\Storage\DrupalPipelineStorage
+    public: false
+    arguments: ['@entity_type.manager']
+    tags:
+      # bundle value must match PipelineStorageRegistryInterface::BUNDLE_DEFAULT.
+      - { name: flowdrop_runtime.pipeline_storage, bundle: default }
+
+  flowdrop_runtime.storage.drupal_job:
+    class: Drupal\flowdrop_runtime\Service\Storage\DrupalJobStorage
+    public: false
+    arguments: ['@entity_type.manager', '@flowdrop_pipeline.job_generation']
+
+  flowdrop_runtime.storage.inmemory_pipeline:
+    class: Drupal\flowdrop_runtime\Service\Storage\InMemoryPipelineStorage
+    public: false
+    arguments:
+      - '@uuid'
+    tags:
+      # bundle value must match PipelineStorageRegistryInterface::BUNDLE_IN_MEMORY.
+      - { name: flowdrop_runtime.pipeline_storage, bundle: in_memory }
+
+  # Orchestrator services
+  # SynchronousOrchestrator uses direct node execution (not pipeline-based)
+  flowdrop_runtime.synchronous_orchestrator:
+    class: Drupal\flowdrop_runtime\Service\Orchestrator\SynchronousOrchestrator
+    arguments:
+      - '@flowdrop_runtime.node_runtime'
+      - '@flowdrop_runtime.execution_context'
+      - '@flowdrop_runtime.real_time_manager'
+      - '@flowdrop_runtime.workflow_compiler'
+      - '@flowdrop_runtime.execution_logger'
+      - '@event_dispatcher'
+      - '@logger.factory'
+      - '@flowdrop_runtime.pipeline_storage_registry'
+      - '@flowdrop_runtime.workflow_state_manager'
+      - '@flowdrop_runtime.tool_collection_factory'
+      - '@?flowdrop_node_type.metadata_resolver'
+      - '@flowdrop_pipeline.failure_recorder'
+
+  # SynchronousPipelineOrchestrator extends AbstractOrchestratorBase
+  flowdrop_runtime.synchronous_pipeline_orchestrator:
+    class: Drupal\flowdrop_runtime\Service\Orchestrator\SynchronousPipelineOrchestrator
+    arguments:
+      - '@flowdrop_runtime.pipeline_storage_registry'
+      - '@flowdrop_runtime.storage.drupal_job'
+      - '@flowdrop_runtime.node_runtime'
+      - '@flowdrop_pipeline.job_generation'
+      - '@event_dispatcher'
+      - '@logger.channel.flowdrop_runtime'
+      - '@flowdrop_runtime.workflow_state_manager'
+      - '@flowdrop_runtime.real_time_manager'
+      - '@flowdrop_runtime.job_observer_registry'
+      - '@flowdrop_pipeline.failure_recorder'
+
+  # Resolves the executor a pre-built pipeline should run under (deferred
+  # launch, interrupt resume) by its stamped/declared orchestrator type.
+  # Falls back to the synchronous pipeline orchestrator.
+  flowdrop_runtime.pipeline_executor_resolver:
+    class: Drupal\flowdrop_runtime\Service\Orchestrator\PipelineExecutorResolver
+    arguments:
+      - '@flowdrop_orchestration.helper'
+      - '@flowdrop_runtime.synchronous_pipeline_orchestrator'
+      - '@logger.channel.flowdrop_runtime'
+
+  # AsynchronousOrchestrator extends AbstractOrchestratorBase
+  flowdrop_runtime.asynchronous_orchestrator:
+    class: Drupal\flowdrop_runtime\Service\Orchestrator\AsynchronousOrchestrator
+    arguments:
+      - '@flowdrop_runtime.pipeline_storage_registry'
+      - '@flowdrop_runtime.storage.drupal_job'
+      - '@flowdrop_runtime.node_runtime'
+      - '@flowdrop_pipeline.job_generation'
+      - '@event_dispatcher'
+      - '@logger.channel.flowdrop_runtime'
+      - '@queue'
+      - '@flowdrop_runtime.synchronous_pipeline_orchestrator'
+      - '@lock'
+      - '@flowdrop_runtime.workflow_state_manager'
+      - '@flowdrop_runtime.real_time_manager'
+      - '@flowdrop_runtime.job_observer_registry'
+      - '@flowdrop_pipeline.failure_recorder'
+
+  # Parameter Resolution Services
+  flowdrop_runtime.parameter_resolver:
+    class: Drupal\flowdrop_runtime\Service\ParameterResolver
+    public: false
+    arguments:
+      - '@logger.channel.flowdrop_runtime'
+      - '@flowdrop_runtime.secret_reference_resolver'
+
+  # Substitutes ${{ secrets.NAME }} in author-controlled node config only.
+  # key.repository is optional (@?): with the Key module absent a reference is
+  # left as written rather than failing the node.
+  flowdrop_runtime.secret_reference_resolver:
+    class: Drupal\flowdrop_runtime\Service\Secret\SecretReferenceResolver
+    public: false
+    arguments:
+      - '@config.factory'
+      - '@flowdrop.resolved_secret_registry'
+      - '@?key.repository'
+
+  # JSONPath Service
+  # Provides RFC 9535 compliant JSONPath querying for data extraction.
+  # Used by triggers for data mapping and by node processors for data extraction.
+  flowdrop_runtime.json_path:
+    class: Drupal\flowdrop_runtime\Service\JsonPath\JsonPathService
+    arguments: ['@logger.channel.flowdrop_runtime']
+
+  # Workflow State Management Services
+  # Provides unified state representation for all orchestrators.
+  # Enables workflow resume, orchestrator handover, and state validation.
+  flowdrop_runtime.workflow_state_manager:
+    class: Drupal\flowdrop_runtime\Service\WorkflowState\WorkflowStateManager
+    arguments:
+      - '@logger.channel.flowdrop_runtime'
+      - '@flowdrop_runtime.entity_snapshot_storage'
+
+  # Entity-based persistent storage for workflow snapshots.
+  # Use this when you need durable snapshot storage across requests.
+  flowdrop_runtime.entity_snapshot_storage:
+    class: Drupal\flowdrop_runtime\Service\WorkflowState\EntitySnapshotStorage
+    arguments: ['@entity_type.manager', '@logger.channel.flowdrop_runtime']
+
+  # Hook Classes
+  # Cancels (and announces) a blocked account's in-flight pipelines. It lives
+  # here rather than in flowdrop_pipeline because the announcer and the event
+  # it dispatches are flowdrop_runtime's, and modules depend downward only.
+  Drupal\flowdrop_runtime\Hook\UserHooks:
+    arguments:
+      - '@entity_type.manager'
+      - '@Drupal\flowdrop_runtime\Service\Runtime\PipelineCancellationAnnouncer'
+      - '@logger.channel.flowdrop_runtime'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_runtime\Hook\RuntimeHooks:
+    arguments:
+      - '@entity_type.manager'
+      - '@config.factory'
+      - '@logger.channel.flowdrop_runtime'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_runtime\Hook\ThemeHooks:
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_runtime\Hook\EntityHooks:
+    tags:
+      - { name: drupal.hook }
+
+  # The snapshot page's model: the linked run and the grouped node states.
+  flowdrop_runtime.snapshot_presenter:
+    class: Drupal\flowdrop_runtime\Service\SnapshotPresenter
+    arguments: ['@entity_type.manager']
+  Drupal\flowdrop_runtime\Service\SnapshotPresenter:
+    alias: flowdrop_runtime.snapshot_presenter

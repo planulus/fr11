@@ -1,0 +1,34 @@
+description: >
+  A node is anchored to a node-type id that no entity defines. R9 refuses the
+  workflow rather than skipping the node: skipping is what R1.b does
+  internally, and a graph missing a step runs to a wrong answer instead of
+  refusing. The type here is deliberately absent from `node_types`, so the
+  harness leaves it unregistered and the real resolver decides.
+
+covers:
+  - "spec-registry: R9 (a node anchored to an unknown node type is refused)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_unknown_node_type
+  nodes:
+    - id: real
+      type: emitter
+      data:
+        config: {}
+    - id: phantom
+      type: no_such_node_type
+      data:
+        config: {}
+  edges: []
+
+expect:
+  launch:
+    refused: true
+    rule: R9

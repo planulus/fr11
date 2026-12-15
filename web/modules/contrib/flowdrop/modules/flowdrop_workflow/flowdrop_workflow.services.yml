@@ -1,0 +1,191 @@
+services:
+  Drupal\flowdrop_workflow\Hook\Hooks:
+    arguments:
+      - '@logger.channel.flowdrop_workflow'
+      - '@flowdrop_workflow.schema_snapshotter'
+    tags:
+      - { name: drupal.hook }
+
+  logger.channel.flowdrop_workflow:
+    parent: logger.channel_base
+    arguments: ['flowdrop_workflow']
+
+  flowdrop_workflow.schema_builder:
+    class: Drupal\flowdrop_workflow\Service\WorkflowSchemaBuilder
+    arguments:
+      - '@flowdrop.node_processor_plugin_manager'
+      - '@logger.channel.flowdrop_workflow'
+      - '@flowdrop_node_type.metadata_resolver'
+  Drupal\flowdrop_workflow\Service\WorkflowSchemaBuilderInterface:
+    alias: flowdrop_workflow.schema_builder
+
+  # Shared structural validator — the single choke-point used by the entity
+  # form and the REST API so every save path validates identically.
+  flowdrop_workflow.validator:
+    class: Drupal\flowdrop_workflow\Service\WorkflowValidator
+    arguments:
+      - '@flowdrop.node_processor_plugin_manager'
+      - '@flowdrop_node_type.metadata_resolver'
+      - '@flowdrop.expression_evaluator_plugin_manager'
+  Drupal\flowdrop_workflow\Service\WorkflowValidatorInterface:
+    alias: flowdrop_workflow.validator
+
+  # Derives a workflow's chat turn ports (`turn` on exposure entries) from its
+  # chat_input / chat_output node TYPES. Only the 2.7.0 upgrade and the
+  # Playground's "set up the chat" remedy use it (PlaygroundChatMover).
+  flowdrop_workflow.turn_port_deriver:
+    class: Drupal\flowdrop_workflow\Service\TurnPortDeriver
+    arguments:
+      - '@flowdrop_node_type.metadata_resolver'
+
+  flowdrop_workflow.schema_differ:
+    class: Drupal\flowdrop_workflow\Service\WorkflowSchemaDiffer
+  Drupal\flowdrop_workflow\Service\WorkflowSchemaDifferInterface:
+    alias: flowdrop_workflow.schema_differ
+
+  # Import-time preflight: buckets a decoded workflow's required capabilities
+  # into available / generatable / missing (install module X). Read-only; the
+  # import-side counterpart to the save-path validator above.
+  flowdrop_workflow.capability_manifest_builder:
+    class: Drupal\flowdrop_workflow\Service\WorkflowCapabilityManifestBuilder
+    arguments:
+      - '@flowdrop.node_processor_plugin_manager'
+      - '@entity_type.manager'
+
+  # Export-side choke-point: assembles the unsigned bundle envelope shared by
+  # the REST API and the drush export command.
+  flowdrop_workflow.bundle_exporter:
+    class: Drupal\flowdrop_workflow\Service\BundleExporter
+    arguments:
+      - '@flowdrop_node_type.metadata_resolver'
+  Drupal\flowdrop_workflow\Service\BundleExporter:
+    alias: flowdrop_workflow.bundle_exporter
+
+  # Orchestrates bundle import: verify signature -> validate -> manifest ->
+  # generate node types -> save. Trust enforcement is the caller's; this takes
+  # an allowUntrusted flag.
+  flowdrop_workflow.bundle_importer:
+    class: Drupal\flowdrop_workflow\Service\BundleImporter
+    arguments:
+      - '@flowdrop.bundle_verifier'
+      - '@flowdrop_workflow.validator'
+      - '@flowdrop_workflow.capability_manifest_builder'
+      - '@flowdrop_node_type.generator'
+      - '@entity_type.manager'
+      - '@current_user'
+      - '@module_handler'
+  Drupal\flowdrop_workflow\Service\BundleImporter:
+    alias: flowdrop_workflow.bundle_importer
+
+  # Rebuilds + bumps the schema snapshot on every save. Invoked via the
+  # flowdrop_workflow_presave hook so the FlowDropWorkflow entity itself
+  # doesn't reach into the container.
+  flowdrop_workflow.schema_snapshotter:
+    class: Drupal\flowdrop_workflow\Service\WorkflowSchemaSnapshotter
+    arguments:
+      - '@flowdrop_workflow.schema_builder'
+      - '@flowdrop_workflow.schema_differ'
+      - '@logger.channel.flowdrop_workflow'
+  Drupal\flowdrop_workflow\Service\WorkflowSchemaSnapshotterInterface:
+    alias: flowdrop_workflow.schema_snapshotter
+
+  flowdrop_workflow.schema_resolver:
+    class: Drupal\flowdrop_workflow\Service\WorkflowSchemaResolver
+    arguments:
+      - '@logger.channel.flowdrop_workflow'
+  Drupal\flowdrop_workflow\Service\WorkflowSchemaResolverInterface:
+    alias: flowdrop_workflow.schema_resolver
+
+  flowdrop_workflow.drift_detector:
+    class: Drupal\flowdrop_workflow\Service\WorkflowDriftDetector
+    arguments:
+      - '@flowdrop_workflow.schema_builder'
+  Drupal\flowdrop_workflow\Service\WorkflowDriftDetectorInterface:
+    alias: flowdrop_workflow.drift_detector
+
+  # Workflow Doctor — the post-hoc clinic. Diagnoses a *stored* workflow via the
+  # tagged diagnostics, offers remedies, and on confirmation rebuilds the chosen
+  # mutations server-side and applies them through the single mutator. The
+  # headless, UI-agnostic entry point shared by the admin screen and drush.
+  flowdrop_workflow.mutator:
+    class: Drupal\flowdrop_workflow\Service\WorkflowMutator
+  Drupal\flowdrop_workflow\Service\WorkflowMutatorInterface:
+    alias: flowdrop_workflow.mutator
+
+  flowdrop_workflow.doctor:
+    class: Drupal\flowdrop_workflow\Service\WorkflowDoctor
+    arguments:
+      - !tagged_iterator flowdrop_workflow.diagnostic
+      - '@flowdrop_workflow.mutator'
+      - '@flowdrop_workflow.validator'
+      - '@logger.channel.flowdrop_workflow'
+  Drupal\flowdrop_workflow\Service\WorkflowDoctorInterface:
+    alias: flowdrop_workflow.doctor
+
+  # The Doctor for the editor: diagnoses the editor's unsaved draft and answers
+  # a remedy as editor operations. Never saves (see WorkflowDraftDoctor).
+  flowdrop_workflow.draft_factory:
+    class: Drupal\flowdrop_workflow\Service\WorkflowDraftFactory
+    arguments:
+      - '@entity_type.manager'
+      - '@event_dispatcher'
+  flowdrop_workflow.draft_doctor:
+    class: Drupal\flowdrop_workflow\Service\WorkflowDraftDoctor
+    arguments:
+      - '@flowdrop_workflow.draft_factory'
+      - '@flowdrop_workflow.doctor'
+      - '@flowdrop_workflow.mutator'
+      - '@event_dispatcher'
+
+  # Workflow Migration API — the deploy-time, all-or-nothing counterpart to
+  # the doctor above. A hook_post_update_NAME describes "every instance of
+  # X becomes Y" once, and this service applies it uniformly, refusing
+  # rather than saving anything that would not validate. Same mutator
+  # underneath.
+  flowdrop_workflow.migrator:
+    class: Drupal\flowdrop_workflow\Service\WorkflowMigrationService
+    arguments:
+      - '@flowdrop_workflow.mutator'
+      - '@flowdrop_workflow.validator'
+      - '@flowdrop_node_type.metadata_resolver'
+      - '@logger.channel.flowdrop_workflow'
+  Drupal\flowdrop_workflow\Service\WorkflowMigrationServiceInterface:
+    alias: flowdrop_workflow.migrator
+
+  # Diagnostics (tagged). Each is a thin adapter over an existing detector; the
+  # doctor collects them via the !tagged_iterator above. Drop in another tagged
+  # service to add a diagnostic — no change to the doctor.
+  flowdrop_workflow.diagnostic.validator:
+    class: Drupal\flowdrop_workflow\Diagnostic\ValidatorDiagnostic
+    arguments:
+      - '@flowdrop_workflow.validator'
+      - '@flowdrop_node_type.metadata_resolver'
+      - '@entity_type.manager'
+      - '@flowdrop.node_processor_plugin_manager'
+    tags:
+      - { name: flowdrop_workflow.diagnostic }
+
+  # Loop topologies the engine tolerates by degrading (SG-16/SG-18): an
+  # irreducible tangle merged into one coarser loop, a loopback edge that
+  # closes no cycle. Both are invisible on the canvas and neither has a safe
+  # automatic remedy, so they are reported here rather than logged once per run.
+  flowdrop_workflow.diagnostic.loop:
+    class: Drupal\flowdrop_workflow\Diagnostic\LoopDiagnostic
+    tags:
+      - { name: flowdrop_workflow.diagnostic }
+
+  # The chat diagnostics live in flowdrop_playground (PlaygroundChatDiagnostic):
+  # since 2.7.0 the chat binding is the Playground's, not the interface's.
+
+  # Converts a route's Drupal local tasks and local actions into FlowDrop
+  # navbar items, so editor/playground (which hide the Drupal tab and action
+  # regions) still expose those links — including contrib-provided ones.
+  flowdrop_workflow.navbar_menu_builder:
+    class: Drupal\flowdrop_workflow\Service\NavbarMenuBuilder
+    arguments:
+      - '@plugin.manager.menu.local_task'
+      - '@plugin.manager.menu.local_action'
+      - '@current_route_match'
+
+parameters:
+  flowdrop_workflow.skip_procedural_hook_scan: true

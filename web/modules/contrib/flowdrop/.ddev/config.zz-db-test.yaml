@@ -1,0 +1,6 @@
+# Point the test runners at the RAM-backed db-test service
+# (docker-compose.db-test.yaml). Named zz- so it merges after the
+# #ddev-generated add-on files, which set these to the dev db.
+web_environment:
+  - SIMPLETEST_DB=mysql://db:db@db-test/db
+  - DRUPAL_TEST_DB_URL=mysql://db:db@db-test/db

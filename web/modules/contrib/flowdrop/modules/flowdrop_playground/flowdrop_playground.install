@@ -1,0 +1,19 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the FlowDrop Playground module.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_uninstall().
+ *
+ * Clean up playground configuration when the module is uninstalled.
+ * Session/message entities are managed by the flowdrop_session module.
+ */
+function flowdrop_playground_uninstall(): void {
+  // Remove any orphaned configuration.
+  \Drupal::configFactory()->getEditable('flowdrop_playground.settings')->delete();
+}

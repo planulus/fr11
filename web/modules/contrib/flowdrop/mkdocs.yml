@@ -1,0 +1,177 @@
+site_name: FlowDrop Documentation
+site_description: Comprehensive documentation for FlowDrop - A powerful visual workflow editor for Drupal
+site_author: Shibin Das (d34dman)
+repo_url: https://git.drupalcode.org/project/flowdrop
+repo_name: FlowDrop
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - search.highlight
+    - search.share
+    - search.suggest
+  palette:
+    primary: indigo
+    accent: indigo
+  font:
+    text: Roboto
+    code: Roboto Mono
+  logo: logo.png
+markdown_extensions:
+  - admonition
+  - codehilite
+  - footnotes
+  - meta
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tabbed
+  - pymdownx.emoji
+  - pymdownx.tasklist
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Installation: getting-started/installation.md
+      - Quick Start: getting-started/quick-start.md
+      - Main Concepts:
+          - Flow: getting-started/flow.md
+          - FlowDrop Vocabulary: getting-started/concepts.md
+      - Your First Workflow: getting-started/first-workflow.md
+      - Tutorial:
+          - Adding a Processor: getting-started/tutorial/adding-a-processor.md
+          - Static vs Dynamic: getting-started/tutorial/static-vs-dynamic.md
+          - Re-building the Date Workflow: getting-started/tutorial/date-workflow.md
+          - Trigger vs Data Edges: getting-started/tutorial/trigger-vs-data.md
+          - Branching with Gateways: getting-started/tutorial/branching.md
+      - Configuration Management: getting-started/configuration-management.md
+      - Upgrading: getting-started/upgrading.md
+  - User Guide:
+      - Workflows:
+          - Creating Workflows: guide/workflows/creating-workflows.md
+          - The Visual Editor: guide/workflows/visual-editor.md
+          - Connecting Nodes: guide/workflows/connecting-nodes.md
+      - Execution Modes: guide/execution-modes.md
+      - Setting Up Triggers: guide/triggers.md
+      - Human-in-the-Loop: guide/human-in-the-loop.md
+      - Monitoring Workflows: guide/monitoring-workflows.md
+      - Permissions: guide/permissions.md
+      - Secrets: guide/secrets.md
+      - Production Deployment: guide/production-deployment.md
+      - Node Reference:
+          - Overview: guide/nodes/index.md
+          - Text & Output: guide/nodes/text-output.md
+          - Data Processing: guide/nodes/data-processing.md
+          - Control Flow: guide/nodes/control-flow.md
+          - Entity Operations: guide/nodes/entity-operations.md
+          - HTTP & Integration: guide/nodes/http-integration.md
+          - AI Integration: guide/nodes/ai.md
+          - Utility: guide/nodes/utility.md
+          - Human-in-the-Loop: guide/nodes/human-in-the-loop.md
+          - Timing: guide/nodes/timing.md
+          - Loops & State: guide/nodes/stategraph.md
+          - Workflow Composition: guide/nodes/workflow-composition.md
+      - Troubleshooting: guide/troubleshooting.md
+  - Developer Guide:
+      - Quick Reference:
+          - Getting Started: development/quick-reference/getting-started.md
+          - Defining Node: development/quick-reference/define-node.md
+      - Core Concepts:
+          - FlowDrop Node Processor: development/flowdrop-node-processor.md
+          - Gateway Nodes: development/gateway-nodes.md
+          - Execution Dependency Rules: development/execution-dependency-rules.md
+          - Internal Parameters: development/internal-parameters.md
+          - Reserved Names: development/reserved-names.md
+          - Workflow Snapshots: development/workflow-snapshots-and-orchestrators.md
+          - Workflow Node Format: development/workflow-node-format.md
+          - Port Configuration: development/port-configuration.md
+          - Module Dependency: development/module-dependency.md
+          - Custom Editor Components: development/custom-editor-components.md
+      - Extending FlowDrop:
+          - Custom Triggers: development/custom-triggers.md
+          - Custom Orchestrators: development/custom-orchestrators.md
+          - Testing Node Processors: development/testing-node-processors.md
+  - Modules:
+      - Overview: modules/index.md
+      - Core:
+          - flowdrop: modules/flowdrop.md
+          - flowdrop_node_category: modules/flowdrop_node_category.md
+          - flowdrop_node_type: modules/flowdrop_node_type.md
+          - flowdrop_node_processor: modules/flowdrop_node_processor.md
+          - flowdrop_workflow: modules/flowdrop_workflow.md
+      - Execution:
+          - flowdrop_job: modules/flowdrop_job.md
+          - flowdrop_pipeline: modules/flowdrop_pipeline.md
+          - flowdrop_orchestration: modules/flowdrop_orchestration.md
+          - flowdrop_runtime: modules/flowdrop_runtime.md
+          - flowdrop_stategraph: modules/flowdrop_stategraph.md
+          - flowdrop_memory: modules/flowdrop_memory.md
+      - Session & Interaction:
+          - flowdrop_session: modules/flowdrop_session.md
+          - flowdrop_interrupt: modules/flowdrop_interrupt.md
+          - flowdrop_playground: modules/flowdrop_playground.md
+      - Integration & Automation:
+          - flowdrop_trigger: modules/flowdrop_trigger.md
+          - flowdrop_orchestration_connector: modules/flowdrop_orchestration_connector.md
+          - flowdrop_workflow_executor: modules/flowdrop_workflow_executor.md
+      - UI:
+          - flowdrop_ui_components: modules/flowdrop_ui_components.md
+  - Security:
+      - flowdrop_chat Security Report: security/flowdrop_chat-security-report-client.md
+  - Reference:
+      - Glossary: reference/glossary.md
+      - API Reference:
+          - Overview: reference/api/index.md
+          - BC Policy: reference/api/bc-policy.md
+          - Node Processor Plugin: reference/api/node-processor.md
+          - Orchestrator Plugin: reference/api/orchestrator.md
+          - Data Types & DTOs: reference/api/data-types.md
+          - FlowDropSchema: reference/api/flowdrop-schema.md
+          - Exceptions & Constants: reference/api/exceptions.md
+          - REST API: reference/api/rest-api.md
+          - Session Turns & Events: reference/api/session-turn-events.md
+      - Architecture:
+          - FlowDrop ERD: reference/architecture/flowdrop-erd.md
+          - Solution Comparison: reference/architecture/solution-comparison.md
+          - Experiments with Modeler API: reference/architecture/experiments-with-modeler_api.md
+          - "Proposal: Data-Flow in Modeler API": reference/architecture/proposal-dataflow-modeler-api.md
+
+docs_dir: docs
+site_dir: site
+
+plugins:
+  - search:
+      lang: en
+  # - mike:
+  #     alias_type: redirect
+  #     # This is for SEO reasons, not redirects.
+  #     canonical_version: 0.0.1
+  #     version_selector: true
+  #     deploy_prefix: "mkdocs"
+
+extra_css:
+  - stylesheets/extra.css
+
+extra:
+  status:
+    new: "New"
+    deprecated: "Deprecated"
+  social:
+    - icon: fontawesome/brands/drupal
+      link: https://www.drupal.org/project/flowdrop
+    - icon: fontawesome/brands/gitlab
+      link: https://git.drupalcode.org/project/flowdrop
+    - icon: fontawesome/brands/slack
+      link: https://drupal.slack.com/archives/C098YQJEQLT
+  # version:
+  #   provider: mike

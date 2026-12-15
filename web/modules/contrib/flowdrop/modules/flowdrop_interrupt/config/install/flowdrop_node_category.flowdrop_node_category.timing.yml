@@ -1,0 +1,6 @@
+id: timing
+label: 'Timing'
+description: 'Pause workflow execution for a duration or until a point in time, resuming automatically.'
+icon: 'mdi:timer-outline'
+color: '#0ea5e9'
+status: true

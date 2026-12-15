@@ -1,0 +1,12 @@
+status: true
+dependencies:
+  module:
+    - flowdrop_job
+  enforced:
+    module:
+      - flowdrop_job
+id: default
+label: default
+description: ''
+execution_timeout: 300
+memory_limit: 128

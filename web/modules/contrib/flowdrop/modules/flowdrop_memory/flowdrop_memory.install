@@ -1,0 +1,134 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the FlowDrop Memory module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\flowdrop_memory\MemoryRecordStorageSchema;
+use Drupal\flowdrop_node_type\FlowDropNodeTypeInterface;
+
+/**
+ * Add the missing `backend` parameter to the conversation_buffer node type.
+ *
+ * The shipped install config always omitted `backend` from the parameter
+ * map, even though `ConversationBuffer::process()` reads it and
+ * `getParameterSchema()` declares it (enum static/cached/entity, default
+ * `static`). `ParameterResolver` only honours entity config for a parameter
+ * it lists in the node type's `parameters` map — an undeclared parameter
+ * resolves `configurable` to FALSE regardless of what a workflow instance
+ * stores for it. So an instance's `backend: entity` choice was always
+ * silently discarded in favour of the schema default, and the durable
+ * transcript such an instance asked for silently stayed non-durable.
+ *
+ * This adds the same shape the fixed install config now ships, to any
+ * `conversation_buffer` entity that predates the fix. Idempotent — a site
+ * that installed after the fix, or has already run this hook, has nothing to
+ * change; an operator who already added their own `backend` parameter is
+ * left alone.
+ */
+function flowdrop_memory_update_10001(): string {
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_node_type');
+  $entity = $storage->load('conversation_buffer');
+  if (!$entity instanceof FlowDropNodeTypeInterface) {
+    return 'No conversation_buffer node type found; nothing to update.';
+  }
+
+  $parameters = $entity->getParameters();
+  if (isset($parameters['backend'])) {
+    return 'The conversation_buffer node type already declares backend; nothing to update.';
+  }
+
+  $parameters['backend'] = [
+    'configurable' => TRUE,
+    'connectable' => FALSE,
+    'required' => FALSE,
+    'default' => 'static',
+  ];
+  $entity->setParameters($parameters);
+  $entity->save();
+
+  return 'Added the backend parameter to the conversation_buffer node type.';
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function flowdrop_memory_uninstall(): void {
+  // Delete all memory records in batches to avoid memory exhaustion.
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_memory_record');
+  do {
+    $ids = $storage->getQuery()
+      ->accessCheck(FALSE)
+      ->range(0, 50)
+      ->execute();
+    if (!empty($ids)) {
+      $storage->delete($storage->loadMultiple($ids));
+    }
+  } while (!empty($ids));
+
+  // Remove module configuration.
+  \Drupal::configFactory()->getEditable('flowdrop_memory.settings')->delete();
+}
+
+/**
+ * Apply the memory record indexes that were declared but never installed.
+ *
+ * MemoryRecordStorageSchema has declared indexes since 89ff01b7 and no
+ * existing site ever got them: `flowdrop_memory_record` carries nothing but
+ * its primary key and the UUID unique key. This installs
+ * `(scope, scope_id, memory_key)` for the exact key lookup and the per-scope
+ * listing that is its leading prefix, and `(expires)` for the TTL sweep. The
+ * third historical declaration, `(scope, scope_id)`, has been removed from the
+ * class as a strict prefix of the first — since no upgraded site ever had it,
+ * dropping it costs nothing and saves fresh installs a write per save.
+ *
+ * The indexes are declared by a storage schema handler, and a handler named
+ * on the entity class has no effect on an existing site:
+ * `SqlContentEntityStorage::__construct()` assigns `$this->entityType =
+ * $this->entityTypeManager->getActiveDefinition($id)` — the *last-installed*
+ * definition — and `getStorageSchema()` resolves the
+ * handler from that one. Until the installed definition is re-saved the class
+ * is inert, and `EntityDefinitionUpdateManager::getChangeList()` cannot see
+ * the gap for the same reason, so `drush entity:updates` reports nothing to
+ * do. Re-saving it through `updateEntityType()` is what makes the handler
+ * active and, in the same call, applies the index changes.
+ *
+ * The definition re-saved here is the installed one from
+ * `EntityDefinitionUpdateManager::getEntityType()` with only the handler class
+ * set on it, not the live code-declared definition. That keeps the update to
+ * the one change it is about: any unrelated drift between code and installed
+ * definition stays visible on the status report instead of being silently
+ * absorbed by a schema update.
+ *
+ * Idempotent, and safe to re-run after a failure. A second run finds no schema
+ * difference and does nothing.
+ * `SqlContentEntityStorageSchema::onEntityTypeUpdate()` drops the recorded
+ * indexes, creates the new ones, and only then saves the
+ * schema data — so a crash in between leaves the entity-level indexes dropped
+ * while the stored data still describes the old set, which is exactly the
+ * state the next run diffs against. It converges; it does not need repair.
+ *
+ * Safe in either order against the module's uncache post_update,
+ * `flowdrop_memory_post_update_uncache_memory_record()`,
+ * which re-saves the same definition for an unrelated reason and always
+ * runs after every hook_update_N: whichever runs second finds the schema
+ * already matching.
+ *
+ * `ALTER TABLE … ADD INDEX` and `DROP INDEX` rewrite the table's secondary
+ * indexes in place: on a large table that is long-running and holds a metadata
+ * lock for its duration, so run this update in a maintenance window rather
+ * than against live traffic.
+ */
+function flowdrop_memory_update_10002(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type = $manager->getEntityType('flowdrop_memory_record');
+  if ($entity_type === NULL) {
+    return;
+  }
+
+  $entity_type->setHandlerClass('storage_schema', MemoryRecordStorageSchema::class);
+  $manager->updateEntityType($entity_type);
+}

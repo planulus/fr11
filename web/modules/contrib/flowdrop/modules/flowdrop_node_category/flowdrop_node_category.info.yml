@@ -1,0 +1,14 @@
+name: 'FlowDrop Node Category'
+type: module
+description: 'Node category entity for grouping workflow node types into logical sections in the editor palette.'
+package: FlowDrop
+core_version_requirement: ^11.3
+lifecycle: stable
+
+dependencies:
+  - flowdrop:flowdrop
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

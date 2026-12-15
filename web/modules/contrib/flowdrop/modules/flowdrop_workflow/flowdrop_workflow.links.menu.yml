@@ -1,0 +1,8 @@
+# FlowDrop Workflow Menu Links
+
+flowdrop.workflows:
+  title: 'Workflows'
+  description: 'Create and manage workflow definitions'
+  route_name: entity.flowdrop_workflow.collection
+  parent: flowdrop.dashboard
+  weight: 10

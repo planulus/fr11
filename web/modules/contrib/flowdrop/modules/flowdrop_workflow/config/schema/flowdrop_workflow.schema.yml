@@ -1,0 +1,502 @@
+# Schema for FlowDrop Workflow config entity.
+#
+# This schema defines the structure for workflow configurations including nodes,
+# edges, and metadata. Node configurations are stored as strings where necessary
+# to handle dynamic plugin-specific values.
+#
+# @see docs/modules/flowdrop_workflow.md
+
+flowdrop_workflow.flowdrop_workflow.*:
+  type: config_entity
+  label: 'FlowDrop Workflow'
+  mapping:
+    id:
+      type: string
+      label: 'ID'
+    label:
+      type: string
+      label: 'Label'
+    description:
+      type: string
+      label: 'Description'
+    nodes:
+      type: sequence
+      label: 'Nodes'
+      orderby: key
+      sequence:
+        type: flowdrop_workflow.node
+        label: 'Workflow Node'
+    edges:
+      type: sequence
+      label: 'Edges'
+      orderby: key
+      sequence:
+        type: flowdrop_workflow.edge
+        label: 'Workflow Edge'
+    metadata:
+      type: flowdrop_workflow.metadata
+      label: 'Workflow Metadata'
+    created:
+      type: integer
+      label: 'Created timestamp'
+    changed:
+      type: integer
+      label: 'Changed timestamp'
+    uid:
+      type: integer
+      label: 'User ID'
+    input_ports:
+      type: sequence
+      label: 'Input port exposure map'
+      nullable: true
+      sequence:
+        type: flowdrop_workflow.port_exposure
+        label: 'Input port exposure'
+    output_ports:
+      type: sequence
+      label: 'Output port exposure map'
+      nullable: true
+      sequence:
+        type: flowdrop_workflow.port_exposure
+        label: 'Output port exposure'
+    parameter_schema:
+      type: flowdrop_workflow.schema_fragment
+      label: 'Parameter schema snapshot (FlowDrop Schema)'
+      nullable: true
+    output_schema:
+      type: flowdrop_workflow.schema_fragment
+      label: 'Output schema snapshot (FlowDrop Schema)'
+      nullable: true
+    schema_version:
+      type: string
+      label: 'Schema version (semver)'
+      constraints:
+        Regex:
+          pattern: '/^\d+\.\d+\.\d+$/'
+
+# Port exposure entry: maps a caller-visible name to a node/port inside the workflow.
+#
+# The optional title/description/examples/required keys are author-supplied
+# metadata for the exposed *input* port, authored at the workflow boundary
+# (not borrowed from the internal source plugin). The type tolerates them on
+# output entries too, but only the input side authors them in this cut;
+# output entries never carry them. Empty ⇒ inherit from the source port
+# (title/description/examples) or FALSE (required).
+flowdrop_workflow.port_exposure:
+  type: mapping
+  label: 'Port exposure entry'
+  mapping:
+    name:
+      type: string
+      label: 'Caller-visible name'
+    node_id:
+      type: string
+      label: 'Source node ID'
+    port:
+      type: string
+      label: 'Source port name'
+    title:
+      type: label
+      label: 'Author-supplied title'
+      nullable: true
+    description:
+      type: text
+      label: 'Author-supplied description'
+      nullable: true
+    examples:
+      type: sequence
+      label: 'Author-supplied examples'
+      nullable: true
+      sequence:
+        # Polymorphic leaf value — an example is shaped by the target port's
+        # data type (string/number/object/…), so its structure is not validated.
+        type: ignore
+        label: 'Example value'
+    required:
+      type: boolean
+      label: 'Author-supplied required flag (input side only; absent means FALSE)'
+      nullable: true
+    # DEPRECATED in flowdrop:2.7.0, removed from flowdrop:3.0.0 (#3592465): the
+    # chat binding now lives in the workflow's Playground settings
+    # (third_party_settings.flowdrop_playground.chat). Still read, and still
+    # validated (R15), until then.
+    # What the port is for in a chat turn. Absent: the port plays no part in a
+    # turn. The vocabulary is closed (Drupal\flowdrop_workflow\Enum\InterfaceTurn)
+    # and the validator holds each value to its side and cardinality (R15):
+    #   message    (input, at most one)  Receives the person's chat message
+    #   history    (input, at most one)  Receives recent user and assistant messages from the session
+    #   session_id (input, at most one)  Receives the session's ID
+    #   message_id (input, at most one)  Receives the ID of the person's message
+    #   reply      (output, any number)  Text the session saves as the assistant's answer
+    turn:
+      type: string
+      label: "Deprecated, use the workflow's Playground settings. Chat turn: message (the person's chat message), history (recent user and assistant messages), session_id (the session's ID), message_id (the ID of the person's message) on inputs; reply (text saved as the assistant's answer) on outputs"
+      nullable: true
+      constraints:
+        Choice:
+          - message
+          - history
+          - session_id
+          - message_id
+          - reply
+    # Free-form entry metadata, stored verbatim. One key is owned by `turn`: on
+    # a `history` entry, `limit` (a positive integer, default 10) bounds how
+    # many past user and assistant messages the session fills the port with.
+    meta:
+      type: sequence
+      label: 'Free-form entry metadata (on a history entry, limit = how many past messages to include, default 10)'
+      nullable: true
+      sequence:
+        type: ignore
+        label: 'Metadata value'
+
+# FlowDrop Schema fragment - closed contract subset of JSON Schema.
+# All structural keys are explicitly typed; type: ignore appears only for
+# polymorphic leaf data values (default, individual enum entries, examples)
+# whose runtime shape is plugin-defined and therefore not validated here.
+#
+# title/description/examples are annotation keys carried on the derived snapshot
+# when the workflow author supplied them on the exposure entry (input side).
+# They are not part of the structural contract subset (pickContractKeys strips
+# the plugin's own annotations); the builder overlays author values on top.
+flowdrop_workflow.schema_fragment:
+  type: mapping
+  label: 'JSON Schema fragment (FlowDrop Schema contract subset)'
+  mapping:
+    type:
+      type: string
+      label: 'Type'
+      nullable: true
+    title:
+      type: string
+      label: 'Title annotation'
+      nullable: true
+    description:
+      type: string
+      label: 'Description annotation'
+      nullable: true
+    examples:
+      type: sequence
+      label: 'Example values'
+      nullable: true
+      sequence:
+        # Polymorphic leaf value — see port_exposure.examples above.
+        type: ignore
+        label: 'Example value'
+    enum:
+      type: sequence
+      label: 'Enum values'
+      nullable: true
+      sequence:
+        # Polymorphic leaf value — an enum entry mirrors the port's data type.
+        type: ignore
+        label: 'Enum value'
+    format:
+      type: string
+      label: 'Format'
+      nullable: true
+    # The port's LANE, resolved against the served vocabulary (SCH-41) at
+    # snapshot-build time and pinned here, so the workflow's public contract
+    # names the same lane the editor drew when it was published. Not the
+    # plugin's raw `x-data-type` declaration: WorkflowSchemaBuilder strips
+    # that with the other annotations and stamps the resolved answer back.
+    # Carried on the PORT-level fragment only — the recursion below inherits
+    # the key because this type describes both levels, not because a nested
+    # property has a lane.
+    x-data-type:
+      type: string
+      label: 'Resolved port lane'
+      nullable: true
+    default:
+      # Polymorphic leaf value — the default mirrors the port's data type.
+      type: ignore
+      label: 'Default value'
+      nullable: true
+    # Polymorphic by convention collision, not by design. This type describes
+    # both an object schema and — recursively, via `properties` below — each
+    # entry under that object, and `required` means something different at the
+    # two levels:
+    #   - object level:   a LIST of required property names (JSON Schema draft-04+)
+    #   - property level: a BOOLEAN on the property itself (draft-03 style)
+    # The boolean form is what node processors write in getParameterSchema()
+    # (`'required' => FALSE`), including FlowDrop's own, and
+    # WorkflowSchemaBuilder::pickContractKeys() carries it into the snapshot
+    # verbatim. Config schema has no union type, so both shapes have to pass.
+    # The durable fix is to normalize writers onto draft-04 and type this
+    # strictly again — ToolParameterScope::normalizeForModel() already performs
+    # exactly that lift on the model-facing path.
+    required:
+      type: ignore
+      label: 'Required (list at object level, boolean at property level)'
+      nullable: true
+    properties:
+      type: sequence
+      label: 'Object properties'
+      nullable: true
+      sequence:
+        type: flowdrop_workflow.schema_fragment
+        label: 'Property schema'
+    items:
+      type: flowdrop_workflow.schema_fragment
+      label: 'Array element schema'
+      nullable: true
+    minimum:
+      type: float
+      label: 'Minimum numeric value'
+      nullable: true
+    maximum:
+      type: float
+      label: 'Maximum numeric value'
+      nullable: true
+    minLength:
+      type: integer
+      label: 'Minimum string length'
+      nullable: true
+    maxLength:
+      type: integer
+      label: 'Maximum string length'
+      nullable: true
+    pattern:
+      type: string
+      label: 'Regex pattern (PCRE syntax)'
+      nullable: true
+
+# Node configuration schema.
+# Represents a single node in the workflow with its position, data, and UI state.
+flowdrop_workflow.node:
+  type: mapping
+  label: 'Workflow Node'
+  mapping:
+    id:
+      type: string
+      label: 'Node ID'
+    type:
+      type: string
+      label: 'Node type'
+      description: 'The React Flow node type (e.g., universalNode)'
+    position:
+      type: flowdrop_workflow.position
+      label: 'Position'
+    data:
+      type: flowdrop_workflow.node_data
+      label: 'Node data'
+    deletable:
+      type: boolean
+      label: 'Deletable flag'
+    measured:
+      type: flowdrop_workflow.measured
+      label: 'Measured dimensions'
+    selected:
+      type: boolean
+      label: 'Selected flag'
+    dragging:
+      type: boolean
+      label: 'Dragging flag'
+
+# Position schema for node coordinates.
+flowdrop_workflow.position:
+  type: mapping
+  label: 'Position'
+  mapping:
+    x:
+      type: integer
+      label: 'X coordinate'
+    y:
+      type: integer
+      label: 'Y coordinate'
+
+# Measured dimensions schema for node size.
+flowdrop_workflow.measured:
+  type: mapping
+  label: 'Measured dimensions'
+  mapping:
+    width:
+      type: integer
+      label: 'Width'
+    height:
+      type: integer
+      label: 'Height'
+
+# Node data schema.
+# Contains the actual node configuration, metadata, and identifiers.
+flowdrop_workflow.node_data:
+  type: mapping
+  label: 'Node Data'
+  mapping:
+    type:
+      type: string
+      label: 'Node data type'
+      description: 'The type identifier for this node data'
+    label:
+      type: string
+      label: 'Node label'
+    config:
+      type: ignore
+      label: 'Node configuration'
+      description: 'Plugin-specific configuration values. Structure varies by executor plugin.'
+    metadata:
+      type: flowdrop_workflow.node_metadata
+      label: 'Node metadata'
+    extensions:
+      type: ignore
+# Node metadata schema.
+#
+# Slimmed to the single source of truth: only the node-type anchor
+# (`node_type_id`) is persisted. Every other field the editor used to cache here
+# (name, ports, executor_plugin, config defaults, visual type, …) is derived
+# from the node type entity + plugin schema, re-injected on read
+# (NodeMetadataResolver) and re-resolved at execution. FlowDropWorkflow::preSave
+# strips the derived fields on save, so stored config only ever carries
+# `node_type_id`. (Config sync is exempt; legacy fat workflows slim on their
+# next user-driven save.)
+flowdrop_workflow.node_metadata:
+  type: mapping
+  label: 'Node Metadata'
+  mapping:
+    node_type_id:
+      type: string
+      label: 'Node type ID'
+
+# Edge configuration schema.
+# Represents a connection between two nodes.
+flowdrop_workflow.edge:
+  type: mapping
+  label: 'Workflow Edge'
+  mapping:
+    id:
+      type: string
+      label: 'Edge ID'
+    source:
+      type: string
+      label: 'Source node ID'
+    target:
+      type: string
+      label: 'Target node ID'
+    data:
+      type: flowdrop_workflow.edge_data
+      label: 'Edge data'
+    sourceHandle:
+      type: string
+      label: 'Source handle ID'
+    targetHandle:
+      type: string
+      label: 'Target handle ID'
+    style:
+      type: string
+      label: 'Edge style'
+      description: 'CSS style string for the edge'
+    markerEnd:
+      type: flowdrop_workflow.marker
+      label: 'Marker end properties'
+    class:
+      type: string
+      label: 'CSS class'
+
+# Edge data schema.
+flowdrop_workflow.edge_data:
+  type: mapping
+  label: 'Edge Data'
+  mapping:
+    # REMOVED — no longer routes anything. Still declared so that stored
+    # workflows carrying the key keep passing strict config-schema
+    # validation; nothing reads it.
+    #
+    # It was an expression evaluated against the graph state, honoured only
+    # by the stategraph orchestrator (via ConditionalEdgeEvaluator, now
+    # deleted) and silently ignored by the synchronous pipeline executor, so
+    # the same workflow routed differently depending on which executor
+    # picked it up. Its one real use was hiding a loop guard on an edge;
+    # that belongs on the canvas, where a gateway wired into a `loop_back`
+    # port expresses it as a node the author can see.
+    #
+    # An edge that still carries one is logged at launch and always routes.
+    condition:
+      type: string
+      label: 'Routing condition (removed — ignored at runtime)'
+      nullable: true
+    isToolConnection:
+      type: boolean
+      label: 'Is tool connection'
+    targetNodeType:
+      type: string
+      label: 'Target node type'
+    targetCategory:
+      type: string
+      label: 'Target category'
+    metadata:
+      type: flowdrop_workflow.edge_metadata
+      label: 'Edge metadata'
+
+# Edge metadata schema.
+flowdrop_workflow.edge_metadata:
+  type: mapping
+  label: 'Edge Metadata'
+  mapping:
+    edgeType:
+      type: string
+      label: 'Edge Type'
+      description: 'The type of edge (data, trigger, etc.)'
+    sourcePortDataType:
+      type: string
+      label: 'Source Port Data Type'
+      description: 'Data type of the source port'
+
+# Marker configuration for edge arrows.
+flowdrop_workflow.marker:
+  type: mapping
+  label: 'Marker'
+  mapping:
+    type:
+      type: string
+      label: 'Marker type'
+      description: 'The marker type (arrowclosed, etc.)'
+    width:
+      type: integer
+      label: 'Width'
+    height:
+      type: integer
+      label: 'Height'
+    color:
+      type: string
+      label: 'Color'
+
+# Workflow metadata schema.
+flowdrop_workflow.metadata:
+  type: mapping
+  label: 'Workflow Metadata'
+  mapping:
+    version:
+      type: string
+      label: 'Version'
+    createdAt:
+      type: string
+      label: 'Created At'
+      description: 'ISO 8601 timestamp'
+    updatedAt:
+      type: string
+      label: 'Updated At'
+      description: 'ISO 8601 timestamp'
+    # Author-supplied, kept: unlike the editor's bookkeeping keys these carry
+    # user intent that nothing else can reconstruct.
+    author:
+      type: string
+      label: 'Author'
+      nullable: true
+    tags:
+      type: sequence
+      label: 'Tags'
+      nullable: true
+      sequence:
+        type: string
+        label: 'Tag'
+    # Editor bookkeeping (format, schemaVersion, versionId, updateNumber,
+    # created, changed) is deliberately absent: FlowDropWorkflow::preSave
+    # strips it rather than persisting it. See slimMetadataForStorage().
+    # Written by the orchestration settings form since 1.x. Common keys
+    # (type, priority, timeout) plus one sub-mapping per orchestrator
+    # plugin, keyed by plugin id — the per-plugin shape is plugin-defined,
+    # so it cannot be typed here. Tighten to a dynamic per-plugin schema
+    # (plugin.plugin_configuration.*-style) if/when the shapes settle.
+    orchestrator_settings:
+      type: ignore
+      label: 'Orchestrator settings'

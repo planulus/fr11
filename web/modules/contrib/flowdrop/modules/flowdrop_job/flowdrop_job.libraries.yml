@@ -1,0 +1,9 @@
+job_detail:
+  version: VERSION
+  css:
+    component:
+      css/flowdrop-job-detail.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer
+    - flowdrop_ui_components/job-list
+    - flowdrop_ui_components/record-details

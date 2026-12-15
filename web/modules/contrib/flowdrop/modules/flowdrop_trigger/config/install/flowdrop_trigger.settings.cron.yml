@@ -1,0 +1,15 @@
+# Cron Events trigger settings for FlowDrop Trigger module.
+# Configure cron-based workflow triggers.
+
+# Enable/disable all cron event triggers.
+# Must be explicitly set to true to enable cron triggers.
+enabled: false
+
+# Allowed cron event types.
+# If empty, all cron event types are allowed.
+# Example: ['cron.run']
+allowed_event_types: []
+
+# Maximum number of workflows to trigger per cron run.
+# Set to 0 for unlimited.
+max_workflows_per_run: 0

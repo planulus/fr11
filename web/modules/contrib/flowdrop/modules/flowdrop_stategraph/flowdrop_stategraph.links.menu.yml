@@ -1,0 +1,15 @@
+# StateGraph menu links.
+
+flowdrop_stategraph.test:
+  title: 'Test StateGraph'
+  description: 'Manually test the StateGraph orchestrator with a workflow.'
+  route_name: flowdrop_stategraph.test
+  parent: flowdrop.execute
+  weight: 10
+
+flowdrop_stategraph.checkpoints:
+  title: 'Checkpoints'
+  description: 'View stored StateGraph checkpoints.'
+  route_name: flowdrop_stategraph.checkpoints
+  parent: flowdrop.execute
+  weight: 11

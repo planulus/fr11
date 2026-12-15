@@ -1,0 +1,43 @@
+description: >
+  `format` is enforced for string values: a parameter whose schema declares
+  `format: email` rejects a non-email string with
+  ParameterValidationException and the run fails. Unlike type/enum, launch
+  validation (R6) does NOT check `format`, so an invalid config value
+  passes the launcher and the resolver's check is the only guard — this
+  fixture pins that seam via config deliberately. All nine format checks
+  (email, uri/url, date, date-time, time, ipv4, ipv6, uuid, hostname) plus
+  the unknown-format escape hatch are pinned per-format by
+  ParameterResolverValidationTest; this fixture pins the engine-level
+  consequence of one representative format violation.
+
+covers:
+  - "spec-registry: CFG-12 (format validation rejects invalid value)"
+
+node_types:
+  probe:
+    parameter_schema:
+      recipient:
+        type: string
+        format: email
+    parameters:
+      recipient:
+        configurable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: validation_format_throws
+  nodes:
+    - id: consumer
+      type: probe
+      data:
+        config:
+          recipient: not-an-email
+  edges: []
+
+expect:
+  status: failed
+  error:
+    type: ParameterValidationException
+    parameter: recipient

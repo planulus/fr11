@@ -1,0 +1,42 @@
+description: >
+  A node wired to itself. R12 refuses it outright: a self edge is either a
+  drawing accident or an attempt to express a loop, and a loop is expressed
+  by a loopback through another node (SG-16), never by a node depending on
+  its own output.
+
+covers:
+  - "spec-registry: R12 (a node may not be wired to itself)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_self_edge
+  nodes:
+    - id: ouroboros
+      type: probe
+      data:
+        config: {}
+  edges:
+    - id: self
+      source: ouroboros
+      target: ouroboros
+      sourceHandle: ouroboros-output-result
+      targetHandle: ouroboros-input-message
+
+expect:
+  launch:
+    refused: true
+    rule: R12

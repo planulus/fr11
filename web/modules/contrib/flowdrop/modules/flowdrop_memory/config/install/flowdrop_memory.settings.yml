@@ -1,0 +1,4 @@
+max_value_bytes: 1048576
+backend_config:
+  cached:
+    cache_bin: default

@@ -1,0 +1,240 @@
+# FlowDrop Pipeline Routes
+# All routes under /admin/flowdrop/pipelines namespace
+
+# ============================================================================
+# PIPELINE ENTITY ROUTES
+# ============================================================================
+
+flowdrop.pipelines:
+  alias: entity.flowdrop_pipeline.collection
+  deprecated:
+    package: drupal/flowdrop
+    version: 2.7.0
+    message: 'The "%alias_id%" route is deprecated in flowdrop:2.7.0 and is removed from flowdrop:3.0.0. Use "entity.flowdrop_pipeline.collection". See https://www.drupal.org/node/TBD'
+
+flowdrop.pipeline.view:
+  path: '/admin/flowdrop/pipelines/{flowdrop_pipeline}'
+  defaults:
+    _entity_view: 'flowdrop_pipeline'
+    _title: 'Pipeline'
+  requirements:
+    _permission: 'view own flowdrop_pipeline+view any flowdrop_pipeline+administer flowdrop_pipeline types+administer flowdrop'
+  options:
+    parameters:
+      flowdrop_pipeline:
+        type: entity:flowdrop_pipeline
+
+flowdrop.pipeline.jobs:
+  path: '/admin/flowdrop/pipelines/{flowdrop_pipeline}/jobs'
+  defaults:
+    _controller: '\Drupal\flowdrop_pipeline\Controller\PipelineController::jobsRedirect'
+    _title: 'Jobs'
+  requirements:
+    _permission: 'view own flowdrop_job+view any flowdrop_job+administer flowdrop'
+  options:
+    parameters:
+      flowdrop_pipeline:
+        type: entity:flowdrop_pipeline
+
+flowdrop.pipeline.generate_jobs:
+  path: '/admin/flowdrop/pipelines/{flowdrop_pipeline}/generate-jobs'
+  defaults:
+    _form: '\Drupal\flowdrop_pipeline\Form\PipelineGenerateJobsConfirmForm'
+    _title: 'Generate Jobs'
+  requirements:
+    _permission: 'edit own flowdrop_pipeline+edit any flowdrop_pipeline+administer flowdrop_pipeline types+administer flowdrop'
+  options:
+    parameters:
+      flowdrop_pipeline:
+        type: entity:flowdrop_pipeline
+
+flowdrop.pipeline.clear_jobs:
+  path: '/admin/flowdrop/pipelines/{flowdrop_pipeline}/clear-jobs'
+  defaults:
+    _form: '\Drupal\flowdrop_pipeline\Form\PipelineClearJobsConfirmForm'
+    _title: 'Clear Jobs'
+  requirements:
+    _permission: 'edit own flowdrop_pipeline+edit any flowdrop_pipeline+administer flowdrop_pipeline types+administer flowdrop'
+  options:
+    parameters:
+      flowdrop_pipeline:
+        type: entity:flowdrop_pipeline
+
+flowdrop.pipeline.rerun:
+  path: '/admin/flowdrop/pipelines/{flowdrop_pipeline}/rerun'
+  defaults:
+    _form: '\Drupal\flowdrop_pipeline\Form\PipelineRerunConfirmForm'
+    _title: 'Re-run Pipeline'
+  requirements:
+    _permission: 'edit own flowdrop_pipeline+edit any flowdrop_pipeline+administer flowdrop_pipeline types+administer flowdrop'
+  options:
+    parameters:
+      flowdrop_pipeline:
+        type: entity:flowdrop_pipeline
+
+# ============================================================================
+# WORKFLOW PIPELINES
+# ============================================================================
+
+flowdrop.workflow.pipelines:
+  path: '/admin/flowdrop/workflows/{flowdrop_workflow}/pipelines'
+  defaults:
+    _title: 'Pipelines'
+    _controller: '\Drupal\flowdrop_pipeline\Controller\PipelineController::listWorkflowPipelines'
+  requirements:
+    _permission: 'view own flowdrop_pipeline+view any flowdrop_pipeline+administer flowdrop_pipeline types+administer flowdrop'
+  options:
+    parameters:
+      flowdrop_workflow:
+        type: entity:flowdrop_workflow
+
+# ============================================================================
+# PIPELINE TYPE ROUTES (Structure)
+# ============================================================================
+
+flowdrop.structure.pipeline_types:
+  alias: entity.flowdrop_pipeline_type.collection
+  deprecated:
+    package: drupal/flowdrop
+    version: 2.7.0
+    message: 'The "%alias_id%" route is deprecated in flowdrop:2.7.0 and is removed from flowdrop:3.0.0. Use "entity.flowdrop_pipeline_type.collection". See https://www.drupal.org/node/TBD'
+
+flowdrop.structure.pipeline_type.add:
+  path: '/admin/flowdrop/structure/pipeline-types/add'
+  defaults:
+    _entity_form: 'flowdrop_pipeline_type.add'
+    _title: 'Add Pipeline Type'
+  requirements:
+    _permission: 'administer flowdrop_pipeline types'
+
+flowdrop.structure.pipeline_type.edit:
+  path: '/admin/flowdrop/structure/pipeline-types/{flowdrop_pipeline_type}'
+  defaults:
+    _entity_form: 'flowdrop_pipeline_type.edit'
+    _title: 'Edit Pipeline Type'
+  requirements:
+    _permission: 'administer flowdrop_pipeline types'
+  options:
+    parameters:
+      flowdrop_pipeline_type:
+        type: entity:flowdrop_pipeline_type
+
+# ============================================================================
+# API ROUTES
+# ============================================================================
+
+flowdrop_pipeline.api.workflow_pipelines:
+  path: '/api/flowdrop/workflow/{workflow_id}/pipelines'
+  defaults:
+    _controller: '\Drupal\flowdrop_pipeline\Controller\PipelineApiController::getWorkflowPipelines'
+    _title: 'Workflow Pipelines API'
+  requirements:
+    _permission: 'view own flowdrop_pipeline+view any flowdrop_pipeline+administer flowdrop'
+  methods: [GET]
+  options:
+    parameters:
+      workflow_id:
+        type: string
+
+flowdrop_pipeline.api.pipeline:
+  path: '/api/flowdrop/pipeline/{pipeline_id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_pipeline\Controller\PipelineApiController::getPipeline'
+    _title: 'Pipeline API'
+  requirements:
+    _permission: 'view own flowdrop_pipeline+view any flowdrop_pipeline+administer flowdrop'
+    pipeline_id: '\d+'
+  methods: [GET]
+  options:
+    parameters:
+      pipeline_id:
+        type: string
+
+# Re-run a finished pipeline (JSON counterpart of flowdrop.pipeline.rerun):
+# same permission, plus update access on the pipeline in the controller.
+flowdrop_pipeline.api.pipeline_rerun:
+  path: '/api/flowdrop/pipeline/{pipeline_id}/rerun'
+  defaults:
+    _controller: '\Drupal\flowdrop_pipeline\Controller\PipelineRerunApiController::rerun'
+    _title: 'Pipeline Re-run API'
+  requirements:
+    _permission: 'edit own flowdrop_pipeline+edit any flowdrop_pipeline+administer flowdrop_pipeline types+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+  methods: [POST]
+  options:
+    no_cache: TRUE
+    parameters:
+      pipeline_id:
+        type: string
+
+flowdrop_pipeline.api.pipeline_status:
+  path: '/api/flowdrop/pipeline/{pipeline_id}/status'
+  defaults:
+    _controller: '\Drupal\flowdrop_pipeline\Controller\PipelineApiController::getPipelineStatus'
+    _title: 'Pipeline Status API'
+  requirements:
+    _permission: 'view own flowdrop_pipeline+view any flowdrop_pipeline+administer flowdrop'
+    pipeline_id: '\d+'
+  methods: [GET]
+  options:
+    parameters:
+      pipeline_id:
+        type: string
+
+# The two pipeline-scoped job endpoints below moved here from flowdrop_job
+# (route names flowdrop_job.api.pipeline_jobs / .pipeline_job_status). The
+# PATHS are the contract fdnpm consumes and are unchanged; the names are not
+# referenced anywhere in this repo. `pipeline_id` deliberately carries NO
+# '\d+' requirement, unlike its siblings above: the endpoints answer a
+# documented `{error: 'Pipeline not found', message, error_code}` JSON 404 for an
+# unknown id, and a regex would replace that body with Drupal's generic
+# no-route 404 for any non-numeric id.
+flowdrop_pipeline.api.pipeline_jobs:
+  path: '/api/flowdrop/pipeline/{pipeline_id}/jobs'
+  defaults:
+    _controller: '\Drupal\flowdrop_pipeline\Controller\PipelineJobApiController::getPipelineJobs'
+    _title: 'Pipeline Jobs API'
+  requirements:
+    # `+` is OR. `view any flowdrop_job` is carried over from the old
+    # flowdrop_job routes so no caller who could reach these endpoints
+    # before loses them; it is not authority over a pipeline, which is what
+    # _custom_access below actually enforces per entity.
+    _permission: 'view own flowdrop_pipeline+view any flowdrop_pipeline+view any flowdrop_job+administer flowdrop'
+    _custom_access: '\Drupal\flowdrop_pipeline\Controller\PipelineJobApiController::accessPipelineJobs'
+  methods: [GET]
+  options:
+    parameters:
+      pipeline_id:
+        type: string
+
+flowdrop_pipeline.api.pipeline_job_status:
+  path: '/api/flowdrop/pipeline/{pipeline_id}/job-status'
+  defaults:
+    _controller: '\Drupal\flowdrop_pipeline\Controller\PipelineJobApiController::getPipelineJobStatus'
+    _title: 'Pipeline Job Status API'
+  requirements:
+    # `+` is OR. `view any flowdrop_job` is carried over from the old
+    # flowdrop_job routes so no caller who could reach these endpoints
+    # before loses them; it is not authority over a pipeline, which is what
+    # _custom_access below actually enforces per entity.
+    _permission: 'view own flowdrop_pipeline+view any flowdrop_pipeline+view any flowdrop_job+administer flowdrop'
+    _custom_access: '\Drupal\flowdrop_pipeline\Controller\PipelineJobApiController::accessPipelineJobs'
+  methods: [GET]
+  options:
+    parameters:
+      pipeline_id:
+        type: string
+
+flowdrop_pipeline.api.pipeline_logs:
+  path: '/api/flowdrop/pipeline/{pipeline_id}/logs'
+  defaults:
+    _controller: '\Drupal\flowdrop_pipeline\Controller\PipelineApiController::getPipelineLogs'
+    _title: 'Pipeline Logs API'
+  requirements:
+    _permission: 'view own flowdrop_pipeline+view any flowdrop_pipeline+administer flowdrop'
+    pipeline_id: '\d+'
+  methods: [GET]
+  options:
+    parameters:
+      pipeline_id:
+        type: string

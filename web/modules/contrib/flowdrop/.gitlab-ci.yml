@@ -1,0 +1,201 @@
+################
+# GitLabCI template for Drupal projects.
+#
+# This template is designed to give any Contrib maintainer everything they need to test, without requiring modification.
+# It is also designed to keep up to date with Core Development automatically through the use of include files that can be centrally maintained.
+# As long as you include the project, ref and three files below, any future updates added by the Drupal Association will be used in your
+# pipelines automatically. However, you can modify this template if you have additional needs for your project.
+# The full documentation is on https://project.pages.drupalcode.org/gitlab_templates/
+################
+
+# For information on alternative values for 'ref' see https://project.pages.drupalcode.org/gitlab_templates/info/templates-version/
+# To test a Drupal 7 project, change the first include filename from .main.yml to .main-d7.yml
+include:
+  - project: $_GITLAB_TEMPLATES_REPO
+    ref: $_GITLAB_TEMPLATES_REF
+    file:
+      - '/includes/include.drupalci.main.yml'
+      - '/includes/include.drupalci.variables.yml'
+      - '/includes/include.drupalci.workflows.yml'
+#
+################
+# Pipeline configuration variables are defined with default values and descriptions in the file
+# https://git.drupalcode.org/project/gitlab_templates/-/blob/main/includes/include.drupalci.variables.yml
+# Uncomment the lines below if you want to override any of the variables. The following is just an example.
+################
+variables:
+  RUN_JOB_UPGRADE_STATUS: '1'
+  # Generated artefacts are not prose, so spell-checking them reports only
+  # minifier-invented identifiers and column-truncated table cells:
+  #   - lib/flowdrop/build/ holds the compiled Svelte bundles built in the
+  #     fdnpm monorepo and committed here; there is no source to correct.
+  #   - codebase-catalog.md is a generated audit report whose table cells are
+  #     hard-truncated mid-word, so every long description ends in a fragment.
+  # Between them they account for ~1050 of the ~1600 findings and 451 of the
+  # 714 unrecognised words. Real words live in .cspell-project-words.txt.
+  _CSPELL_IGNORE_PATHS: 'modules/flowdrop_ui_components/lib/flowdrop/build/,modules/flowdrop_ui_components/lib/webmcp-bridge/,docs/development/codebase-catalog.md'
+# SKIP_CSPELL: '1'
+# OPT_IN_TEST_NEXT_MAJOR: '1'
+# _CURL_TEMPLATES_REF: 'main'
+
+################
+# Custom jobs.
+################
+
+# Enforce that the PHPStan baseline never suppresses production code. The base
+# `phpstan` job allow_failures, so a blocking gate is needed to keep the
+# production baseline at zero: new production suppressions must be fixed at the
+# source (type guards / narrowing), not baselined. Inherits the PHP image from
+# the template's `default:` (bash/grep/sed available); needs no build artifacts.
+phpstan-no-prod-suppressions:
+  stage: validate
+  needs: []
+  script:
+    - bash scripts/phpstan-no-prod-suppressions.sh
+
+# Specification-registry gate. The registry claims 396 promises are pinned by
+# named tests; without this job that claim is prose. `--check` fails on a rule
+# marked pinned that no test binds, a binding naming a rule that no longer
+# exists, a token on a method that asserts nothing, a fixture covering more
+# rules than it checks, an `Impl` citation pointing past the end of its file,
+# and a row claiming DECIDED and pinned at once. Static analysis of the repo
+# only — no container, no build artifacts.
+spec-registry:
+  stage: validate
+  needs: []
+  script:
+    - php scripts/spec-coverage.php --check
+
+# Coverage ratchet. Not a fixed threshold: a fixed floor either sits so low it
+# never fires or blocks unrelated work, whereas a non-decreasing ratchet on the
+# logic-kind number makes each coverage wave's gain permanent for free. The
+# committed value lives in coverage-floor.txt; `--update-floor` banks a gain and
+# refuses to lower it.
+#
+# The run is serial and takes ~19 minutes (Unit+Kernel only — Functional tests
+# execute in separate HTTP requests the collector cannot see), so it is scoped
+# to merge requests, scheduled pipelines and the 2.x integration branch rather
+# than every push on every branch. The 2.x rule also makes the number readable
+# without a local 19-minute run: the clover.xml artifact is downloadable from
+# the pipeline and renders through scripts/coverage-report.php in seconds.
+#
+# Extends the template's `phpunit` job for its service containers, image and
+# `needs: [composer]`, and replaces the script.
+#
+# ⚠️ `extends: phpunit` does NOT bring the test environment with it. The
+# template does its whole setup — apache, the simpletest files directory and
+# the `SIMPLETEST_DB` export — *inside* the phpunit job's own `script:`, from
+# YAML anchors that are not reachable across the `include:` boundary. So
+# overriding `script:` silently drops all of it: the first run of this job
+# produced 743 "There is no database connection" Kernel errors and wrote no
+# clover at all. The DB url is therefore re-exported below from the same
+# documented template variables the anchor uses.
+#
+# Going the other way — keeping the template's script and passing
+# `--testsuite` through `_PHPUNIT_EXTRA` — does not work either: the template
+# appends `$DRUPAL_PROJECT_FOLDER` as a positional path, and PHPUnit lets that
+# path win over `--testsuite` rather than rejecting the combination, so the run
+# expands into `vendor/`.
+coverage-ratchet:
+  extends: phpunit
+  stage: test
+  # ⚠️ DISABLED 2026-08-17. The job body below is intact and still correct —
+  # only the `rules:` are stubbed out, so re-enabling is a three-line revert.
+  #
+  # Why: this job cannot finish inside the runner's hard ceiling any more. The
+  # DA runner reports `maximum_timeout: 1800`, and that is a RUNNER cap, not a
+  # job or project one — the project's own build_timeout is 3600s and the
+  # template sets no `timeout:` at all, so a job-level `timeout:` above 30m is
+  # silently clamped and changes nothing (tried; reverted). The last green run
+  # took 1710s, i.e. it was already 90 seconds under the wall; the C1-C6
+  # coverage waves took the Unit+Kernel suite past 4 100 tests and it now dies
+  # at exactly 1801s, having reached 94%.
+  #
+  # A pcov run is serial by construction, so it cannot borrow the parallelism
+  # that keeps the ordinary `phpunit` job at ~17m. The real fix is to shard the
+  # run across ~4 `parallel:` jobs and merge the clovers — round-robin BY FILE,
+  # not contiguous chunks, because the slow work is clustered (the run is fast
+  # to 78% then crawls through the last ~700 tests, which are the heavy Kernel
+  # fixtures). Two constraints for whoever picks that up: every shard must keep
+  # `pcov.directory` at the whole project (a flowdrop_interrupt test executes
+  # flowdrop_pipeline code, and that attribution is real coverage), and the
+  # merge must be proven lossless against an unsharded reference run before it
+  # is trusted — a bad merge produces a plausible LOWER number that would then
+  # gate the ratchet and under-report silently.
+  #
+  # ⚠️ While this is off, nothing enforces coverage-floor.txt. It is banked at
+  # 76.1 and is now well below actual coverage, so it is stale rather than
+  # merely unenforced: re-bank it (`coverage-report.php --update-floor`) in the
+  # same change that re-enables this job, or the ratchet comes back weaker than
+  # the code it is guarding.
+  rules:
+    - when: never
+  # Original rules, restore these to re-enable:
+  #   - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  #   - if: $CI_PIPELINE_SOURCE == "schedule"
+  #   - if: $CI_COMMIT_BRANCH == "2.x"
+  script:
+    - cd $CI_PROJECT_DIR && pwd
+    # Kernel tests need a database and a writable simpletest files directory.
+    # No apache: this suite is Unit+Kernel only, nothing issues an HTTP request.
+    - mkdir -p $CI_PROJECT_DIR/$_WEB_ROOT/sites/default/files/simpletest
+    - |
+      [[ $_TARGET_DB_TYPE == "sqlite" ]] && export SIMPLETEST_DB=sqlite://localhost/sites/default/files/db.sqlite
+      [[ $_TARGET_DB_TYPE == "mysql" ]] && export SIMPLETEST_DB=mysql://$MYSQL_USER:$MYSQL_PASSWORD@database/$MYSQL_DATABASE
+      [[ $_TARGET_DB_TYPE == "mariadb" ]] && export SIMPLETEST_DB=mysql://$MYSQL_USER:$MYSQL_PASSWORD@database/$MYSQL_DATABASE
+      [[ $_TARGET_DB_TYPE == "pgsql" ]] && export SIMPLETEST_DB=pgsql://$POSTGRES_USER:$POSTGRES_PASSWORD@database/$POSTGRES_DB
+      echo "_TARGET_DB_TYPE=$_TARGET_DB_TYPE SIMPLETEST_DB=$SIMPLETEST_DB"
+      test -n "$SIMPLETEST_DB"
+    # Each step guarded on its own: `A || B && C` parses as `(A||B) && C`, so
+    # the previous one-liner skipped docker-php-ext-enable whenever pecl
+    # reported pcov already installed — which is exactly what happened, and
+    # left pcov loaded nowhere.
+    - php -m | grep -qi '^pcov$' || pecl install pcov || true
+    - php -m | grep -qi '^pcov$' || docker-php-ext-enable pcov
+    - php -m | grep -qi '^pcov$'
+    - mkdir -p coverage
+    - >
+      php -d pcov.enabled=1 -d pcov.directory="$PWD"
+      -d 'pcov.exclude=~/(vendor|web|node_modules)/~' -d memory_limit=-1
+      vendor/bin/phpunit --testsuite flowdrop-unit-kernel
+      --coverage-clover coverage/clover.xml
+    # Print the full report before gating, so a failed ratchet still shows
+    # which roles moved rather than only the total that tripped it.
+    - php scripts/coverage-report.php coverage/clover.xml
+    - php scripts/coverage-report.php coverage/clover.xml --check
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - coverage/clover.xml
+
+# Cap the retention of the template's composer artifact. That job publishes the
+# whole built tree (`paths: ['.']` — vendor/ plus web/) so downstream jobs can
+# `needs:` it, which is ~209 MB per pipeline. At the template's `expire_in: 1
+# week` this project had accumulated 14.1 GiB of job artifacts against a 56 MiB
+# repository — 99.1% of all storage, in this one job.
+#
+# One day is enough: the artifact only has to survive long enough for the same
+# pipeline's downstream jobs to consume it, and a re-run rebuilds it. The cost is
+# that retrying a single job in a pipeline older than a day needs a full pipeline
+# re-run instead.
+#
+# ⚠️ Only `expire_in` is overridden here, and that is deliberate — the key is
+# deep-merged into the template's `artifacts` hash, which must keep its
+# `paths`/`exclude` and especially `reports: dotenv: build.env`. That dotenv
+# report carries COMPOSER_END_CODE, which every downstream job reads to halt on a
+# failed composer even under `allow_failure: true`. Do not restate `artifacts`
+# with a `paths:` key here: an override that replaces the hash silently drops the
+# codebase and the dotenv, and the pipeline fails far downstream of this file.
+#
+# Retention alone does not bound storage, and this setting is the other half of
+# the fix: "Keep artifacts from most recent successful jobs" pins the latest
+# artifact per ref regardless of expiry, so with it enabled every release tag
+# held its own 209 MB copy forever and no `expire_in` could reclaim it. It was
+# disabled for this project on 2026-08-17 — leave it off, or the growth returns
+# and the cap above becomes decorative. It lives in Settings → CI/CD →
+# Artifacts and can only be changed there; drupal.org refuses the equivalent
+# API write.
+composer:
+  artifacts:
+    expire_in: 1 day

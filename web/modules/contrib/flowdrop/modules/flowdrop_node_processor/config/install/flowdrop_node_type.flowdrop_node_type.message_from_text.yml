@@ -1,0 +1,44 @@
+dependencies:
+  module:
+    - flowdrop_node_processor
+id: message_from_text
+label: 'Message from Text'
+description: 'Build one chat message from a text value and a role — the string-to-message adapter for agent loops'
+category: processing
+icon: 'mdi:message-text-outline'
+plugin_version: 1.0.0
+enabled: true
+parameters:
+  text:
+    configurable: true
+    connectable: true
+    required: false
+    default: ''
+  role:
+    configurable: true
+    connectable: true
+    required: false
+    default: user
+  tool_call_id:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: ''
+outputs:
+  messages:
+    exposed: true
+  message:
+    exposed: true
+    exposed_by_default: false
+tags:
+  - messages
+  - memory
+  - agent
+executor_plugin: 'flowdrop_node_processor:message_from_text'
+visual_type: default
+supported_visual_types:
+  - default
+unified_input_exposed: false
+unified_output_exposed: false
+tool_exposed: true

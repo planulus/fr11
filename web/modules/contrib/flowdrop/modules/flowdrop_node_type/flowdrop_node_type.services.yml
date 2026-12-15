@@ -1,0 +1,65 @@
+services:
+  flowdrop_node_type.manager:
+    class: Drupal\flowdrop_node_type\Service\FlowDropNodeTypeManager
+    arguments: ['@entity_type.manager', '@config.factory', '@flowdrop_node_type.metadata_resolver']
+
+  Drupal\flowdrop_node_type\Service\FlowDropNodeTypeManagerInterface:
+    alias: flowdrop_node_type.manager
+
+  # Mints a flowdrop_node_type from a workflow node on import (additive-only),
+  # reconciling the live plugin's authoritative schema with the node's embedded
+  # authoring flags.
+  flowdrop_node_type.generator:
+    class: Drupal\flowdrop_node_type\Service\NodeTypeGenerator
+    arguments: ['@entity_type.manager', '@flowdrop.node_processor_plugin_manager']
+
+  # Derives the config form's uiSchema (field layout/grouping) from a node's
+  # configSchema, collecting injected reserved props into collapsible fieldsets.
+  flowdrop_node_type.uischema_generator:
+    class: Drupal\flowdrop_node_type\Service\UiSchemaGenerator
+    calls:
+      - [setStringTranslation, ['@string_translation']]
+
+  Drupal\flowdrop_node_type\Service\UiSchemaGenerator:
+    alias: flowdrop_node_type.uischema_generator
+
+  # Port shapes declared in CODE, derivers included: a module ships the shape
+  # alongside the ports that wear it, and a deriver can mint one per order
+  # type, per entity type, per remote contract.
+  plugin.manager.flowdrop_port_shape:
+    class: Drupal\flowdrop_node_type\Service\PortShapePluginManager
+    parent: default_plugin_manager
+
+  Drupal\flowdrop_node_type\Service\PortShapePluginManager:
+    alias: plugin.manager.flowdrop_port_shape
+
+  # Every declared port shape: the open half of the lane vocabulary. Composes
+  # the code-declared plugins with the site's own config entities, the site
+  # winning on a shared id.
+  flowdrop_node_type.port_shape_registry:
+    class: Drupal\flowdrop_node_type\Service\PortShapeRegistry
+    arguments: ['@entity_type.manager', '@plugin.manager.flowdrop_port_shape']
+
+  Drupal\flowdrop_node_type\Service\PortShapeRegistry:
+    alias: flowdrop_node_type.port_shape_registry
+
+  # The served port configuration, and with it the answer to "is this lane
+  # served" that both the API and the metadata resolver must read from ONE
+  # list: shipped enum + declared shapes + the site's port_config overlay.
+  flowdrop_node_type.port_configuration:
+    class: Drupal\flowdrop_node_type\Service\PortConfiguration
+    arguments: ['@config.factory', '@flowdrop_node_type.port_shape_registry']
+
+  Drupal\flowdrop_node_type\Service\PortConfigurationInterface:
+    alias: flowdrop_node_type.port_configuration
+
+  # Resolves authoritative node metadata (ports, config schema, defaults,
+  # executor plugin, visual type) from the live node type + plugin schema.
+  # Source of truth for the node catalog API and for enriching stored workflow
+  # nodes on read.
+  flowdrop_node_type.metadata_resolver:
+    class: Drupal\flowdrop_node_type\Service\NodeMetadataResolver
+    arguments: ['@entity_type.manager', '@logger.factory', '@flowdrop.node_processor_plugin_manager', '@flowdrop_node_type.uischema_generator', '@flowdrop_node_type.port_configuration']
+
+  Drupal\flowdrop_node_type\Service\NodeMetadataResolver:
+    alias: flowdrop_node_type.metadata_resolver

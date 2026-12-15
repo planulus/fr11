@@ -1,0 +1,55 @@
+description: >
+  An explicit NULL config value is UNSET, not invalid. R6.i says a NULL both
+  satisfies a required key (`array_key_exists`, not `isset`) and is never
+  handed to the type/enum/bounds/pattern checks — so the node below, whose
+  NULL would fail every one of its schema constraints if it were validated,
+  must launch cleanly. This is the one R6 rule a refusal fixture cannot
+  express, because the whole claim is that nothing is refused.
+
+covers:
+  - "spec-registry: R6.i (an explicit NULL is unset: it satisfies required and is never validated)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  strict:
+    parameter_schema:
+      quota:
+        type: integer
+        minimum: 10
+        maximum: 20
+      mode:
+        type: string
+        enum:
+          - fast
+          - careful
+    parameters:
+      quota:
+        connectable: false
+        configurable: true
+        exposed_by_default: false
+      mode:
+        connectable: false
+        configurable: true
+        exposed_by_default: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_config_explicit_null
+  nodes:
+    - id: permissive
+      type: strict
+      data:
+        config:
+          quota: null
+          mode: null
+  edges: []
+
+runtime:
+  node_outputs:
+    permissive: { result: launched }
+
+expect:
+  status: completed
+  executed: [permissive]

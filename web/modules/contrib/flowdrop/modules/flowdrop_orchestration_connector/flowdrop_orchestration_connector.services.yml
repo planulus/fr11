@@ -1,0 +1,38 @@
+services:
+  # FlowDrop Workflows Services Provider for Orchestration module.
+  # Exposes FlowDrop workflows (with orchestration triggers) as callable services.
+  flowdrop_orchestration_connector.services_provider:
+    class: Drupal\flowdrop_orchestration_connector\ServicesProvider
+    arguments:
+      - "@flowdrop_orchestration_connector.invoke_trigger_service"
+      - "@logger.channel.flowdrop_orchestration_connector"
+    tags:
+      - { name: "orchestration_services_provider" }
+
+  # Service to invoke FlowDrop triggers from external platforms.
+  # Bridges the Orchestration module API to FlowDrop's pipeline/job system.
+  flowdrop_orchestration_connector.invoke_trigger_service:
+    class: Drupal\flowdrop_orchestration_connector\Service\InvokeTriggerService
+    arguments:
+      - "@entity_type.manager"
+      - "@flowdrop_orchestration.helper"
+      - "@plugin.manager.flowdrop_event_type"
+      - "@flowdrop_trigger.request_builder"
+      - "@logger.channel.flowdrop_orchestration_connector"
+
+  # Poll event subscriber for external platforms to poll FlowDrop pipelines.
+  # Polling is the only result-retrieval mechanism: the connector dispatches no
+  # outbound HTTP and subscribes to no runtime execution events.
+  flowdrop_orchestration_connector.poll_event_subscriber:
+    class: Drupal\flowdrop_orchestration_connector\EventSubscriber\PollEventSubscriber
+    arguments:
+      - "@entity_type.manager"
+      - "@logger.channel.flowdrop_orchestration_connector"
+    tags:
+      - { name: "event_subscriber" }
+
+  # Logger channel for the module.
+  logger.channel.flowdrop_orchestration_connector:
+    parent: logger.channel_base
+    arguments:
+      - "flowdrop_orchestration_connector"

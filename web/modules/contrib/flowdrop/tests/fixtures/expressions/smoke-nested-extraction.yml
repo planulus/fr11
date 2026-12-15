@@ -1,0 +1,24 @@
+description: >
+  Harness smoke test — one semantic scenario ("pull user.name out of a nested
+  map"), spelled in each engine's own syntax, succeeds on all four evaluators.
+  Twig renders (string result); the other three return the raw value. Binds
+  no registry rule: this fixture only proves the replay harness drives every
+  engine.
+
+context:
+  user:
+    name: Ada
+
+engines:
+  expression_language:
+    expression: 'user["name"]'
+    result: Ada
+  twig:
+    expression: '{{ user.name }}'
+    result: Ada
+  property_path:
+    expression: user.name
+    result: Ada
+  jsonpath:
+    expression: $.user.name
+    result: Ada

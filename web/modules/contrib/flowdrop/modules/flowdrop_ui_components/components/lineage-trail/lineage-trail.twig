@@ -1,0 +1,40 @@
+{#
+/**
+ * @file
+ * FlowDrop Lineage Trail Component
+ *
+ * Available variables:
+ * - crumbs: Array of {kind?, label, url?, note?, via_label?, via_url?}, the
+ *   outermost first. The last one is the current page.
+ *
+ * Everything is printed with autoescape; never use |raw here.
+ */
+#}
+<nav class="fd-lineage" aria-label="{{ 'Run lineage'|t }}">
+  <ol class="fd-lineage__list">
+    {% for crumb in crumbs %}
+      {# A bare id reads as "#7262"; the kind is for screen readers only, the
+         "#" and the order of the trail already say what each crumb is. #}
+      {% set is_id = crumb.label matches '/^\\d+$/' %}
+      <li class="fd-lineage__crumb{{ loop.last ? ' fd-lineage__crumb--current' : '' }}"{% if loop.last %} aria-current="page"{% endif %}>
+        {% if crumb.kind %}<span class="fd-lineage__kind">{{ crumb.kind }}</span>{% endif %}
+        {% if crumb.url %}
+          <a class="fd-lineage__label" href="{{ crumb.url }}" title="{{ crumb.label }}"{% if is_id %} data-fd-id{% endif %}>{{ crumb.label }}</a>
+        {% else %}
+          <span class="fd-lineage__label" title="{{ crumb.label }}"{% if is_id %} data-fd-id{% endif %}>{{ crumb.label }}</span>
+        {% endif %}
+        {% if crumb.via_label %}
+          <span class="fd-lineage__via">
+            <span class="fd-lineage__kind">{{ 'via'|t }}</span>
+            {% if crumb.via_url %}
+              <a class="fd-lineage__label" href="{{ crumb.via_url }}" title="{{ crumb.via_label }}">{{ crumb.via_label }}</a>
+            {% else %}
+              <span class="fd-lineage__label" title="{{ crumb.via_label }}">{{ crumb.via_label }}</span>
+            {% endif %}
+          </span>
+        {% endif %}
+        {% if crumb.note %}<span class="fd-lineage__note">{{ crumb.note }}</span>{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</nav>

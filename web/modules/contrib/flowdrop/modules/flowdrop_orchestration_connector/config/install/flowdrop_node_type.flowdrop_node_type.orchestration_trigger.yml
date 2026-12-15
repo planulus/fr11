@@ -1,0 +1,43 @@
+dependencies:
+  module:
+    - flowdrop_orchestration_connector
+id: orchestration_trigger
+label: 'Orchestration Trigger'
+description: 'Trigger workflow from external automation platforms (Activepieces, etc.)'
+category: inputs
+icon: 'mdi:webhook'
+plugin_version: 1.0.0
+enabled: true
+parameters:
+  event:
+    configurable: false
+    connectable: true
+    exposed_by_default: true
+    required: true
+    when_missing: skip
+  event_type:
+    configurable: false
+    connectable: false
+    required: false
+    default: orchestration.invoke
+  variant:
+    configurable: false
+    connectable: false
+    required: false
+    default: start
+outputs:
+  data:
+    exposed: true
+tags:
+  - integration
+  - orchestration
+  - external
+executor_plugin: 'flowdrop_orchestration_connector:orchestration_trigger'
+visual_type: terminal
+supported_visual_types:
+  - default
+  - simple
+  - terminal
+unified_input_exposed: false
+unified_output_exposed: false
+tool_exposed: false

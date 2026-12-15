@@ -1,0 +1,14 @@
+name: 'FlowDrop API Exception Test'
+type: module
+description: 'Routes that exercise the FlowDrop API JSON error boundary. Not for production use.'
+package: Testing
+core_version_requirement: ^11.3
+hidden: true
+
+dependencies:
+  - flowdrop:flowdrop
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

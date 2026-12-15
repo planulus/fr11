@@ -1,0 +1,344 @@
+# Schema for FlowDrop Node Type module configuration.
+#
+# This schema uses the Unified Parameter System for all node configuration.
+#
+# @see docs/development/flowdrop-node-processor.md
+
+# Settings schema for visual types configuration.
+flowdrop_node_type.settings:
+  type: config_object
+  label: 'FlowDrop Node Type settings'
+  mapping:
+    visual_types:
+      type: sequence
+      label: 'Visual Types'
+      description: 'Available visual types for node rendering in the workflow editor.'
+      orderby: key
+      sequence:
+        type: flowdrop_node_type.visual_type_config
+        label: 'Visual Type Configuration'
+
+# Visual type configuration schema.
+flowdrop_node_type.visual_type_config:
+  type: mapping
+  label: 'Visual Type Configuration'
+  mapping:
+    label:
+      type: string
+      label: 'Label'
+      description: 'Human-readable name for this visual type.'
+    description:
+      type: string
+      label: 'Description'
+      description: 'Brief description of when to use this visual type.'
+
+flowdrop_node_type.flowdrop_node_type.*:
+  type: config_entity
+  label: 'FlowDrop Node Type'
+  mapping:
+    id:
+      type: string
+      label: 'ID'
+    label:
+      type: label
+      label: 'Label'
+    uuid:
+      type: string
+      label: 'UUID'
+    description:
+      type: string
+      label: 'Description'
+    category:
+      type: string
+      label: 'Category'
+    icon:
+      type: string
+      label: 'Icon'
+    plugin_version:
+      type: string
+      label: 'Plugin Version'
+      description: 'The version of the executor plugin when this config was saved. Used to detect plugin updates.'
+    enabled:
+      type: boolean
+      label: 'Enabled'
+
+    # Unified Parameter System configuration.
+    # Site builders can override plugin defaults for each parameter.
+    parameters:
+      type: sequence
+      label: 'Parameters'
+      orderby: key
+      sequence:
+        type: flowdrop_node_type.parameter_config
+        label: 'Parameter Configuration'
+
+    # Output configuration for the Unified Parameter System.
+    # Controls which outputs are exposed as ports.
+    outputs:
+      type: sequence
+      label: 'Outputs'
+      orderby: key
+      sequence:
+        type: flowdrop_node_type.output_config
+        label: 'Output Configuration'
+
+    tags:
+      type: sequence
+      label: 'Tags'
+      sequence:
+        type: string
+        label: 'Tag'
+
+    executor_plugin:
+      type: string
+      label: 'Executor Plugin ID'
+    visual_type:
+      type: string
+      label: 'Visual Type'
+      description: 'The default visual type for rendering in the workflow editor (e.g., default, gateway, simple).'
+    supported_visual_types:
+      type: sequence
+      label: 'Supported Visual Types'
+      description: 'The visual types supported by this node. Users can switch between these types per node instance.'
+      sequence:
+        type: string
+        label: 'Visual Type Key'
+
+    # Unified port configuration.
+    # Controls visibility of the unified input/output ports.
+    unified_input_exposed:
+      type: boolean
+      label: 'Show unified input port'
+      description: 'When enabled, adds an input port that accepts all connectable parameters as a single JSON object. Individual ports take precedence when both are connected.'
+    unified_output_exposed:
+      type: boolean
+      label: 'Show unified output port'
+      description: 'When enabled, adds an output port that provides all exposed outputs as a single JSON object.'
+
+    # Tool exposure.
+    # Controls whether this node type can be wired as a tool.
+    tool_exposed:
+      type: boolean
+      label: 'Available as Tool'
+      description: 'When enabled, adds a tool output port so instances of this node type can be wired as callable tools for tool-aware consumers (agents), directly or through a ToolBox.'
+
+    # Legacy 2.1.x confirmation tri-state. No longer exported; kept in the
+    # schema so config exported before the `confirmation` governance map
+    # replaced it still imports cleanly. Migrated by
+    # flowdrop_node_type_post_update_migrate_confirmation_governance().
+    requires_confirmation:
+      type: boolean
+      nullable: true
+      label: 'Requires confirmation (legacy)'
+      description: 'Superseded by the confirmation mapping; migrated on drush updatedb and dropped on the next save.'
+
+    # Confirmation governance.
+    # Requiring operator confirmation is a governance decision, not a
+    # processor property — available on every node type. An unset policy
+    # derives from the executor plugin's HasSideEffectsInterface at gate time
+    # (fail closed); the control lists declare, per mode, what may change the
+    # answer: nothing arrives through a control that is not listed.
+    confirmation:
+      type: mapping
+      label: 'Confirmation governance'
+      mapping:
+        policy:
+          type: string
+          nullable: true
+          label: 'Policy'
+          description: 'ask (instances pause for operator approval), skip (they do not), or unset to derive from the executor plugin (side-effecting plugins ask).'
+        author_controls:
+          type: sequence
+          label: 'Author controls'
+          description: 'What a workflow author''s instance-level choice may do: waive (turn an ask into a skip) and/or require (turn a skip into an ask). A stored choice whose control is unchecked is ignored.'
+          sequence:
+            type: string
+            label: 'Control'
+        dynamic_controls:
+          type: sequence
+          label: 'Dynamic controls'
+          description: 'What a runtime input may do. Only require is offered: a dynamic value can add an approval, never remove one.'
+          sequence:
+            type: string
+            label: 'Control'
+
+    # Default canvas exposure for reserved ports (combined input/output, tool,
+    # error, in/out triggers). Keyed by reserved-port key; holds only the keys
+    # that diverge from the built-in defaults (combined/tool/error hidden,
+    # triggers exposed).
+    reserved_port_exposure:
+      type: sequence
+      label: 'Reserved port exposure'
+      description: 'Default canvas exposure per reserved port. When FALSE the port ships hidden until an author reveals it per workflow.'
+      sequence:
+        type: boolean
+        label: 'Exposed by default'
+
+# Parameter configuration schema.
+# Defines how a single parameter behaves in this node type.
+flowdrop_node_type.parameter_config:
+  type: mapping
+  label: 'Parameter Configuration'
+  mapping:
+    configurable:
+      type: boolean
+      label: 'Configurable'
+      description: 'Whether this parameter appears in the configuration form.'
+    connectable:
+      type: boolean
+      label: 'Connectable'
+      description: 'Whether this parameter appears as an input port.'
+    exposed_by_default:
+      type: boolean
+      label: 'Exposed by default'
+      description: "The input port's default exposure. When FALSE the port ships hidden on the canvas until an author opts in per workflow. Only meaningful when connectable."
+    required:
+      type: boolean
+      label: 'Required'
+      description: 'Whether this parameter requires a value.'
+    when_missing:
+      type: string
+      label: 'When missing'
+      description: "What a required parameter with no value means: 'fail' (the node fails) or 'skip' (the node is skipped, as an untaken branch is). Absent means 'fail'. Only meaningful when required."
+      constraints:
+        Choice:
+          - fail
+          - skip
+    default:
+      type: ignore
+      label: 'Default Value'
+      description: 'Default value for this parameter. Can be any type (string, number, boolean, array, object).'
+
+# Output configuration schema.
+# Defines how a single output behaves in this node type.
+flowdrop_node_type.output_config:
+  type: mapping
+  label: 'Output Configuration'
+  mapping:
+    exposed:
+      type: boolean
+      label: 'Exposed'
+      description: 'Whether this output appears as an output port.'
+    exposed_by_default:
+      type: boolean
+      label: 'Exposed by default'
+      description: "The output port's default exposure. When FALSE the port ships hidden on the canvas until an author opts in per workflow. Only meaningful when exposed."
+
+# A named JSON Schema a port may declare as its lane. The shape id IS the lane
+# id, so a shape called `order` is what makes `x-data-type: 'order'` legal.
+flowdrop_node_type.flowdrop_port_shape.*:
+  type: config_entity
+  label: 'Port shape'
+  mapping:
+    id:
+      type: string
+      label: 'ID'
+      description: 'The lane id this shape declares. Also the key ports write in `x-data-type`.'
+    label:
+      type: label
+      label: 'Label'
+      description: 'The human-readable lane name the editor prints on a port badge.'
+    uuid:
+      type: string
+      label: 'UUID'
+    description:
+      type: text
+      label: 'Description'
+    color:
+      type: string
+      label: 'Color'
+      description: 'CSS colour for ports on this lane, normally a var(--fd-node-*) token. Empty inherits the shipped lane entry of the same id.'
+    category:
+      type: string
+      label: 'Category'
+      description: 'Lane category the editor groups the shape under. Empty inherits the shipped lane entry of the same id.'
+    enabled:
+      type: boolean
+      label: 'Offered as a port type'
+      description: 'A disabled shape is still served and still gates edges; it is only absent from author-facing port-type selects.'
+    schema:
+      # A JSON Schema's key space is not ours to enumerate: pinning it to a
+      # mapping would refuse every keyword we had not thought of, and the
+      # keywords are exactly what a shape exists to carry.
+      type: ignore
+      label: 'JSON Schema'
+    compatibility:
+      type: sequence
+      label: 'Extra one-way widenings'
+      description: 'Lanes this shape may additionally flow INTO. Self-match and the widening into json/mixed are derived and must not be listed here.'
+      sequence:
+        type: mapping
+        label: 'Widening'
+        mapping:
+          to:
+            type: string
+            label: 'Target lane id'
+          reason:
+            type: string
+            label: 'Reason'
+            description: 'Why the widening is safe. Required by the compatibility rules: a rule that widens carries its reason with it.'
+
+# The site's port-configuration overlay: an escape hatch for recolouring or
+# extending the editor's lane list, folded over the shipped defaults rather
+# than replacing them. It had no schema at all until 2.4.0, which meant no
+# validation, no translation of the labels a site writes, and a config-import
+# checker exclusion in every test that touched it.
+flowdrop_node_type.port_config:
+  type: config_object
+  label: 'FlowDrop port configuration overlay'
+  mapping:
+    config:
+      type: mapping
+      label: 'Port configuration'
+      mapping:
+        version:
+          type: string
+          label: 'Payload version'
+        defaultDataType:
+          type: string
+          label: 'Lane a port with no declared lane lands in'
+        dataTypes:
+          type: sequence
+          label: 'Lanes'
+          sequence:
+            type: mapping
+            label: 'Lane'
+            mapping:
+              id:
+                type: string
+                label: 'ID'
+              name:
+                type: label
+                label: 'Name'
+              description:
+                type: text
+                label: 'Description'
+              color:
+                type: string
+                label: 'Color'
+              category:
+                type: string
+                label: 'Category'
+              enabled:
+                type: boolean
+                label: 'Offered as a port type'
+              aliases:
+                type: sequence
+                label: 'Aliases'
+                description: 'Lane ids whose OUTGOING compatibility set this lane copies. Nothing shipped declares one.'
+                sequence:
+                  type: string
+                  label: 'Alias'
+        compatibilityRules:
+          type: sequence
+          label: 'Compatibility rules'
+          sequence:
+            type: mapping
+            label: 'Rule'
+            mapping:
+              from:
+                type: string
+                label: 'Source lane id'
+              to:
+                type: string
+                label: 'Target lane id'

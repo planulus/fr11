@@ -1,0 +1,323 @@
+<?php
+
+/**
+ * @file
+ * Install, update, and uninstall functions for FlowDrop Node Type module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\flowdrop\Utility\PortExposure;
+use Drupal\flowdrop_node_type\FlowDropNodeTypeInterface;
+
+/**
+ * Add unified port fields to existing node types.
+ *
+ * Sets unified_input_exposed and unified_output_exposed to FALSE for all
+ * existing node types, preserving backward compatibility while allowing
+ * site builders to opt-in to the new unified port feature.
+ *
+ * @see docs/development/reserved-names.md
+ */
+function flowdrop_node_type_update_10001(): void {
+  $storage = \Drupal::entityTypeManager()->getStorage("flowdrop_node_type");
+  $entities = $storage->loadMultiple();
+  $updated = 0;
+
+  foreach ($entities as $entity) {
+    if (!$entity instanceof FlowDropNodeTypeInterface) {
+      continue;
+    }
+
+    $changed = FALSE;
+
+    // Add unified_input_exposed field if not set.
+    // New entities default to FALSE, so we only need to save if not set.
+    if (!$entity->isUnifiedInputExposed()) {
+      $entity->setUnifiedInputExposed(FALSE);
+      $changed = TRUE;
+    }
+
+    // Add unified_output_exposed field if not set.
+    if (!$entity->isUnifiedOutputExposed()) {
+      $entity->setUnifiedOutputExposed(FALSE);
+      $changed = TRUE;
+    }
+
+    if ($changed) {
+      $entity->save();
+      $updated++;
+    }
+  }
+
+  \Drupal::messenger()->addStatus(
+    t("Updated @count node types with unified port settings.", ["@count" => $updated])
+  );
+}
+
+/**
+ * Rebuild config entity dependencies to track executor plugin providers.
+ *
+ * Re-saves all flowdrop_node_type config entities so the new
+ * calculateDependencies() override writes the executor plugin's provider as a
+ * module dependency into active config storage. Without this, existing
+ * database records would retain empty dependencies until manually re-saved.
+ */
+function flowdrop_node_type_update_10002(): void {
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_node_type');
+  $ids = $storage->getQuery()->accessCheck(FALSE)->execute();
+
+  if (empty($ids)) {
+    return;
+  }
+
+  $entities = $storage->loadMultiple($ids);
+  $updated = 0;
+
+  foreach ($entities as $entity) {
+    // save() triggers preSave() → calculateDependencies() in ConfigEntityBase.
+    $entity->save();
+    $updated++;
+  }
+
+  \Drupal::messenger()->addStatus(
+    t('Updated dependencies for @count FlowDrop Node Type config entities.', ['@count' => $updated])
+  );
+}
+
+/**
+ * Strip default-port-exposure flags from ports that are not shown.
+ *
+ * The per-port `exposed_by_default` flag only means anything while the port is
+ * shown — connectable for an input parameter, exposed for an output. The node
+ * type form now gates the flag on Connectable and only persists it for shown
+ * ports, so this normalizes any config saved before that gate held: it removes
+ * `exposed_by_default` from a non-connectable parameter or a non-exposed
+ * output, where the flag would otherwise be dead weight. Idempotent — it
+ * no-ops on config that already respects the invariant.
+ */
+function flowdrop_node_type_update_10003(): void {
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_node_type');
+  $ids = $storage->getQuery()->accessCheck(FALSE)->execute();
+
+  if (empty($ids)) {
+    return;
+  }
+
+  $entities = $storage->loadMultiple($ids);
+  $updated = 0;
+
+  foreach ($entities as $entity) {
+    if (!$entity instanceof FlowDropNodeTypeInterface) {
+      continue;
+    }
+
+    $changed = FALSE;
+
+    // Inputs: the flag is dead weight unless the parameter is connectable.
+    $parameters = $entity->getParameters();
+    foreach ($parameters as $name => $config) {
+      if (empty($config['connectable']) && array_key_exists('exposed_by_default', $config)) {
+        unset($parameters[$name]['exposed_by_default']);
+        $changed = TRUE;
+      }
+    }
+
+    // Outputs: exposed defaults to TRUE, so only a port explicitly hidden
+    // (exposed === FALSE) should shed the flag.
+    $outputs = $entity->getOutputs();
+    foreach ($outputs as $name => $config) {
+      $exposed = $config['exposed'] ?? TRUE;
+      if (!$exposed && array_key_exists('exposed_by_default', $config)) {
+        unset($outputs[$name]['exposed_by_default']);
+        $changed = TRUE;
+      }
+    }
+
+    if ($changed) {
+      $entity->setParameters($parameters);
+      $entity->setOutputs($outputs);
+      $entity->save();
+      $updated++;
+    }
+  }
+
+  \Drupal::messenger()->addStatus(
+    t('Normalized default-port-exposure flags on @count FlowDrop Node Type config entities.', ['@count' => $updated])
+  );
+}
+
+/**
+ * Freeze effective port-exposure defaults into node type config.
+ *
+ * Execution and API generation now resolve a port's default exposure from
+ * config alone (`exposed_by_default`, an absent key meaning exposed); the
+ * plugin schema's `x-exposed-by-default` is treated as a form-time suggestion
+ * only. Before that switch, a not-exposed-by-default port declared solely in
+ * the plugin schema (e.g. a Trigger's event-specific outputs) relied on that
+ * suggestion at runtime. This materializes the suggestion into config for any
+ * connectable parameter or exposed output that both lacks the key and whose
+ * effective default is FALSE, so the switch preserves behavior on sites and
+ * third-party node types predating the key.
+ *
+ * Only FALSE values are written: the exposed default (TRUE) is the absent-key
+ * case, so it needs no key — matching the shipped config convention and
+ * update_10003's normalization. Idempotent.
+ */
+function flowdrop_node_type_update_10004(): void {
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_node_type');
+  $ids = $storage->getQuery()->accessCheck(FALSE)->execute();
+
+  if (empty($ids)) {
+    return;
+  }
+
+  $pluginManager = \Drupal::service('flowdrop.node_processor_plugin_manager');
+  $entities = $storage->loadMultiple($ids);
+  $updated = 0;
+
+  foreach ($entities as $entity) {
+    if (!$entity instanceof FlowDropNodeTypeInterface) {
+      continue;
+    }
+
+    $pluginId = $entity->getExecutorPlugin();
+    if ($pluginId === '' || !$pluginManager->hasDefinition($pluginId)) {
+      continue;
+    }
+    $processor = $pluginManager->createInstance($pluginId);
+    $paramProps = $processor->getParameterSchema()['properties'] ?? [];
+    $outputProps = $processor->getOutputSchema()['properties'] ?? [];
+    if (!is_array($outputProps)) {
+      $outputProps = [];
+    }
+
+    $changed = FALSE;
+
+    // Inputs: only a connectable parameter is shown as a port. Freeze a FALSE
+    // effective default; the exposed default needs no key.
+    $parameters = $entity->getParameters();
+    foreach ($parameters as $name => $config) {
+      if (empty($config['connectable']) || array_key_exists('exposed_by_default', $config)) {
+        continue;
+      }
+      $schema = is_array($paramProps[$name] ?? NULL) ? $paramProps[$name] : [];
+      if (!PortExposure::isExposedByDefault($schema)) {
+        $parameters[$name]['exposed_by_default'] = FALSE;
+        $changed = TRUE;
+      }
+    }
+
+    // Outputs: only an exposed output is shown. Freeze a FALSE effective
+    // default (e.g. a Trigger's event-specific outputs).
+    $outputs = $entity->getOutputs();
+    foreach ($outputs as $name => $config) {
+      $exposed = $config['exposed'] ?? TRUE;
+      if (!$exposed || array_key_exists('exposed_by_default', $config)) {
+        continue;
+      }
+      /** @var array<string, mixed> $schema */
+      $schema = is_array($outputProps[$name] ?? NULL) ? $outputProps[$name] : [];
+      if (!PortExposure::isExposedByDefault($schema)) {
+        $outputs[$name]['exposed_by_default'] = FALSE;
+        $changed = TRUE;
+      }
+    }
+
+    if ($changed) {
+      $entity->setParameters($parameters);
+      $entity->setOutputs($outputs);
+      $entity->save();
+      $updated++;
+    }
+  }
+
+  \Drupal::messenger()->addStatus(
+    t('Froze effective port-exposure defaults on @count FlowDrop Node Type config entities.', ['@count' => $updated])
+  );
+}
+
+/**
+ * Re-expose input ports the 2.0.0-alpha10 exposure sweep hid by mistake.
+ *
+ * `368cb47c` swept the shipped node type configs alongside the switch to
+ * config-only exposure resolution, and in doing so wrote
+ * `exposed_by_default: false` onto 29 parameters that were already
+ * `connectable: true` and exposed. That was a behavior change, not the
+ * behavior-preserving freeze update_10004 performs: those parameters declare
+ * no `x-exposed-by-default` in their plugin schema, so they had always
+ * resolved to exposed.
+ *
+ * The consequences were not symmetric with a cosmetic canvas tweak. A hidden
+ * input port is not wireable (WorkflowValidator R7 refuses the launch), and
+ * on a tool-exposed node type it silently drops out of the model-fillable
+ * arg set (ToolParameterScope) with no error anywhere. Several of the
+ * parameters are `configurable: false`, so an edge was their only possible
+ * source at all — `entity_save.entity_id` could no longer target an existing
+ * entity, `reason.tool` could no longer receive wired tools, and the three
+ * `memory_*_raw.scope` parameters are `required: true`, leaving those nodes
+ * unable to run by any route.
+ *
+ * Sites that upgraded through alpha10 are unaffected: update_10004 only ever
+ * wrote the key where the plugin schema declared it FALSE, which for these
+ * parameters it never did. This repairs sites *installed fresh* on alpha10,
+ * which imported the swept config. Removing the key restores the absent-key
+ * (exposed) default; an instance-level `ports` override still wins, so an
+ * author who deliberately hid one of these on a node keeps that choice.
+ * Idempotent.
+ */
+function flowdrop_node_type_update_10005(): void {
+  // Node type id => parameters whose canvas-hidden flag the sweep added.
+  $sweptPorts = [
+    'form_input' => ['default_values'],
+    'text_input_interrupt' => ['default_value'],
+    'conversation_buffer' => ['role'],
+    'memory_delete_raw' => ['scope', 'scope_id'],
+    'memory_read' => ['default_value', 'loop_back'],
+    'memory_read_raw' => ['default_value', 'scope', 'scope_id'],
+    'memory_write_raw' => ['scope', 'scope_id'],
+    'calculator' => ['operation'],
+    'chat_input' => ['history', 'messageId', 'sessionId'],
+    'entity_query' => ['bundle', 'changed_after', 'offset'],
+    'entity_save' => ['bundle', 'entity_id', 'new_revision', 'revision_log_message'],
+    'range' => ['start', 'step'],
+    'reason' => ['loop_back', 'tool'],
+    'repeat' => ['value'],
+    'text_processor' => ['operation'],
+  ];
+
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_node_type');
+  $entities = $storage->loadMultiple(array_keys($sweptPorts));
+  $updated = 0;
+
+  foreach ($entities as $id => $entity) {
+    if (!$entity instanceof FlowDropNodeTypeInterface) {
+      continue;
+    }
+
+    $parameters = $entity->getParameters();
+    $changed = FALSE;
+
+    foreach ($sweptPorts[$id] as $name) {
+      $config = $parameters[$name] ?? NULL;
+      // Only unset the exact value the sweep wrote. A TRUE value is an
+      // author's explicit choice and is left alone, as is a parameter a site
+      // has since removed.
+      if (!is_array($config) || ($config['exposed_by_default'] ?? NULL) !== FALSE) {
+        continue;
+      }
+      unset($parameters[$name]['exposed_by_default']);
+      $changed = TRUE;
+    }
+
+    if ($changed) {
+      $entity->setParameters($parameters);
+      $entity->save();
+      $updated++;
+    }
+  }
+
+  \Drupal::messenger()->addStatus(
+    t('Re-exposed mistakenly hidden input ports on @count FlowDrop Node Type config entities.', ['@count' => $updated])
+  );
+}

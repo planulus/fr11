@@ -1,0 +1,108 @@
+services:
+  logger.channel.flowdrop_playground:
+    parent: logger.channel_base
+    arguments: ['flowdrop_playground']
+
+  # The Playground's reporting rows (#3592465): the session service runs
+  # turns and says nothing to a viewer; these observers post what a console
+  # shows, with origin `playground`. Without the module a room holds only
+  # what people and the workflow wrote. ReportingSettings reads the keys
+  # that filter them (persist_job_logs, notice_level).
+  Drupal\flowdrop_playground\Settings\ReportingSettings:
+    arguments: ['@config.factory']
+
+  Drupal\flowdrop_playground\EventSubscriber\JobLogObserver:
+    arguments:
+      - '@entity_type.manager'
+      - '@Drupal\flowdrop_session\Room\RoomWriterInterface'
+      - '@Drupal\flowdrop_playground\Settings\ReportingSettings'
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\flowdrop_playground\EventSubscriber\RunOutcomeObserver:
+    arguments:
+      - '@entity_type.manager'
+      - '@Drupal\flowdrop_session\Room\RoomWriterInterface'
+      - '@Drupal\flowdrop_playground\Settings\ReportingSettings'
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\flowdrop_playground\EventSubscriber\SessionNoticeObserver:
+    arguments:
+      - '@entity_type.manager'
+      - '@Drupal\flowdrop_session\Room\RoomWriterInterface'
+      - '@Drupal\flowdrop_playground\Settings\ReportingSettings'
+    tags:
+      - { name: event_subscriber }
+
+  # The failure rows ("Execution failed", cron's recovery notice), moved out
+  # of flowdrop_session by #3592467. Not filtered by the reporting keys.
+  Drupal\flowdrop_playground\EventSubscriber\TurnFailureObserver:
+    arguments:
+      - '@entity_type.manager'
+      - '@Drupal\flowdrop_session\Room\RoomWriterInterface'
+    tags:
+      - { name: event_subscriber }
+
+  # The workflow's chat binding, stored as its Playground settings
+  # (#3592465). Decorates the session's resolver: stored settings win, a
+  # workflow without them falls through (deprecated interface `turn`, else
+  # no chat).
+  Drupal\flowdrop_playground\Settings\PlaygroundChatSettings: {}
+
+  # Moves a workflow's interface `turn`, or the binding its chat nodes make,
+  # into its Playground settings (the 2.7.0 upgrade and the doctor's remedy).
+  Drupal\flowdrop_playground\Settings\PlaygroundChatMover:
+    arguments:
+      - '@Drupal\flowdrop_playground\Settings\PlaygroundChatSettings'
+      - '@flowdrop_workflow.turn_port_deriver'
+      - '@flowdrop_workflow.mutator'
+
+  # Finds references in the stored settings that point at something gone (an
+  # input, a node, a port).
+  Drupal\flowdrop_playground\Settings\PlaygroundChatChecker:
+    arguments:
+      - '@Drupal\flowdrop_playground\Settings\PlaygroundChatSettings'
+      - '@flowdrop_node_type.metadata_resolver'
+      - '@flowdrop.node_processor_plugin_manager'
+
+  # The workflow doctor's view of the chat setup: still declares `turn`,
+  # half-set, stale references, chat nodes without settings.
+  Drupal\flowdrop_playground\Diagnostic\PlaygroundChatDiagnostic:
+    arguments:
+      - '@Drupal\flowdrop_playground\Settings\PlaygroundChatSettings'
+      - '@Drupal\flowdrop_playground\Settings\PlaygroundChatMover'
+      - '@Drupal\flowdrop_playground\Settings\PlaygroundChatChecker'
+    tags:
+      - { name: flowdrop_workflow.diagnostic }
+
+  Drupal\flowdrop_playground\Turn\PlaygroundTurnBindingResolver:
+    decorates: flowdrop_session.turn_binding_resolver
+    arguments:
+      - '@.inner'
+      - '@Drupal\flowdrop_playground\Settings\PlaygroundChatSettings'
+
+  # Adds the workflow payload's `playground` key and saves `playground.chat`
+  # with the workflow (events dispatched by flowdrop_workflow, F9).
+  # Refuses a save that leaves the settings pointing at an input, reply node
+  # or reply port the workflow no longer has.
+  Drupal\flowdrop_playground\EventSubscriber\PlaygroundWorkflowSubscriber:
+    arguments:
+      - '@Drupal\flowdrop_playground\Settings\PlaygroundChatSettings'
+      - '@Drupal\flowdrop_playground\Settings\PlaygroundChatChecker'
+      - '@entity_type.manager'
+    tags:
+      - { name: event_subscriber }
+
+  # Marks the sessions that hold Playground messages (the post-update and
+  # `drush flowdrop:playground:mark-sessions`).
+  Drupal\flowdrop_playground\PlaygroundSessionMarker:
+    arguments: ['@database', '@entity_type.manager']
+
+  # Where the Playground's links to a workflow lead: the editor's Test mode
+  # (the standalone page is deprecated, removed in 3.0).
+  Drupal\flowdrop_playground\Link\TestModeLink:
+    arguments: ['@config.factory']
+
+parameters:
+  flowdrop_playground.skip_procedural_hook_scan: true

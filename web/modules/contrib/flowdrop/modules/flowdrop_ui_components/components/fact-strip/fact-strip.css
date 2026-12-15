@@ -1,0 +1,80 @@
+/**
+ * @file
+ * FlowDrop Fact Strip Component Styles
+ */
+
+.fd-fact-strip {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-lg);
+  background-color: var(--fd-card);
+}
+
+.fd-fact-strip__fact {
+  min-width: 0;
+  margin: 0;
+  padding: var(--fd-space-2) var(--fd-space-4);
+  border-inline-end: var(--fd-border-width) solid var(--fd-border);
+}
+
+.fd-fact-strip__fact:last-child {
+  border-inline-end: 0;
+}
+
+.fd-fact-strip__label {
+  margin: 0;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-fact-strip__value {
+  margin: 0;
+  color: var(--fd-foreground);
+  font-size: var(--fd-text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fd-fact-strip__value a {
+  text-decoration: none;
+  color: var(--fd-primary);
+}
+
+.fd-fact-strip__value a:hover,
+.fd-fact-strip__value a:focus-visible {
+  text-decoration: underline;
+}
+
+.fd-fact-strip__suffix {
+  color: var(--fd-muted-foreground);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.fd-fact-strip__fact--quiet .fd-fact-strip__value {
+  color: var(--fd-muted-foreground);
+  font-weight: 400;
+}
+
+.fd-fact-strip__fact--mono .fd-fact-strip__value {
+  font-family: var(--fd-font-family-mono);
+  font-size: var(--fd-text-xs);
+  font-variant-ligatures: none;
+}
+
+/* Narrow screens: two facts to a row, each with a hairline under it. */
+@media (max-width: 600px) {
+  .fd-fact-strip__fact {
+    flex: 1 1 45%;
+    border-inline-end: 0;
+    border-block-end: var(--fd-border-width) solid var(--fd-border);
+  }
+
+  .fd-fact-strip__fact:last-child {
+    border-block-end: 0;
+  }
+}

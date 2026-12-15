@@ -1,0 +1,44 @@
+# FlowDrop Main Menu Links
+# Creates the top-level FlowDrop admin section
+
+# Main FlowDrop admin menu entry - appears as top-level item in admin menu
+flowdrop.dashboard:
+  title: 'FlowDrop'
+  description: 'Visual workflow automation for Drupal'
+  route_name: flowdrop.dashboard
+  parent: system.admin
+  weight: 15
+
+
+
+# Configuration section
+flowdrop.config:
+  title: 'Configuration'
+  description: 'Configure node types, categories, and other FlowDrop settings'
+  route_name: flowdrop.config
+  parent: flowdrop.dashboard
+  weight: 80
+
+# Trusted publishers (workflow-bundle signature verification)
+entity.flowdrop_trusted_publisher.collection:
+  title: 'Trusted publishers'
+  description: 'Manage the publisher keys used to verify signed workflow bundles'
+  route_name: entity.flowdrop_trusted_publisher.collection
+  parent: flowdrop.config
+  weight: 90
+
+# Settings
+flowdrop.settings:
+  title: 'Settings'
+  description: 'Configure FlowDrop logging, execution, and real-time settings'
+  route_name: flowdrop.settings
+  parent: flowdrop.config
+  weight: 100
+
+# Structure section
+flowdrop.structure:
+  title: 'Structure'
+  description: 'Manage pipeline types, job types, and other entity bundles'
+  route_name: flowdrop.structure
+  parent: flowdrop.dashboard
+  weight: 90

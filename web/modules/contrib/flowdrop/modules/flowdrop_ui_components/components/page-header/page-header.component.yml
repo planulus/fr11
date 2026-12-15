@@ -1,0 +1,39 @@
+name: Page Header
+status: stable
+description: 'Header component with FlowDrop logo, page title, and action buttons.'
+group: FlowDrop
+
+props:
+  type: object
+  properties:
+    page_title:
+      type: string
+      title: Page Title
+      description: 'The current page title (e.g., "Dashboard", "Workflows")'
+    primary_action:
+      type: object
+      title: Primary Action
+      description: 'Primary action button config'
+      properties:
+        label:
+          type: string
+        url:
+          type: string
+        icon:
+          type: string
+    module_path:
+      type: string
+      title: Module Path
+      description: 'Path to the flowdrop_ui_components module for assets'
+
+slots:
+  actions:
+    title: Actions
+    description: 'Slot for additional action buttons'
+
+libraryOverrides:
+  css:
+    component:
+      page-header.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

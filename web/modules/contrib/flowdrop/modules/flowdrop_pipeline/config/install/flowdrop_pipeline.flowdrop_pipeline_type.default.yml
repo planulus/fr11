@@ -1,0 +1,12 @@
+status: true
+dependencies:
+  module:
+    - flowdrop_pipeline
+  enforced:
+    module:
+      - flowdrop_pipeline
+id: default
+label: Default
+description: ''
+execution_timeout: 3600
+memory_limit: 512

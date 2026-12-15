@@ -1,0 +1,193 @@
+# FlowDrop Runtime Routes
+# All routes under /admin/flowdrop/execute namespace
+
+# ============================================================================
+# EXECUTION ROUTES
+# ============================================================================
+
+flowdrop.execute:
+  path: '/admin/flowdrop/execute'
+  defaults:
+    _controller: '\Drupal\flowdrop_runtime\Controller\ExecutionController::overview'
+    _title: 'Run Workflows'
+  requirements:
+    _permission: 'administer flowdrop runtime+administer flowdrop'
+
+flowdrop.execute.workflow:
+  path: '/admin/flowdrop/execute/workflow'
+  defaults:
+    _form: '\Drupal\flowdrop_runtime\Form\WorkflowExecutionForm'
+    _title: 'Execute Workflow'
+  requirements:
+    _permission: 'administer flowdrop runtime+administer flowdrop'
+
+flowdrop.execute.pipeline:
+  path: '/admin/flowdrop/execute/pipeline'
+  defaults:
+    _form: '\Drupal\flowdrop_runtime\Form\PipelineExecutionForm'
+    _title: 'Execute Pipeline'
+  requirements:
+    _permission: 'administer flowdrop runtime+administer flowdrop'
+
+flowdrop.execute.interact:
+  path: '/admin/flowdrop/execute/interact'
+  defaults:
+    _form: '\Drupal\flowdrop_runtime\Form\PipelineInteractionForm'
+    _title: 'Pipeline Interaction'
+  requirements:
+    _permission: 'administer flowdrop runtime+administer flowdrop'
+
+# ============================================================================
+# SECRET SETTINGS
+# ============================================================================
+
+# Which Key module keys workflows may resolve. Deliberately gated on the
+# runtime admin permission, not on workflow authoring: allowing a key is what
+# lets an author spend a credential they cannot read.
+flowdrop.config.secrets:
+  path: '/admin/flowdrop/config/secrets'
+  defaults:
+    _form: '\Drupal\flowdrop_runtime\Form\SecretSettingsForm'
+    _title: 'FlowDrop Secrets'
+  requirements:
+    _permission: 'administer flowdrop runtime+administer flowdrop'
+
+# ============================================================================
+# WORKFLOW SNAPSHOT ROUTES
+# ============================================================================
+
+flowdrop_runtime.snapshot_cleanup:
+  path: '/admin/flowdrop/snapshots/cleanup'
+  defaults:
+    _form: '\Drupal\flowdrop_runtime\Form\SnapshotCleanupForm'
+    _title: 'Cleanup Workflow Snapshots'
+  requirements:
+    _permission: 'administer flowdrop_workflow_snapshot'
+
+flowdrop_runtime.snapshot_view:
+  path: '/admin/flowdrop/snapshots/{flowdrop_workflow_snapshot}/view'
+  defaults:
+    # Permanent redirect to the canonical page; the old /view page is gone.
+    _controller: '\Drupal\flowdrop_runtime\Controller\SnapshotController::redirectToCanonical'
+  requirements:
+    # Entity access (not a bare permission): "view own" holders must only
+    # reach their own snapshots — the ownership check lives in
+    # FlowDropWorkflowSnapshotAccessControlHandler::checkAccess().
+    _entity_access: 'flowdrop_workflow_snapshot.view'
+  options:
+    parameters:
+      flowdrop_workflow_snapshot:
+        type: entity:flowdrop_workflow_snapshot
+
+# ============================================================================
+# SNAPSHOT REST API ROUTES
+# ============================================================================
+
+# Served under /api/flowdrop/ so FlowDropApiExceptionSubscriber renders a
+# refusal thrown before the controller runs (a `_permission` 403, a 404 for an
+# `execution_id` the requirement rejects) as JSON with an `error_code`
+# (API-8, #3592420).
+
+flowdrop_runtime.api.snapshot.get:
+  path: '/api/flowdrop/snapshot/{execution_id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_runtime\Controller\Api\SnapshotApiController::get'
+    _title: 'Get Workflow Snapshot'
+  requirements:
+    _permission: 'view own flowdrop_workflow_snapshot+view any flowdrop_workflow_snapshot+access flowdrop runtime api+administer flowdrop'
+    execution_id: '[a-zA-Z0-9_-]+'
+  methods: [GET]
+
+flowdrop_runtime.api.snapshot.save:
+  path: '/api/flowdrop/snapshot'
+  defaults:
+    _controller: '\Drupal\flowdrop_runtime\Controller\Api\SnapshotApiController::save'
+    _title: 'Save Workflow Snapshot'
+  requirements:
+    _permission: 'administer flowdrop_workflow_snapshot'
+    _csrf_request_header_token: 'TRUE'
+  methods: [POST]
+
+flowdrop_runtime.api.snapshot.delete:
+  path: '/api/flowdrop/snapshot/{execution_id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_runtime\Controller\Api\SnapshotApiController::delete'
+    _title: 'Delete Workflow Snapshot'
+  requirements:
+    _permission: 'delete own flowdrop_workflow_snapshot+delete any flowdrop_workflow_snapshot+administer flowdrop_workflow_snapshot+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+    execution_id: '[a-zA-Z0-9_-]+'
+  methods: [DELETE]
+
+flowdrop_runtime.api.snapshot.list:
+  path: '/api/flowdrop/snapshots'
+  defaults:
+    _controller: '\Drupal\flowdrop_runtime\Controller\Api\SnapshotApiController::list'
+    _title: 'List Workflow Snapshots'
+  requirements:
+    _permission: 'view own flowdrop_workflow_snapshot+view any flowdrop_workflow_snapshot+administer flowdrop_workflow_snapshot+administer flowdrop'
+  methods: [GET]
+
+# DEPRECATED in 2.x, removed in 3.0: the snapshot routes' former paths under
+# /api/flowdrop-runtime/…, kept as `.legacy` aliases because they shipped in
+# released versions and external callers may use them. Same controller,
+# permissions, requirements and methods as the routes above. They sit outside
+# the /api/flowdrop/ prefix, so a refusal thrown before the controller runs is
+# NOT rendered by FlowDropApiExceptionSubscriber: it keeps Drupal's default
+# exception response, with no `error_code`. Use the paths above. Each names
+# its replacement in `_flowdrop_successor_route`, so every response from it
+# carries a `Deprecation` header and a `Link: <…>; rel="successor-version"`
+# and the call is logged (flowdrop's DeprecatedApiRouteSubscriber).
+# Change record: https://www.drupal.org/node/3628486
+
+flowdrop_runtime.api.snapshot.get.legacy:
+  path: '/api/flowdrop-runtime/snapshot/{execution_id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_runtime\Controller\Api\SnapshotApiController::get'
+    _title: 'Get Workflow Snapshot'
+  requirements:
+    _permission: 'view own flowdrop_workflow_snapshot+view any flowdrop_workflow_snapshot+access flowdrop runtime api+administer flowdrop'
+    execution_id: '[a-zA-Z0-9_-]+'
+  methods: [GET]
+  options:
+    _flowdrop_successor_route: 'flowdrop_runtime.api.snapshot.get'
+    _flowdrop_deprecated_at: 1791072000
+
+flowdrop_runtime.api.snapshot.save.legacy:
+  path: '/api/flowdrop-runtime/snapshot'
+  defaults:
+    _controller: '\Drupal\flowdrop_runtime\Controller\Api\SnapshotApiController::save'
+    _title: 'Save Workflow Snapshot'
+  requirements:
+    _permission: 'administer flowdrop_workflow_snapshot'
+    _csrf_request_header_token: 'TRUE'
+  methods: [POST]
+  options:
+    _flowdrop_successor_route: 'flowdrop_runtime.api.snapshot.save'
+    _flowdrop_deprecated_at: 1791072000
+
+flowdrop_runtime.api.snapshot.delete.legacy:
+  path: '/api/flowdrop-runtime/snapshot/{execution_id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_runtime\Controller\Api\SnapshotApiController::delete'
+    _title: 'Delete Workflow Snapshot'
+  requirements:
+    _permission: 'delete own flowdrop_workflow_snapshot+delete any flowdrop_workflow_snapshot+administer flowdrop_workflow_snapshot+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+    execution_id: '[a-zA-Z0-9_-]+'
+  methods: [DELETE]
+  options:
+    _flowdrop_successor_route: 'flowdrop_runtime.api.snapshot.delete'
+    _flowdrop_deprecated_at: 1791072000
+
+flowdrop_runtime.api.snapshot.list.legacy:
+  path: '/api/flowdrop-runtime/snapshots'
+  defaults:
+    _controller: '\Drupal\flowdrop_runtime\Controller\Api\SnapshotApiController::list'
+    _title: 'List Workflow Snapshots'
+  requirements:
+    _permission: 'view own flowdrop_workflow_snapshot+view any flowdrop_workflow_snapshot+administer flowdrop_workflow_snapshot+administer flowdrop'
+  methods: [GET]
+  options:
+    _flowdrop_successor_route: 'flowdrop_runtime.api.snapshot.list'
+    _flowdrop_deprecated_at: 1791072000

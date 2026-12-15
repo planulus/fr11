@@ -1,0 +1,7 @@
+# Code-coverage tooling for `ddev phpunit-coverage`.
+#
+# Installs the pcov extension (near-zero overhead line coverage; xdebug would
+# roughly triple suite runtime). pcov is kept disabled for normal runs via
+# .ddev/php/pcov.ini — the phpunit-coverage command re-enables it per-run with
+# `-d pcov.enabled=1`. A one-time `ddev restart` is needed after adding this.
+webimage_extra_packages: [php8.4-pcov]

@@ -1,0 +1,2 @@
+var e=3e4,t=3e4,h=3e5,a=3e5,i={loopback:{width:14,height:14},trigger:{width:16,height:16},tool:{width:16,height:16},data:{width:16,height:16}},g={SUCCESS:4e3,ERROR:1/0,WARNING:1/0,INFO:4e3,CONFIRMATION:5e3};export{h as a,t as i,a as n,g as o,i as r,e as t};
+//# sourceMappingURL=flowdrop-constants.js.map

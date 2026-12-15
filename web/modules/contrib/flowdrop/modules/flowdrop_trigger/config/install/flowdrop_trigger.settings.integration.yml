@@ -1,0 +1,11 @@
+# Integration Events trigger settings for FlowDrop Trigger module.
+# Configure external platform integration triggers (e.g., OrchestrationInvoke).
+
+# Enable/disable all integration event triggers.
+# Must be explicitly set to true to enable integration triggers.
+enabled: false
+
+# Allowed integration event types.
+# If empty, all integration event types are allowed.
+# Example: ['integration.invoke']
+allowed_event_types: []

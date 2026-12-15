@@ -1,0 +1,21 @@
+# User Events trigger settings for FlowDrop Trigger module.
+# Configure which user events can trigger workflows.
+
+# Enable/disable all user event triggers.
+# Must be explicitly set to true to enable user triggers.
+enabled: false
+
+# Allowed user event types.
+# If empty, all user event types are allowed.
+# Example: ['user.login', 'user.logout']
+allowed_event_types: []
+
+# Only trigger for users with specific roles.
+# If empty, triggers for all users regardless of role.
+# Example: ['administrator', 'editor']
+allowed_roles: []
+
+# Roles to exclude from triggering workflows.
+# Takes precedence over allowed_roles.
+# Example: ['anonymous']
+excluded_roles: []

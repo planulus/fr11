@@ -1,0 +1,15 @@
+# FlowDrop Pipeline Menu Links
+
+flowdrop.pipelines:
+  title: 'Pipelines'
+  description: 'View and manage pipeline instances'
+  route_name: entity.flowdrop_pipeline.collection
+  parent: flowdrop.dashboard
+  weight: 20
+
+flowdrop.structure.pipeline_types:
+  title: 'Pipeline types'
+  description: 'Manage pipeline type bundles'
+  route_name: entity.flowdrop_pipeline_type.collection
+  parent: flowdrop.structure
+  weight: 10

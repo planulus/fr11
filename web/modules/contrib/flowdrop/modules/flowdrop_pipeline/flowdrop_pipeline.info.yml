@@ -1,0 +1,18 @@
+name: 'FlowDrop Pipeline'
+type: module
+description: 'Pipeline entity tracking the execution state of a complete workflow run and grouping its constituent jobs.'
+package: FlowDrop
+core_version_requirement: ^11.3
+lifecycle: stable
+
+dependencies:
+  - flowdrop:flowdrop_job
+  - flowdrop:flowdrop_node_type
+  - flowdrop:flowdrop_workflow
+  - drupal:options
+  - drupal:text
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

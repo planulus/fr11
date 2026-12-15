@@ -1,0 +1,16 @@
+description: >
+  twig renders through Drupal's TwigEnvironment with HTML autoescape on:
+  markup in a variable arrives entity-escaped. Authors mapping non-HTML
+  data through the twig engine get escaped text unless they opt out with
+  |raw (see lang-twig-raw-filter.yml).
+
+covers:
+  - "spec-registry: LANG-7 (twig HTML-escapes by default)"
+
+context:
+  html: '<b>x</b>'
+
+engines:
+  twig:
+    expression: '{{ html }}'
+    result: '&lt;b&gt;x&lt;/b&gt;'

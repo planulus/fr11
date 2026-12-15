@@ -1,0 +1,15 @@
+description: >
+  The four-character string "null" IS valid JSON: jsonpath's auto-decode
+  turns it into a real NULL before querying, so the root query yields NULL
+  — not the literal string "null" a pass-through would have kept
+  (contrast lang-jsonpath-string-context-passthrough.yml).
+
+covers:
+  - "spec-registry: LANG-16 (string \"null\" decodes to NULL, not pass-through)"
+
+context: 'null'
+
+engines:
+  jsonpath:
+    expression: '$'
+    result: null

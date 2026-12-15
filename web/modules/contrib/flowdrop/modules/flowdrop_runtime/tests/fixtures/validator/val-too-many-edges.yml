@@ -1,0 +1,54 @@
+description: >
+  A workflow of 1001 edges is refused: the limit is 1000. Two real nodes carry
+  the edges, each of which has its own id and its own target port, so the
+  count is the only thing wrong — R3 (edge ids) and R13 (parallel duplicates)
+  stay quiet by construction. The ports are not declared by the node type, so
+  they are dynamic and R7 has no exposure default to enforce.
+
+covers:
+  - "spec-registry: R5.b (more than 1000 edges refused)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_too_many_edges
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges:
+    - generate: 1001
+      id: edge_{i}
+      source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-port_{i}
+
+expect:
+  launch:
+    refused: true
+    rule: R5_TOO_MANY_EDGES
+    ports: [workflow]
+    rules_absent: [R5_TOO_MANY_NODES, R3, R13, R7, R8]

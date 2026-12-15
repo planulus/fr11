@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PHPUnit configuration for FlowDrop module tests.
+
+  Run tests with: ddev phpunit
+  Coverage metrics: ddev phpunit-coverage
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd"
+         bootstrap="web/core/tests/bootstrap.php"
+         colors="true"
+         beStrictAboutTestsThatDoNotTestAnything="true"
+         displayDetailsOnPhpunitDeprecations="false"
+         failOnPhpunitDeprecation="false"
+         cacheDirectory=".phpunit.cache">
+
+  <testsuites>
+    <testsuite name="flowdrop">
+      <directory>tests</directory>
+      <directory>modules</directory>
+    </testsuite>
+    <!-- Coverage runs use only Unit + Kernel tests: Functional tests execute
+         module code in separate HTTP requests the coverage collector cannot
+         observe, so they add runtime without adding signal. -->
+    <testsuite name="flowdrop-unit-kernel">
+      <directory>tests/src/Unit</directory>
+      <directory>tests/src/Kernel</directory>
+      <directory>modules/*/tests/src/Unit</directory>
+      <directory>modules/*/tests/src/Kernel</directory>
+    </testsuite>
+  </testsuites>
+
+  <source>
+    <include>
+      <directory suffix=".php">src</directory>
+      <directory suffix=".php">modules</directory>
+    </include>
+    <exclude>
+      <directory suffix="Test.php">modules</directory>
+      <directory>modules/*/tests</directory>
+      <directory>tests</directory>
+    </exclude>
+  </source>
+
+</phpunit>
+

@@ -1,0 +1,23 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - flowdrop_workflow_executor
+id: flowdrop_workflow_executor_flowdrop_workflow_e2e_ask_confirmation
+label: 'Run workflow: E2E Ask Confirmation'
+description: ''
+category: human_in_loop_interrupts
+icon: 'mdi:chat-question-outline'
+plugin_version: 1.0.0
+enabled: true
+parameters: {  }
+outputs:
+  text:
+    exposed: true
+tags: {  }
+executor_plugin: 'flowdrop_workflow_executor:flowdrop_workflow:e2e_ask_confirmation'
+visual_type: default
+supported_visual_types:
+  - default
+unified_input_exposed: false
+unified_output_exposed: false

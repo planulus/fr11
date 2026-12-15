@@ -1,0 +1,6 @@
+id: memories
+status: true
+label: Memories
+description: 'Give your AI workflows memory by storing and recalling conversation history, context, and important information across interactions.'
+icon: 'mdi:chip'
+color: '#3b82f6'

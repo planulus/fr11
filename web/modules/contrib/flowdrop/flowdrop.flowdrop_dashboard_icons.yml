@@ -1,0 +1,18 @@
+# Icons available to dashboard cards, as module-relative paths to SVG files.
+# Contrib modules add their own by shipping MODULE.flowdrop_dashboard_icons.yml.
+category: icons/category.svg
+create: icons/create.svg
+execute: icons/execute.svg
+interrupt: icons/interrupt.svg
+job: icons/job.svg
+node-type: icons/node-type.svg
+pipeline: icons/pipeline.svg
+playground: icons/playground.svg
+secret: icons/secret.svg
+session: icons/session.svg
+settings: icons/settings.svg
+snapshot: icons/snapshot.svg
+structure: icons/structure.svg
+trigger: icons/trigger.svg
+visual-type: icons/visual-type.svg
+workflow: icons/workflow.svg

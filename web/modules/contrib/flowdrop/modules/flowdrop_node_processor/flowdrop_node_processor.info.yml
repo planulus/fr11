@@ -1,0 +1,15 @@
+name: 'FlowDrop Node Processor'
+type: module
+description: 'Built-in node processor plugins implementing core workflow node types for data flow, logic, iteration, and AI integration.'
+package: FlowDrop
+core_version_requirement: ^11.3
+lifecycle: stable
+
+dependencies:
+  - flowdrop:flowdrop
+  - flowdrop:flowdrop_node_type
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

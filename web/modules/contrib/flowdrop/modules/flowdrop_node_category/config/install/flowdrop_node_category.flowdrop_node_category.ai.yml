@@ -1,0 +1,6 @@
+id: ai
+status: true
+label: AI
+description: 'General-purpose AI nodes for tasks like classification, summarization, sentiment analysis, and other intelligent operations.'
+icon: 'mdi:shimmer'
+color: '#a855f7'

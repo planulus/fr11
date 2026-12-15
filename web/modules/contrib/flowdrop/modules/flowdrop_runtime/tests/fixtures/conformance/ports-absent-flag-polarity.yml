@@ -1,0 +1,74 @@
+description: >
+  The polarity trap, pinned via ABSENT keys. Gate flags fail CLOSED: a
+  parameter whose entity config omits connectable/configurable takes neither
+  runtime nor config values (default-only), even when both are on offer.
+  Exposure fails OPEN: a connectable parameter whose config omits
+  exposed_by_default IS exposed, so its runtime value is taken. This is the
+  legacy/un-materialized-config seam — a plugin parameter that never passed
+  through a materialization point behaves as exposed regardless of the
+  plugin's x-exposed-by-default suggestion.
+
+covers:
+  - "parameter-resolution-truth-table: D1 (gate flags fail-closed)"
+  - "parameter-resolution-truth-table: D2 (exposed_by_default fail-open)"
+  - "parameter-resolution-truth-table: Raw sources (the materialization seam)"
+  - "spec-registry: CFG-1 (gate flags fail closed)"
+  - "spec-registry: CFG-2 (exposedByDefault fails open)"
+  - "spec-registry: EXPO-8 (un-materialized param treated as exposed)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      gated:
+        type: string
+        default: gated_default
+      open:
+        type: string
+    parameters:
+      # All gate flags absent => connectable/configurable/required FALSE.
+      gated: {}
+      # exposed_by_default absent => TRUE (fail-open).
+      open:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: absent_flag_polarity
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          gated: config_not_eligible
+  edges:
+    - source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-open
+
+# Note: the "runtime value not eligible for `gated`" half of the row is
+# not reachable at full stack — the launcher refuses unknown initial
+# inputs and a non-connectable parameter cannot be wired, so fail-closed
+# holds structurally. This fixture pins the config-ineligibility half and
+# the fail-open exposure of `open`.
+runtime:
+  node_outputs:
+    source: { result: runtime_taken_because_fail_open }
+
+expect:
+  status: completed
+  executed: [source, consumer]
+  resolution:
+    consumer:
+      gated: { value: gated_default, source: default }
+      open: { value: runtime_taken_because_fail_open, source: runtime }

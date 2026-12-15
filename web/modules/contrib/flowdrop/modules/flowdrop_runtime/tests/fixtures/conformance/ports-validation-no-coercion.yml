@@ -1,0 +1,56 @@
+description: >
+  The type check is a closed match with no coercion: the string "5" wired
+  into an `integer` parameter is NOT silently cast — it fails the type
+  constraint and the run aborts with ParameterValidationException. A
+  numeric-looking string is still a string. The value travels over a WIRE
+  because launch validation (R6) already refuses a mistyped CONFIG value
+  before the resolver runs; the resolver's closed match is what guards
+  runtime-delivered values. The full closed-match matrix (aliases, `number`
+  accepting int+float, unknown type names passing) is pinned by
+  ParameterResolverValidationTest.
+
+covers:
+  - "spec-registry: CFG-11 (closed type match, no coercion)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      count:
+        type: integer
+    parameters:
+      count:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: validation_no_coercion
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-count
+
+runtime:
+  node_outputs:
+    source: { result: "5" }
+
+expect:
+  status: failed
+  error:
+    type: ParameterValidationException
+    parameter: count

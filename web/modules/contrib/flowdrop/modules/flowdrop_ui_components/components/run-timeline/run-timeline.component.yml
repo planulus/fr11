@@ -1,0 +1,174 @@
+name: Run Timeline
+status: stable
+description: 'The grouped timeline of a pipeline run: collapsible loop-iteration groups, rows with a status dot, label, node ID and a bar, nested tool calls, an orchestration row, axis ticks and an optional time-split bar. Bars are placed in execution order and are representational, not exact. Every value is printed escaped.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - groups
+  properties:
+    groups:
+      type: array
+      title: Groups
+      description: 'The timeline groups in display order. A run without loops has one group with no title.'
+      items:
+        type: object
+        required:
+          - rows
+        properties:
+          title:
+            type: string
+            description: 'The group name, for example "Iteration 2 of 3". Leave it out for a single unnamed group: it then has no header.'
+          duration:
+            type: string
+            description: 'The summed duration of the group'
+          summary:
+            type: string
+            description: 'A short line after the name, for example "Reason 17s · called HTML to Markdown"'
+          open:
+            type: boolean
+            description: 'Whether the group starts expanded'
+            default: true
+          rows:
+            type: array
+            items:
+              type: object
+              required:
+                - label
+                - status
+                - kind
+              properties:
+                id:
+                  type: integer
+                label:
+                  type: string
+                node_id:
+                  type: string
+                status:
+                  type: string
+                  description: 'The job status, for example completed, failed or skipped'
+                status_label:
+                  type: string
+                  description: 'The status as readable text, for assistive technology'
+                kind:
+                  type: string
+                  enum:
+                    - model
+                    - tools
+                    - flow
+                duration:
+                  type: string
+                  description: 'The duration as text; a skipped row reads "skipped"'
+                bar:
+                  type: boolean
+                  description: 'Whether to draw a bar; skipped rows have none'
+                offset:
+                  type: number
+                  description: 'Where the bar starts, as a percentage of the run'
+                width:
+                  type: number
+                  description: 'How wide the bar is, as a percentage of the run'
+                url:
+                  type: string
+                  description: 'The job page; left out when the viewer may not open it, and the label is then plain text'
+                children:
+                  type: array
+                  description: 'Tool calls nested under this row'
+                  items:
+                    type: object
+                    required:
+                      - label
+                      - status
+                      - kind
+                    properties:
+                      id:
+                        type: integer
+                      label:
+                        type: string
+                      node_id:
+                        type: string
+                      status:
+                        type: string
+                        description: 'The job status, for example completed, failed or skipped'
+                      status_label:
+                        type: string
+                        description: 'The status as readable text, for assistive technology'
+                      kind:
+                        type: string
+                        enum:
+                          - model
+                          - tools
+                          - flow
+                      duration:
+                        type: string
+                        description: 'The duration as text; a skipped row reads "skipped"'
+                      bar:
+                        type: boolean
+                        description: 'Whether to draw a bar; skipped rows have none'
+                      offset:
+                        type: number
+                        description: 'Where the bar starts, as a percentage of the run'
+                      width:
+                        type: number
+                        description: 'How wide the bar is, as a percentage of the run'
+                      url:
+                        type: string
+                        description: 'The job page; left out when the viewer may not open it, and the label is then plain text'
+    orchestration:
+      type: object
+      title: Orchestration
+      description: 'The time between jobs, drawn as a hatched row. Leave it out when there is none.'
+      required:
+        - duration
+        - offset
+        - width
+      properties:
+        duration:
+          type: string
+        offset:
+          type: number
+          description: 'Where the bar starts, as a percentage of the run'
+        width:
+          type: number
+          description: 'How wide the bar is, as a percentage of the run'
+    ticks:
+      type: array
+      title: Axis ticks
+      description: 'The axis labels, evenly spaced from 0 to 100 percent of the run'
+      items:
+        type: string
+    split:
+      type: array
+      title: Time split
+      description: 'The share of the run by bucket, for the stacked bar and its legend. Leave it out to hide the bar.'
+      items:
+        type: object
+        required:
+          - key
+          - label
+          - duration
+          - percent
+          - share
+        properties:
+          key:
+            type: string
+            enum:
+              - model
+              - tools
+              - flow
+              - orchestration
+          label:
+            type: string
+          duration:
+            type: string
+          percent:
+            type: string
+            description: 'The share as text, for example "42%"'
+          share:
+            type: number
+            description: 'The share as a percentage of the run, for the bar width'
+libraryOverrides:
+  dependencies:
+    - flowdrop_ui_components/theme-layer
+    - flowdrop_ui_components/run-rows

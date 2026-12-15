@@ -1,0 +1,35 @@
+{#
+/**
+ * @file
+ * FlowDrop Run Card Component
+ *
+ * Available variables:
+ * - label, suffix, code, meta, error: Text, printed escaped.
+ * - color: The dot colour; the caller validates it as a hex value.
+ * - badge: Props for the status-badge component.
+ * - url: Makes the card a link.
+ * - selected: The card the page is about.
+ * - ghost: A dashed stand-in that shows only the label.
+ *
+ * Everything is printed with autoescape; never use |raw here.
+ */
+#}
+{% set classes = ['fd-run-card', selected ? 'fd-run-card--selected', ghost ? 'fd-run-card--ghost', url ? 'fd-run-card--link']|filter(c => c) %}
+{% set tag = url and not ghost ? 'a' : 'div' %}
+<{{ tag }} class="{{ classes|join(' ') }}"{% if tag == 'a' %} href="{{ url }}"{% endif %}{% if selected %} aria-current="true"{% endif %}>
+  <span class="fd-run-card__head">
+    {% if not ghost %}
+      <span class="fd-run-card__dot"{% if color %} style="--fd-run-card-color: {{ color }}"{% endif %} aria-hidden="true"></span>
+    {% endif %}
+    <span class="fd-run-card__name">{{ label }}</span>
+    {% if suffix and not ghost %}<span class="fd-run-card__suffix">{{ suffix }}</span>{% endif %}
+    {% if badge and not ghost %}
+      <span class="fd-run-card__status">
+        {% include 'flowdrop_ui_components:status-badge' with badge|merge({size: 'sm'}) only %}
+      </span>
+    {% endif %}
+  </span>
+  {% if code and not ghost %}<code class="fd-run-card__code">{{ code }}</code>{% endif %}
+  {% if meta and not ghost %}<span class="fd-run-card__meta">{{ meta }}</span>{% endif %}
+  {% if error and not ghost %}<span class="fd-run-card__error">{{ error }}</span>{% endif %}
+</{{ tag }}>

@@ -1,0 +1,21 @@
+name: 'FlowDrop StateGraph'
+type: module
+description: 'Stateful graph execution orchestrator with checkpointing, reducers, and human-in-the-loop support for FlowDrop workflows.'
+package: FlowDrop
+core_version_requirement: ^11.3
+lifecycle: stable
+
+dependencies:
+  - flowdrop:flowdrop
+  - flowdrop:flowdrop_orchestration
+  - flowdrop:flowdrop_runtime
+  - flowdrop:flowdrop_workflow
+  - flowdrop:flowdrop_pipeline
+  - flowdrop:flowdrop_job
+  - flowdrop:flowdrop_node_type
+  - flowdrop:flowdrop_node_category
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

@@ -1,0 +1,51 @@
+description: >
+  A name that fails R4.a's format does NOT excuse the entry from its other
+  checks — unlike a missing node (R4.c), a bad name leaves the entry fully
+  checkable. Two name-less entries therefore yield two format errors plus one
+  duplicate on the empty name, rather than one complaint that hides the second
+  entry. Asserting both codes is the point: a regression that turned the
+  format failure into an early `continue` would still refuse, with only the
+  format error.
+
+covers:
+  - "spec-registry: R4.a (the format failure does not skip the entry's remaining checks)"
+  - "spec-registry: R4.b (uniqueness still runs on the empty name)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_exposure_name_format_does_not_skip
+  nodes:
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges: []
+  input_ports:
+    - name: ""
+      node_id: consumer
+      port: message
+    - name: ""
+      node_id: consumer
+      port: message
+
+expect:
+  launch:
+    refused: true
+    rule: [R4_NAME_FORMAT, R4_NAME_DUPLICATE]
+    # The duplicate is charged to the second entry, the one that repeats.
+    ports: [schema.input.0, schema.input.1]
+    rules_absent: [R4_NAME_RESERVED, R4_NODE_MISSING, R4_PORT_MISSING]

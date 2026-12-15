@@ -1,0 +1,8 @@
+use flowdrop_chat:
+  title: 'Use FlowDrop Chat'
+  description: 'Access the AI chat panel to build workflows with natural language.'
+
+administer flowdrop_chat:
+  title: 'Administer FlowDrop Chat'
+  description: 'Configure FlowDrop Chat settings including LLM provider and system prompts.'
+  restrict access: true

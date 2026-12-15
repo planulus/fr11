@@ -1,0 +1,28 @@
+/**
+ * @file
+ * FlowDrop Job Detail Page Styles
+ *
+ * Layout of the job page: the header stack and the inspector. The folded
+ * record details are flowdrop_ui_components/record-details. The pieces themselves are components.
+ */
+
+.fd-job-detail {
+  display: flex;
+  flex-direction: column;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--fd-space-6);
+  gap: var(--fd-space-5);
+}
+
+.fd-job-detail__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-4);
+}
+
+@media (max-width: 768px) {
+  .fd-job-detail {
+    padding: var(--fd-space-4);
+  }
+}

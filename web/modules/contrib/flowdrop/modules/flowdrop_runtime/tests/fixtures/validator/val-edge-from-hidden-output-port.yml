@@ -1,0 +1,69 @@
+description: >
+  An edge may not leave an output port that is not exposed. `error` is a
+  declared output that ships hidden (`exposed_by_default: false`), so an edge
+  from it is refused at its own `edge.{index}` locator — while the sibling
+  edge from the exposed `result` port, into the same consumer, is not. The
+  source side is the only thing wrong: the consumer's input is exposed, so
+  R7's target half stays quiet.
+
+covers:
+  - "spec-registry: R7.b (edge from a declared-but-not-exposed output refused)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+      error:
+        exposed: true
+        exposed_by_default: false
+  probe:
+    parameter_schema:
+      message:
+        type: string
+      other:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+      other:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_edge_from_hidden_output_port
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges:
+    - id: from_exposed
+      source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-message
+    - id: from_hidden
+      source: source
+      target: consumer
+      sourceHandle: source-output-error
+      targetHandle: consumer-input-other
+
+expect:
+  launch:
+    refused: true
+    rule: R7_EDGE_SOURCE_NOT_EXPOSED
+    ports: [edge.1]
+    ports_absent: [edge.0]
+    rules_absent: [R7_EDGE_TARGET_NOT_EXPOSED, R8]

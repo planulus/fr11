@@ -1,0 +1,3176 @@
+openapi: 3.0.3
+info:
+  title: FlowDrop API
+  description: |
+    FlowDrop is a visual workflow editor for AI applications and data processing pipelines.
+    This API provides comprehensive endpoints for managing workflows, node types, pipeline execution, and port configuration.
+
+    ## Features
+    - **Workflow Management**: Complete CRUD operations for workflows with nodes and edges
+    - **Node Type Discovery**: Browse and search available node processors with metadata
+    - **Pipeline Execution**: Execute workflows with real-time status tracking and job management
+    - **Port Configuration**: Dynamic port compatibility system with data type management
+    - **Real-time Updates**: Track node execution status and pipeline progress
+    - **Import/Export**: Import and export workflows in JSON format
+    - **Validation**: Workflow validation before execution
+
+    ## Architecture
+    - **Frontend**: Svelte 5 + XYFlow for visual workflow editing
+    - **Backend**: Drupal 10/11 with custom node processor plugins
+    - **API**: RESTful JSON API with consistent response format
+    - **Storage**: Drupal entity system with workflow versioning
+
+    ## Authentication
+    API endpoints require Drupal authentication. Use Bearer token or session-based authentication.
+
+    ## Rate Limiting
+    - Node Discovery: 100 requests/minute
+    - Workflow Operations: 50 requests/minute
+    - Pipeline Execution: 20 requests/minute
+
+    ## Error Handling
+    All errors return a consistent format with success flag, error message, and optional details.
+  version: 1.0.0
+  contact:
+    name: FlowDrop Support
+    email: shibinkidd@gmail.com
+    url: https://www.drupal.org/project/issues/flowdrop?categories=All
+
+servers:
+  - url: http://localhost:5173/api/flowdrop
+    description: Local development server (Svelte)
+  - url: https://flowdrop.ddev.site/api/flowdrop
+    description: Local Drupal server
+
+security:
+  - BearerAuth: []
+  - SessionAuth: []
+
+paths:
+  # ===== HEALTH CHECK =====
+  /health:
+    get:
+      summary: API health check
+      description: Check if the FlowDrop API is running and responsive
+      tags:
+        - System
+      security: []
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  timestamp:
+                    type: string
+                    format: date-time
+                  version:
+                    type: string
+                    example: 1.0.0
+
+  # ===== NODE TYPES =====
+  /nodes:
+    get:
+      summary: Get all available node types
+      description: |
+        Retrieve all available node processors with optional filtering by category, search query, and pagination.
+        Supports filtering by node category (models, data_processing, input_output, etc.) and search queries.
+      tags:
+        - Node Types
+      parameters:
+        - name: category
+          in: query
+          description: Filter by node category
+          required: false
+          schema:
+            type: string
+            enum:
+              - ai
+              - models
+              - inputs
+              - outputs
+              - prompts
+              - processing
+              - logic
+              - data
+              - helpers
+              - tools
+              - vectorstores
+              - embeddings
+              - memories
+              - agents
+              - bundles
+              - input
+              - output
+              - conditional
+              - utility
+              - integration
+        - name: search
+          in: query
+          description: Search node types by name, description, or tags
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: limit
+          in: query
+          description: Maximum number of results (1-1000)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+        - name: offset
+          in: query
+          description: Number of results to skip for pagination
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: List of node types retrieved successfully
+          headers:
+            X-Total-Count:
+              description: Total number of nodes matching the filter
+              schema:
+                type: integer
+            X-Page-Size:
+              description: Number of nodes per page
+              schema:
+                type: integer
+            X-Page-Offset:
+              description: Current page offset
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodesResponse'
+              examples:
+                success:
+                  value:
+                    success: true
+                    data:
+                      - id: openai_chat_executor
+                        name: OpenAI Chat
+                        description: Chat completion using OpenAI's GPT models
+                        category: ai
+                        version: 1.0.0
+                        icon: mdi:chat
+                        color: '#10a37f'
+                        type: default
+                        supportedTypes:
+                          - default
+                          - simple
+                        inputs:
+                          - id: data
+                            name: Input Data
+                            type: input
+                            dataType: mixed
+                            required: false
+                            description: Input data for the node
+                        outputs:
+                          - id: response
+                            name: Response
+                            type: output
+                            dataType: string
+                            description: The OpenAI response
+                        configSchema:
+                          type: object
+                          properties:
+                            model:
+                              type: string
+                              title: Model
+                              default: gpt-4o-mini
+                              enum:
+                                - gpt-4o-mini
+                                - gpt-5
+                                - gpt-4.1
+                            temperature:
+                              type: number
+                              title: Temperature
+                              default: 0.7
+                              minimum: 0
+                              maximum: 2
+                            maxTokens:
+                              type: integer
+                              title: Max Tokens
+                              default: 1000
+                              minimum: 1
+                              maximum: 4096
+                            apiKey:
+                              type: string
+                              title: API Key
+                              format: hidden
+                        tags:
+                          - openai
+                          - gpt
+                          - chat
+                          - ai
+                    message: Found 1 node types
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /nodes/{id}:
+    get:
+      summary: Get node type by ID
+      description: Retrieve detailed metadata for a specific node type by its unique identifier
+      tags:
+        - Node Types
+      parameters:
+        - name: id
+          in: path
+          description: Node type unique identifier
+          required: true
+          schema:
+            type: string
+            example: calculator
+      responses:
+        '200':
+          description: Node type details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeTypeResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ===== PORT CONFIGURATION =====
+  /port-config:
+    get:
+      summary: Get port configuration
+      description: |
+        Retrieve the complete port configuration system including available data types,
+        compatibility rules, and default settings. This configuration determines how
+        nodes can be connected in workflows based on port data types.
+      tags:
+        - Configuration
+      responses:
+        '200':
+          description: Port configuration retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortConfigResponse'
+              example:
+                success: true
+                data:
+                  version: 1.0.0
+                  defaultDataType: mixed
+                  dataTypes:
+                    - id: string
+                      name: String
+                      description: Text data type
+                      color: '#3b82f6'
+                      category: primitive
+                      aliases:
+                        - text
+                        - str
+                      enabled: true
+                    - id: number
+                      name: Number
+                      description: Numeric data type
+                      color: '#10b981'
+                      category: primitive
+                      enabled: true
+                    - id: mixed
+                      name: Mixed
+                      description: Any data type
+                      color: '#6b7280'
+                      category: special
+                      enabled: true
+                  compatibilityRules:
+                    - from: string
+                      to: mixed
+                      description: Strings can connect to mixed ports
+                    - from: number
+                      to: mixed
+                      description: Numbers can connect to mixed ports
+                    - from: mixed
+                      to: string
+                      description: Mixed can connect to string with conversion
+                message: Port configuration loaded successfully
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ===== WORKFLOWS =====
+  /workflows:
+    get:
+      summary: Get all workflows
+      description: |
+        Retrieve all workflows with optional search filtering and pagination.
+        Returns workflow metadata including nodes, edges, and execution history.
+      tags:
+        - Workflows
+      parameters:
+        - name: search
+          in: query
+          description: Search workflows by name or description
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: tags
+          in: query
+          description: Filter by tags (comma-separated)
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum number of workflows to return
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          description: Number of workflows to skip
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: sort
+          in: query
+          description: Sort field
+          required: false
+          schema:
+            type: string
+            enum:
+              - created_at
+              - updated_at
+              - name
+            default: updated_at
+        - name: order
+          in: query
+          description: Sort direction
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+      responses:
+        '200':
+          description: List of workflows retrieved successfully
+          headers:
+            X-Total-Count:
+              description: Total number of workflows
+              schema:
+                type: integer
+            X-Page-Size:
+              description: Workflows per page
+              schema:
+                type: integer
+            X-Page-Offset:
+              description: Current page offset
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowsResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      summary: Create a new workflow
+      description: |
+        Create a new workflow with the provided name, description, nodes, and edges.
+        The workflow will be assigned a unique UUID and metadata will be automatically generated.
+      tags:
+        - Workflows
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkflowRequest'
+            examples:
+              basic:
+                summary: Basic workflow creation
+                value:
+                  name: My First Workflow
+                  description: A simple workflow for testing
+                  nodes: []
+                  edges: []
+              withNodes:
+                summary: Workflow with nodes
+                value:
+                  name: AI Chat Workflow
+                  description: Chat workflow using OpenAI
+                  nodes:
+                    - id: node-1
+                      type: text_input
+                      position:
+                        x: 100
+                        y: 100
+                      data:
+                        label: User Input
+                        config:
+                          placeholder: Enter your question
+                        metadata:
+                          id: text_input
+                          name: Text Input
+                          category: inputs
+                          version: 1.0.0
+                          inputs: []
+                          outputs:
+                            - id: value
+                              name: Value
+                              type: output
+                              dataType: string
+                  edges: []
+                  tags:
+                    - ai
+                    - chat
+      responses:
+        '201':
+          description: Workflow created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /workflows/{id}:
+    get:
+      summary: Get workflow by ID
+      description: Retrieve a specific workflow with all its nodes, edges, and metadata
+      tags:
+        - Workflows
+      parameters:
+        - name: id
+          in: path
+          description: Workflow UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: '123e4567-e89b-12d3-a456-426614174000'
+      responses:
+        '200':
+          description: Workflow details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      summary: Update workflow
+      description: |
+        Update an existing workflow. All fields are optional - only provided fields will be updated.
+        The updatedAt timestamp will be automatically set to the current time.
+      tags:
+        - Workflows
+      parameters:
+        - name: id
+          in: path
+          description: Workflow UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWorkflowRequest'
+      responses:
+        '200':
+          description: Workflow updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      summary: Delete workflow
+      description: Permanently delete a workflow and all associated data including execution history
+      tags:
+        - Workflows
+      parameters:
+        - name: id
+          in: path
+          description: Workflow UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Workflow deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Workflow deleted successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ===== WORKFLOW VALIDATION =====
+  /workflows/validate:
+    post:
+      summary: Validate workflow
+      description: |
+        Validate a workflow structure without saving it. Checks for:
+        - Valid node connections and port compatibility
+        - Required configuration fields
+        - Circular dependencies
+        - Orphaned nodes
+        - Missing required inputs
+      tags:
+        - Validation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Workflow'
+      responses:
+        '200':
+          description: Validation results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ===== WORKFLOW IMPORT/EXPORT =====
+  /workflows/{id}/export:
+    get:
+      summary: Export workflow
+      description: Export a workflow as JSON or YAML format
+      tags:
+        - Import/Export
+      parameters:
+        - name: id
+          in: path
+          description: Workflow UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: format
+          in: query
+          description: Export format
+          required: false
+          schema:
+            type: string
+            enum:
+              - json
+              - yaml
+            default: json
+      responses:
+        '200':
+          description: Workflow exported successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+            application/x-yaml:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /workflows/import:
+    post:
+      summary: Import workflow
+      description: Import a workflow from JSON format. A new UUID will be assigned to the imported workflow.
+      tags:
+        - Import/Export
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Workflow'
+      responses:
+        '201':
+          description: Workflow imported successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ===== PIPELINE EXECUTION =====
+  /workflow/{workflow_id}/pipelines:
+    get:
+      summary: List workflow pipelines
+      description: Get all pipeline executions for a specific workflow
+      tags:
+        - Pipeline
+      parameters:
+        - name: workflow_id
+          in: path
+          description: Workflow ID or machine name
+          required: true
+          schema:
+            type: string
+        - name: status
+          in: query
+          description: Filter by pipeline status
+          required: false
+          schema:
+            type: string
+            enum:
+              - pending
+              - running
+              - completed
+              - failed
+              - cancelled
+      responses:
+        '200':
+          description: List of pipeline executions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineListResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /pipeline/{id}:
+    get:
+      summary: Get pipeline execution details
+      description: |
+        Retrieve detailed information about a pipeline execution including:
+        - Overall pipeline status
+        - Individual job statuses for each node
+        - Node execution information (execution count, duration, errors)
+        - Job status summary
+      tags:
+        - Pipeline
+      parameters:
+        - name: id
+          in: path
+          description: Pipeline UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Pipeline details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineDetailResponse'
+              example:
+                status: running
+                jobs:
+                  - id: job-1
+                    node_id: node-1
+                    status: completed
+                    execution_count: 5
+                    started: '2024-01-20T10:00:00Z'
+                    completed: '2024-01-20T10:00:05Z'
+                    execution_time: 5000
+                  - id: job-2
+                    node_id: node-2
+                    status: running
+                    execution_count: 3
+                    started: '2024-01-20T10:00:05Z'
+                node_statuses:
+                  node-1:
+                    status: completed
+                    last_executed: '2024-01-20T10:00:05Z'
+                    execution_time: 5000
+                  node-2:
+                    status: running
+                    last_executed: '2024-01-20T10:00:05Z'
+                job_status_summary:
+                  total: 5
+                  pending: 0
+                  running: 1
+                  completed: 3
+                  failed: 1
+                  cancelled: 0
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /pipeline/{id}/execute:
+    post:
+      summary: Execute pipeline
+      description: Start execution of a pipeline
+      tags:
+        - Pipeline
+      parameters:
+        - name: id
+          in: path
+          description: Pipeline UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inputs:
+                  type: object
+                  description: Input values for specific nodes
+                  additionalProperties: true
+                options:
+                  type: object
+                  properties:
+                    timeout:
+                      type: integer
+                      description: Execution timeout in seconds
+                    maxSteps:
+                      type: integer
+                      description: Maximum number of execution steps
+      responses:
+        '202':
+          description: Pipeline execution started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineExecutionResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /pipeline/{id}/stop:
+    post:
+      summary: Stop pipeline execution
+      description: Cancel a running pipeline execution
+      tags:
+        - Pipeline
+      parameters:
+        - name: id
+          in: path
+          description: Pipeline UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Pipeline stopped successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Pipeline cannot be stopped
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /pipeline/{id}/logs:
+    get:
+      summary: Get pipeline execution logs
+      description: Retrieve detailed execution logs for a pipeline
+      tags:
+        - Pipeline
+      parameters:
+        - name: id
+          in: path
+          description: Pipeline UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: level
+          in: query
+          description: Filter by log level
+          required: false
+          schema:
+            type: string
+            enum:
+              - debug
+              - info
+              - warning
+              - error
+      responses:
+        '200':
+          description: Pipeline logs retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LogEntry'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ===== PLAYGROUND =====
+  /workflows/{id}/playground/sessions:
+    get:
+      summary: List playground sessions for a workflow
+      description: |
+        Retrieve all playground sessions associated with a workflow.
+        Sessions are used to test and interact with workflows in an isolated environment.
+      tags:
+        - Playground
+      parameters:
+        - name: id
+          in: path
+          description: Workflow UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          description: Maximum number of sessions to return
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          description: Number of sessions to skip
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: List of playground sessions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaygroundSessionsResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      summary: Create a new playground session
+      description: |
+        Create a new playground session for testing a workflow.
+        The session can be named for easy identification.
+      tags:
+        - Playground
+      parameters:
+        - name: id
+          in: path
+          description: Workflow UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: Optional session name
+                  maxLength: 100
+                  example: Test Session 1
+                metadata:
+                  type: object
+                  description: Optional metadata for the session
+                  additionalProperties: true
+      responses:
+        '201':
+          description: Session created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaygroundSessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # Deprecated since 2.8.0, removed in 3.0 (#3592465): the per-session
+  # Playground paths are aliases of /sessions/{sessionId}. Every response
+  # carries `Deprecation` and `Link: <successor>; rel="successor-version"`.
+  /playground/sessions/{sessionId}:
+    get:
+      summary: Get playground session details
+      description: |
+        Retrieve detailed information about a specific playground session,
+        including its current status and configuration.
+      deprecated: true
+      tags:
+        - Playground
+      parameters:
+        - name: sessionId
+          in: path
+          description: Playground session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Session details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaygroundSessionResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      summary: Delete a playground session
+      description: |
+        Permanently delete a playground session and all its messages.
+        This action cannot be undone.
+      deprecated: true
+      tags:
+        - Playground
+      parameters:
+        - name: sessionId
+          in: path
+          description: Playground session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Session deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Session deleted successfully
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /playground/sessions/{sessionId}/messages:
+    get:
+      summary: Get messages from a playground session
+      description: |
+        Retrieve messages from a playground session with optional filtering.
+        Supports polling via the `since` parameter to fetch only new messages.
+      deprecated: true
+      tags:
+        - Playground
+      parameters:
+        - name: sessionId
+          in: path
+          description: Playground session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: since
+          in: query
+          description: |
+            ISO 8601 timestamp to fetch messages after this time.
+            Used for polling to get only new messages.
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          description: Maximum number of messages to return
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        '200':
+          description: Messages retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaygroundMessagesResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      summary: Send a message to the playground session
+      description: |
+        Send a user message or trigger workflow execution with inputs.
+        This starts or continues the conversation in the playground.
+        
+        The message is created with status "pending" and processing begins immediately
+        (synchronously) or is queued (asynchronously) based on the session's execution mode.
+        The response returns immediately with the message entity, allowing clients to
+        poll the message status endpoint to track processing progress.
+        
+        Messages are processed in sequence order within a session to ensure proper
+        conversation flow. If a previous message is not yet complete, the request
+        will be rejected with a conflict error.
+      deprecated: true
+      tags:
+        - Playground
+      parameters:
+        - name: sessionId
+          in: path
+          description: Playground session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaygroundMessageRequest'
+            examples:
+              chatMessage:
+                summary: Simple chat message
+                value:
+                  content: Hello, can you help me analyze this data?
+              withInputs:
+                summary: Message with additional inputs
+                value:
+                  content: Process this file
+                  inputs:
+                    file_path: /data/input.csv
+                    options:
+                      format: csv
+                      headers: true
+      responses:
+        '200':
+          description: Message sent and workflow execution started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaygroundMessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Session is already executing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /playground/sessions/{sessionId}/messages/{messageId}:
+    get:
+      summary: Get a single message
+      description: |
+        Retrieve a specific message from a playground session by its ID.
+        Returns full message details including status and metadata.
+      deprecated: true
+      tags:
+        - Playground
+      parameters:
+        - name: sessionId
+          in: path
+          description: Playground session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: messageId
+          in: path
+          description: Message UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Message retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaygroundMessageResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /playground/sessions/{sessionId}/messages/{messageId}/status:
+    get:
+      summary: Get message status
+      description: |
+        Retrieve only the status of a message (lightweight endpoint for polling).
+        Useful for checking if message processing is complete without fetching full message data.
+      deprecated: true
+      tags:
+        - Playground
+      parameters:
+        - name: sessionId
+          in: path
+          description: Playground session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: messageId
+          in: path
+          description: Message UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Message status retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                            description: Message unique identifier
+                          status:
+                            $ref: '#/components/schemas/PlaygroundMessageStatus'
+                          sequenceNumber:
+                            type: integer
+                            description: Message sequence number
+                          timestamp:
+                            type: string
+                            format: date-time
+                            description: Message timestamp
+                        required:
+                          - id
+                          - status
+                          - sequenceNumber
+                          - timestamp
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /playground/sessions/{sessionId}/stop:
+    post:
+      summary: Stop playground execution
+      description: |
+        Stop the currently running execution in the playground session.
+        This cancels any pending workflow operations.
+      deprecated: true
+      tags:
+        - Playground
+      parameters:
+        - name: sessionId
+          in: path
+          description: Playground session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Execution stopped successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Execution stopped
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: No execution is running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ===== THE SESSION SURFACE (flowdrop_session, #3592465) =====
+  # One session, addressed by UUID, whichever client created it. Access is
+  # the session entity's: view for reads, delete for DELETE, update plus the
+  # `execute session workflow` permission for turn, stop and reset. An
+  # unknown UUID is a 404 `{error, message, error_code: NOT_FOUND}`.
+  /sessions/{sessionId}:
+    get:
+      summary: Get a session
+      tags:
+        - Sessions
+      parameters:
+        - name: sessionId
+          in: path
+          description: Session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The session row (same shape as the Playground list row)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaygroundSessionResponse'
+        '403':
+          description: Access denied
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      summary: Delete a session and its messages
+      tags:
+        - Sessions
+      parameters:
+        - name: sessionId
+          in: path
+          description: Session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: '`{success: true, data: null}`'
+        '403':
+          description: Access denied
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /sessions/{sessionId}/messages:
+    get:
+      summary: Page a session's messages
+      description: |
+        `{success, data, hasMore, hasOlder, sessionStatus}`, flags at the top
+        level. `before` (scroll back) wins over `latest` (newest page);
+        otherwise the oldest page. `since` is a lower bound on whichever
+        window applies. Non-numeric cursors are ignored.
+      tags:
+        - Sessions
+      parameters:
+        - name: sessionId
+          in: path
+          description: Session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: since
+          in: query
+          description: Forward cursor, a sequence number (live tailing)
+          required: false
+          schema:
+            type: integer
+        - name: before
+          in: query
+          description: Backward cursor, a sequence number (scroll-up history)
+          required: false
+          schema:
+            type: integer
+        - name: latest
+          in: query
+          description: Return the newest page instead of the oldest
+          required: false
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: One page of messages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaygroundMessagesResponse'
+        '403':
+          description: Access denied
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /sessions/{sessionId}/runs:
+    get:
+      summary: List the runs a session started
+      description: |
+        The session's runs, oldest first, each stamped with the workflow
+        version it ran and its named inputs, bounded. `data.workflowVersion`
+        is the session's workflow as it is now (null when the workflow is
+        gone); a run's `workflowVersion` is null for a run started before
+        2.7.0. A client compares the two to tell a run that is stale. The
+        versions are opaque strings: equal means "no node config, edge,
+        interface port or third-party setting changed"; positions, sizes
+        and labels never change one. The session row's `executions` stays
+        the slim id/time/status list.
+      tags:
+        - Sessions
+      parameters:
+        - name: sessionId
+          in: path
+          description: Session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          description: The newest this many runs (still returned oldest first)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: The session's runs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionRunsResponse'
+        '403':
+          description: Access denied
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /sessions/{sessionId}/turn:
+    post:
+      summary: Take a turn
+      description: |
+        Posts the person's message (if any) and runs the session's workflow.
+        Body `{content?, inputs?}`, at least one of the two: a turn on a
+        form-only workflow runs on `inputs` alone and refuses `content`
+        (400 `MESSAGE_NOT_ACCEPTED`). Answers 202 with the turn result; the
+        user's row arrives with the next messages poll.
+      tags:
+        - Sessions
+      parameters:
+        - name: sessionId
+          in: path
+          description: Session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaygroundMessageRequest'
+      responses:
+        '202':
+          description: Turn accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      sessionId:
+                        type: string
+                      userMessageId:
+                        type: integer
+                        nullable: true
+                      pipelineId:
+                        type: string
+                        nullable: true
+                      status:
+                        type: string
+                      assistantMessageIds:
+                        type: array
+                        items:
+                          type: integer
+                      finalAssistantMessageId:
+                        type: integer
+                        nullable: true
+                      finalAssistantMessage:
+                        type: string
+                        nullable: true
+                      artifacts:
+                        type: array
+                        items: {}
+                      outputs:
+                        type: object
+                        additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          description: Access denied (needs update access and `execute session workflow`)
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A turn is already running (`TURN_IN_PROGRESS`) or the session has no workflow (`NO_ASSOCIATED_WORKFLOW`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sessions/{sessionId}/stop:
+    post:
+      summary: Stop the running turn
+      description: Stops a session that is `running` or `awaiting_input`. A waiting session's paused pipeline is cancelled, its pending interrupts are cancelled with it and the session returns to idle.
+      tags:
+        - Sessions
+      parameters:
+        - name: sessionId
+          in: path
+          description: Session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: '`{success: true, data: null}`'
+        '403':
+          description: Access denied
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The session is neither running nor awaiting input (`EXECUTION_NOT_RUNNING`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sessions/{sessionId}/reset:
+    post:
+      summary: Reset a stuck session to idle
+      description: Cancels pending and processing messages and clears pending interrupt state. Answers `{session, resetCount}`.
+      tags:
+        - Sessions
+      parameters:
+        - name: sessionId
+          in: path
+          description: Session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The session row after the reset, and how many messages were reset
+        '403':
+          description: Access denied
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /sessions/{sessionId}/interrupts:
+    get:
+      summary: List a session's pending interrupts
+      description: Each interrupt is filtered by its own view access. Replaces the deprecated `/playground/sessions/{sessionId}/interrupts`.
+      tags:
+        - Sessions
+      parameters:
+        - name: sessionId
+          in: path
+          description: Session UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The pending interrupts
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for authentication
+    SessionAuth:
+      type: apiKey
+      in: cookie
+      name: SESS
+      description: Drupal session cookie
+
+  schemas:
+    # ===== COMMON TYPES =====
+    NodeCategory:
+      type: string
+      enum:
+        - ai
+        - models
+        - inputs
+        - outputs
+        - prompts
+        - processing
+        - logic
+        - data
+        - helpers
+        - tools
+        - vectorstores
+        - embeddings
+        - memories
+        - agents
+        - bundles
+        - input
+        - output
+        - conditional
+        - utility
+        - integration
+      description: Node category for organizing nodes in the sidebar
+
+    NodeDataType:
+      type: string
+      description: |
+        Data type for node ports. The available data types are configured
+        dynamically through the port configuration system.
+      example: mixed
+
+    NodeType:
+      type: string
+      enum:
+        - note
+        - simple
+        - square
+        - tool
+        - gateway
+        - terminal
+        - default
+      description: |
+        Visual rendering type for the node.
+
+        Built-in types:
+        - `note` - Sticky note with markdown support
+        - `simple` - Compact layout with header and description
+        - `square` - Minimal square node with centered icon
+        - `tool` - Specialized node for agent tools
+        - `gateway` - Branching control flow with dynamic branches (uses config.branches)
+        - `terminal` - Circular node for workflow start/end/exit points
+        - `default` - Full-featured workflow node with dynamic port support
+
+        ## Dynamic Port Support
+
+        The `default` and `gateway` node types support dynamic ports:
+
+        - **default**: Supports `config.dynamicInputs` and `config.dynamicOutputs`
+          for user-defined input/output handles
+        - **gateway**: Supports `config.branches` for conditional branching paths
+
+        ## UI Extensions
+
+        All node types support `extensions.ui.hideUnconnectedHandles` to control
+        visibility of unconnected ports.
+
+    NodeExecutionStatus:
+      type: string
+      enum:
+        - idle
+        - pending
+        - running
+        - completed
+        - failed
+        - cancelled
+        - skipped
+      description: Current execution status of a node
+
+    # ===== PORT CONFIGURATION =====
+    PortDataTypeConfig:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the data type
+          example: string
+        name:
+          type: string
+          description: Display name for the data type
+          example: String
+        description:
+          type: string
+          description: Description of the data type
+          example: Text data type
+        color:
+          type: string
+          description: Color for the data type (CSS color value)
+          example: '#3b82f6'
+        category:
+          type: string
+          description: Category grouping for the data type
+          example: primitive
+        aliases:
+          type: array
+          items:
+            type: string
+          description: Alternative names for this data type
+          example:
+            - text
+            - str
+        enabled:
+          type: boolean
+          default: true
+          description: Whether this data type is enabled
+      required:
+        - id
+        - name
+        - color
+
+    PortCompatibilityRule:
+      type: object
+      properties:
+        from:
+          type: string
+          description: Source data type ID (what you're connecting FROM)
+          example: string
+        to:
+          type: string
+          description: Target data type ID (what you're connecting TO)
+          example: mixed
+        description:
+          type: string
+          description: Optional description of why this connection is allowed
+          example: Strings can connect to mixed ports
+      required:
+        - from
+        - to
+
+    PortConfig:
+      type: object
+      properties:
+        version:
+          type: string
+          description: Version of the port configuration
+          example: 1.0.0
+        defaultDataType:
+          type: string
+          description: Default data type to use when none specified
+          example: mixed
+        dataTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortDataTypeConfig'
+          description: Available data types
+        compatibilityRules:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortCompatibilityRule'
+          description: Compatibility rules between data types
+      required:
+        - dataTypes
+        - defaultDataType
+
+    # ===== NODE TYPES =====
+    NodePort:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Port unique identifier
+          example: data
+        name:
+          type: string
+          description: Port display name
+          example: Input Data
+        type:
+          type: string
+          enum:
+            - input
+            - output
+            - metadata
+          description: Port type
+        dataType:
+          $ref: '#/components/schemas/NodeDataType'
+        required:
+          type: boolean
+          default: false
+          description: Whether the port is required
+        description:
+          type: string
+          description: Port description
+          example: Input data for the node
+        defaultValue:
+          description: Default value for the port
+      required:
+        - id
+        - name
+        - type
+        - dataType
+
+    ConfigProperty:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - string
+            - number
+            - boolean
+            - array
+            - object
+            - integer
+        title:
+          type: string
+          description: Display title for the property
+        description:
+          type: string
+          description: Property description
+        default:
+          description: Default value for the property
+        enum:
+          type: array
+          items: {}
+          description: Allowed values for enum properties
+        multiple:
+          type: boolean
+          description: For enum fields, allows multiple selection
+        minimum:
+          type: number
+          description: Minimum value for numeric properties
+        maximum:
+          type: number
+          description: Maximum value for numeric properties
+        minLength:
+          type: integer
+          description: Minimum length for string properties
+        maxLength:
+          type: integer
+          description: Maximum length for string properties
+        pattern:
+          type: string
+          description: Regex pattern for string validation
+        format:
+          type: string
+          description: Special formats (multiline for textarea, hidden to hide field)
+          enum:
+            - multiline
+            - hidden
+            - email
+            - uri
+            - date
+            - date-time
+        items:
+          $ref: '#/components/schemas/ConfigProperty'
+        properties:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ConfigProperty'
+      required:
+        - type
+
+    ConfigSchema:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - object
+        properties:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ConfigProperty'
+          description: Configuration properties
+        required:
+          type: array
+          items:
+            type: string
+          description: Required property names
+        additionalProperties:
+          type: boolean
+          default: false
+      required:
+        - type
+        - properties
+
+    # ===== DYNAMIC PORT CONFIGURATION =====
+    DynamicPort:
+      type: object
+      description: |
+        Dynamic port configuration for user-defined inputs/outputs.
+        These are defined in the node's config and allow users to create
+        custom input/output handles at runtime, similar to gateway branches.
+
+        Dynamic ports are stored in `config.dynamicInputs` and `config.dynamicOutputs`
+        arrays and are rendered alongside static ports defined in the node metadata.
+      properties:
+        name:
+          type: string
+          description: Unique identifier for the port (used for handle IDs and connections)
+          example: custom_input_1
+        label:
+          type: string
+          description: Display label shown in the UI
+          example: Custom Input
+        description:
+          type: string
+          description: Description of what this port accepts/provides
+          example: Additional input data for processing
+        dataType:
+          $ref: '#/components/schemas/NodeDataType'
+          description: Data type for the port (affects color and connection validation)
+        required:
+          type: boolean
+          default: false
+          description: Whether this port is required for execution
+      required:
+        - name
+        - label
+        - dataType
+      example:
+        name: custom_data
+        label: Custom Data
+        description: Additional JSON data input
+        dataType: json
+        required: false
+
+    # ===== GATEWAY BRANCH CONFIGURATION =====
+    Branch:
+      type: object
+      description: |
+        Branch configuration for gateway nodes.
+        Branches define conditional output paths in gateway/switch nodes.
+        Each branch creates an output handle that can be connected to downstream nodes.
+
+        Branches are stored in `config.branches` array and support dynamic addition/removal
+        through the node configuration panel.
+      properties:
+        name:
+          type: string
+          description: Unique identifier for the branch (used as handle ID)
+          example: case_1
+        label:
+          type: string
+          description: Display label shown in the UI
+          example: Case 1
+        description:
+          type: string
+          description: Description of when this branch is activated
+          example: Triggered when condition A is met
+        condition:
+          type: string
+          description: Optional condition expression for this branch
+          example: 'value > 10'
+        isDefault:
+          type: boolean
+          default: false
+          description: Whether this is the default/fallback branch
+      required:
+        - name
+        - label
+      example:
+        name: high_priority
+        label: High Priority
+        description: Route for high priority items
+        condition: "priority === 'high'"
+        isDefault: false
+
+    NodeUIExtensions:
+      type: object
+      description: |
+        UI-related extension settings for nodes.
+        Used to control visual behavior in the workflow editor.
+
+        These settings can be defined at two levels:
+        1. **Node Type Level** (`metadata.extensions.ui`): Default settings for all instances
+        2. **Instance Level** (`data.extensions.ui`): Override for specific node instances
+
+        Instance-level settings take precedence over type-level defaults.
+      properties:
+        hideUnconnectedHandles:
+          type: boolean
+          description: |
+            Show/hide unconnected handles (ports) to reduce visual noise.
+            When true, only ports with active connections are displayed.
+            Useful for nodes with many optional ports.
+          example: true
+        style:
+          type: object
+          additionalProperties: true
+          description: Custom styles or theme overrides
+          example:
+            opacity: 0.8
+            borderRadius: 8
+      additionalProperties: true
+
+    NodeExtensions:
+      type: object
+      description: |
+        Custom extension properties for 3rd party integrations.
+        Allows storing additional configuration and UI state data.
+
+        Use namespaced keys (e.g., "myapp:analytics", "acme:settings") to avoid conflicts
+        between different integrations.
+      properties:
+        ui:
+          $ref: '#/components/schemas/NodeUIExtensions'
+      additionalProperties: true
+      example:
+        ui:
+          hideUnconnectedHandles: true
+          style:
+            opacity: 0.8
+        'myapp:analytics':
+          trackUsage: true
+          customField: value
+
+    NodeMetadata:
+      type: object
+      description: |
+        Complete metadata for a node type including ports, configuration schema, and extensions.
+
+        ## Dynamic Port Support
+
+        Nodes can support user-defined dynamic ports through their configSchema:
+        - Add `dynamicInputs` array property to allow custom input handles
+        - Add `dynamicOutputs` array property to allow custom output handles
+        - Add `branches` array property for gateway nodes with conditional paths
+
+        ## Extensions Support
+
+        The `extensions` property allows storing UI settings and 3rd party data:
+        - Use `extensions.ui.hideUnconnectedHandles` to hide unconnected ports by default
+        - Use namespaced keys for custom integrations (e.g., "myapp:settings")
+      properties:
+        id:
+          type: string
+          description: Node type unique identifier
+          example: calculator
+        name:
+          type: string
+          description: Node type display name
+          example: Calculator
+        type:
+          $ref: '#/components/schemas/NodeType'
+        supportedTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeType'
+          description: Array of supported rendering types
+        description:
+          type: string
+          description: Node type description
+          example: Perform mathematical operations on input data
+        category:
+          $ref: '#/components/schemas/NodeCategory'
+        version:
+          type: string
+          description: Node type version
+          example: 1.0.0
+        icon:
+          type: string
+          description: Icon identifier (Material Design Icons)
+          example: mdi:calculator
+        color:
+          type: string
+          description: Node color (CSS color value)
+          example: '#3b82f6'
+        inputs:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodePort'
+          description: |
+            Static input ports defined by the node type.
+            Additional dynamic inputs can be added via config.dynamicInputs.
+        outputs:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodePort'
+          description: |
+            Static output ports defined by the node type.
+            Additional dynamic outputs can be added via config.dynamicOutputs.
+            For gateway nodes, branches create additional output handles.
+        configSchema:
+          $ref: '#/components/schemas/ConfigSchema'
+        tags:
+          type: array
+          items:
+            type: string
+          description: Node tags for search and filtering
+          example:
+            - math
+            - calculation
+            - processing
+        extensions:
+          $ref: '#/components/schemas/NodeExtensions'
+          description: |
+            Default extension properties for all instances of this node type.
+            Can be overridden at the instance level via WorkflowNode.data.extensions.
+      required:
+        - id
+        - name
+        - description
+        - category
+        - version
+        - inputs
+        - outputs
+
+    # ===== WORKFLOW TYPES =====
+    Position:
+      type: object
+      properties:
+        x:
+          type: number
+          description: X coordinate
+          example: 100
+        y:
+          type: number
+          description: Y coordinate
+          example: 200
+      required:
+        - x
+        - y
+
+    # ===== NODE CONFIGURATION =====
+    NodeConfig:
+      type: object
+      description: |
+        Node configuration values containing all user-configured settings for a node instance.
+
+        This object stores configuration based on the node type's `configSchema` and is used by
+        the backend to:
+        - **Store and retrieve** node configuration persistently
+        - **Pass values** to node processors during workflow execution
+        - **Persist state** across sessions
+
+        ## Standard Properties
+
+        Any property defined in the node's `configSchema` (e.g., model, temperature, apiKey).
+        The schema defines the type, validation rules, and default values for each property.
+
+        ## Special Properties (Dynamic Ports)
+
+        In addition to standard configuration, the config object may contain special arrays
+        that define dynamic ports for the node:
+
+        - **`dynamicInputs`**: Array of DynamicPort for user-defined input handles
+        - **`dynamicOutputs`**: Array of DynamicPort for user-defined output handles
+        - **`branches`**: Array of Branch for gateway node conditional output paths
+
+        These dynamic configuration values generate additional handles on the node
+        that can be connected to other nodes in the workflow.
+      properties:
+        dynamicInputs:
+          type: array
+          items:
+            $ref: '#/components/schemas/DynamicPort'
+          description: User-defined dynamic input ports that appear as additional input handles
+        dynamicOutputs:
+          type: array
+          items:
+            $ref: '#/components/schemas/DynamicPort'
+          description: User-defined dynamic output ports that appear as additional output handles
+        branches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Branch'
+          description: Gateway node branches that define conditional output paths
+      additionalProperties: true
+      example:
+        model: gpt-4o-mini
+        temperature: 0.7
+        maxTokens: 1000
+        apiKey: sk-...
+        dynamicInputs:
+          - name: extra_data
+            label: Extra Data
+            dataType: json
+            required: false
+        dynamicOutputs:
+          - name: result
+            label: Result
+            dataType: string
+        branches:
+          - name: success
+            label: Success
+            condition: 'status === 200'
+          - name: error
+            label: Error
+            isDefault: true
+
+    NodeExecutionInfo:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/NodeExecutionStatus'
+        executionCount:
+          type: integer
+          description: Total number of times this node has been executed
+          example: 5
+        lastExecuted:
+          type: string
+          format: date-time
+          description: Last execution timestamp
+        lastExecutionDuration:
+          type: integer
+          description: Last execution duration in milliseconds
+          example: 1500
+        lastError:
+          type: string
+          description: Last error message if execution failed
+        isExecuting:
+          type: boolean
+          description: Whether the node is currently being executed
+      required:
+        - status
+        - executionCount
+        - isExecuting
+
+    WorkflowNode:
+      type: object
+      description: |
+        Represents a node instance in a workflow.
+
+        Each node instance contains:
+        - Position on the canvas
+        - Display data (label)
+        - Configuration values (config) - user-defined settings
+        - Metadata from the node type definition
+        - Optional execution state and extensions
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Node instance UUID
+        type:
+          type: string
+          description: Node type ID (references NodeMetadata.id)
+          example: calculator
+        position:
+          $ref: '#/components/schemas/Position'
+        deletable:
+          type: boolean
+          default: true
+        data:
+          type: object
+          properties:
+            label:
+              type: string
+              description: Node instance label
+              example: Math Calculator
+            config:
+              $ref: '#/components/schemas/NodeConfig'
+            metadata:
+              $ref: '#/components/schemas/NodeMetadata'
+            isProcessing:
+              type: boolean
+              description: Whether the node is currently processing
+            error:
+              type: string
+              description: Error message if node execution failed
+            nodeId:
+              type: string
+              description: Alternative node ID
+            executionInfo:
+              $ref: '#/components/schemas/NodeExecutionInfo'
+            extensions:
+              $ref: '#/components/schemas/NodeExtensions'
+              description: |
+                Per-instance extension properties for 3rd party integrations.
+                Overrides or extends the node type extensions defined in metadata.extensions.
+                Use for instance-specific UI states or custom data.
+
+                Common use cases:
+                - `extensions.ui.hideUnconnectedHandles`: Hide ports without connections
+                - `extensions.ui.style`: Custom styling for this node instance
+          required:
+            - label
+            - config
+            - metadata
+      required:
+        - id
+        - type
+        - position
+        - data
+
+    WorkflowEdge:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Edge UUID
+        source:
+          type: string
+          format: uuid
+          description: Source node UUID
+        target:
+          type: string
+          format: uuid
+          description: Target node UUID
+        sourceHandle:
+          type: string
+          description: Source port ID
+        targetHandle:
+          type: string
+          description: Target port ID
+        type:
+          type: string
+          description: Connection line type
+          enum:
+            - default
+            - straight
+            - step
+            - smoothstep
+        selectable:
+          type: boolean
+          default: true
+        deletable:
+          type: boolean
+          default: true
+        data:
+          type: object
+          properties:
+            label:
+              type: string
+              description: Edge label
+            condition:
+              type: string
+              description: Conditional expression for conditional edges
+            metadata:
+              type: object
+              description: Edge metadata for API and persistence
+              properties:
+                edgeType:
+                  type: string
+                  enum:
+                    - trigger
+                    - tool
+                    - data
+                  description: Edge type for visual styling
+                sourcePortDataType:
+                  type: string
+                  description: Data type of the source output port (e.g., tool, string, number)
+            isToolConnection:
+              type: boolean
+              description: Whether this is a tool connection (deprecated, use metadata.edgeType instead)
+            targetNodeType:
+              type: string
+              description: Target node type
+            targetCategory:
+              type: string
+              description: Target node category
+      required:
+        - id
+        - source
+        - target
+
+    WorkflowMetadata:
+      type: object
+      properties:
+        version:
+          type: string
+          description: Workflow version
+          example: 1.0.0
+        createdAt:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updatedAt:
+          type: string
+          format: date-time
+          description: Last update timestamp
+        author:
+          type: string
+          description: Workflow author
+          example: admin
+        tags:
+          type: array
+          items:
+            type: string
+          description: Workflow tags
+          example:
+            - ai
+            - production
+        versionId:
+          type: string
+          description: Version control ID
+        updateNumber:
+          type: integer
+          description: Update sequence number
+      required:
+        - version
+        - createdAt
+        - updatedAt
+
+    Workflow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Workflow UUID
+        name:
+          type: string
+          description: Workflow name
+          example: My AI Workflow
+          maxLength: 200
+        description:
+          type: string
+          description: Workflow description
+          maxLength: 1000
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowNode'
+          description: Workflow nodes
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowEdge'
+          description: Workflow edges
+        metadata:
+          $ref: '#/components/schemas/WorkflowMetadata'
+      required:
+        - id
+        - name
+        - nodes
+        - edges
+        - metadata
+
+    # ===== REQUEST/RESPONSE TYPES =====
+    CreateWorkflowRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Workflow name
+          minLength: 1
+          maxLength: 200
+          example: My First Workflow
+        description:
+          type: string
+          description: Workflow description
+          maxLength: 1000
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowNode'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowEdge'
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 50
+          maxItems: 20
+      required:
+        - name
+
+    UpdateWorkflowRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Workflow name
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          description: Workflow description
+          maxLength: 1000
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowNode'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowEdge'
+        metadata:
+          type: object
+          properties:
+            tags:
+              type: array
+              items:
+                type: string
+                maxLength: 50
+              maxItems: 20
+            author:
+              type: string
+              maxLength: 100
+
+    # ===== RESPONSE TYPES =====
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Whether the request was successful
+        data:
+          description: Response data (type varies by endpoint)
+        message:
+          type: string
+          description: Response message
+        error:
+          type: string
+          description: Error message (if any)
+
+    NodesResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/NodeMetadata'
+
+    NodeTypeResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/NodeMetadata'
+
+    PortConfigResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PortConfig'
+
+    WorkflowsResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Workflow'
+
+    WorkflowResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/Workflow'
+
+    ValidationResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                valid:
+                  type: boolean
+                  description: Whether the workflow is valid
+                errors:
+                  type: array
+                  items:
+                    type: string
+                  description: Validation errors
+                warnings:
+                  type: array
+                  items:
+                    type: string
+                  description: Validation warnings
+                suggestions:
+                  type: array
+                  items:
+                    type: string
+                  description: Improvement suggestions
+
+    # ===== PIPELINE TYPES =====
+    JobStatus:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Job UUID
+        node_id:
+          type: string
+          description: Node instance UUID
+        status:
+          $ref: '#/components/schemas/NodeExecutionStatus'
+        execution_count:
+          type: integer
+          description: Number of times executed
+        started:
+          type: string
+          format: date-time
+          description: Job start time
+        completed:
+          type: string
+          format: date-time
+          description: Job completion time
+        execution_time:
+          type: integer
+          description: Execution time in milliseconds
+        error_message:
+          type: string
+          description: Error message if failed
+
+    NodeStatus:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/NodeExecutionStatus'
+        last_executed:
+          type: string
+          format: date-time
+        execution_time:
+          type: integer
+          description: Last execution time in milliseconds
+        error:
+          type: string
+          description: Last error message
+
+    JobStatusSummary:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: Total number of jobs
+        pending:
+          type: integer
+          description: Number of pending jobs
+        running:
+          type: integer
+          description: Number of running jobs
+        completed:
+          type: integer
+          description: Number of completed jobs
+        failed:
+          type: integer
+          description: Number of failed jobs
+        cancelled:
+          type: integer
+          description: Number of cancelled jobs
+      required:
+        - total
+        - pending
+        - running
+        - completed
+        - failed
+        - cancelled
+
+    PipelineDetailResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - pending
+            - running
+            - completed
+            - failed
+            - cancelled
+          description: Overall pipeline status
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobStatus'
+          description: Individual job statuses
+        node_statuses:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/NodeStatus'
+          description: Node execution statuses keyed by node ID
+        job_status_summary:
+          $ref: '#/components/schemas/JobStatusSummary'
+      required:
+        - status
+        - jobs
+        - node_statuses
+        - job_status_summary
+
+    PipelineListResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  workflow_id:
+                    type: string
+                  status:
+                    type: string
+                  created:
+                    type: string
+                    format: date-time
+                  updated:
+                    type: string
+                    format: date-time
+
+    PipelineExecutionResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                pipeline_id:
+                  type: string
+                  format: uuid
+                status:
+                  type: string
+                  enum:
+                    - pending
+                    - running
+                message:
+                  type: string
+
+    LogEntry:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          description: Log entry timestamp
+        level:
+          type: string
+          enum:
+            - debug
+            - info
+            - warning
+            - error
+          description: Log level
+        message:
+          type: string
+          description: Log message
+        node_id:
+          type: string
+          description: Associated node ID
+        context:
+          type: object
+          additionalProperties: true
+          description: Additional context data
+
+    ErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            success:
+              type: boolean
+              example: false
+            error:
+              type: string
+              description: Error message
+            code:
+              type: string
+              description: Error code
+            details:
+              type: object
+              description: Additional error details
+
+    # ===== PLAYGROUND TYPES =====
+    PlaygroundSessionStatus:
+      type: string
+      enum:
+        - idle
+        - running
+        - completed
+        - failed
+      description: Current status of a playground session
+
+    PlaygroundMessageRole:
+      type: string
+      enum:
+        - user
+        - assistant
+        - system
+        - log
+      description: |
+        Role of the message sender:
+        - `user`: Message from the user
+        - `assistant`: Response from the workflow/AI
+        - `system`: System notifications
+        - `log`: Execution log entries
+
+    PlaygroundMessageLevel:
+      type: string
+      enum:
+        - info
+        - warning
+        - error
+        - debug
+      description: Log level for log-type messages
+
+    PlaygroundMessageStatus:
+      type: string
+      enum:
+        - pending
+        - processing
+        - completed
+        - failed
+        - cancelled
+      description: |
+        Processing status of the message:
+        - `pending`: Message created, waiting to be processed
+        - `processing`: Message is currently being processed
+        - `completed`: Message processing completed successfully
+        - `failed`: Message processing failed
+        - `cancelled`: Message processing was cancelled
+
+    PlaygroundSession:
+      type: object
+      description: |
+        A playground session represents an isolated test environment for a workflow.
+        Sessions maintain conversation history and allow interactive testing.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Session unique identifier
+        workflowId:
+          type: string
+          format: uuid
+          description: Associated workflow ID
+        name:
+          type: string
+          description: Session display name
+          example: Test Session 1
+        status:
+          $ref: '#/components/schemas/PlaygroundSessionStatus'
+        createdAt:
+          type: string
+          format: date-time
+          description: Session creation timestamp
+        updatedAt:
+          type: string
+          format: date-time
+          description: Last activity timestamp
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Custom session metadata
+        thirdPartySettings:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: true
+          description: |
+            Settings other modules keep on the session, by module name. The
+            Playground stamps `flowdrop_playground.created: true` on sessions
+            it creates. An empty object when there are none.
+          example:
+            flowdrop_playground:
+              created: true
+      required:
+        - id
+        - workflowId
+        - name
+        - status
+        - createdAt
+        - updatedAt
+
+    PlaygroundMessage:
+      type: object
+      description: |
+        A message in a playground session. Messages can be user inputs,
+        assistant responses, system notifications, or execution logs.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Message unique identifier
+        sessionId:
+          type: string
+          format: uuid
+          description: Parent session ID
+        role:
+          $ref: '#/components/schemas/PlaygroundMessageRole'
+        content:
+          type: string
+          description: Message content
+        timestamp:
+          type: string
+          format: date-time
+          description: Message timestamp
+        status:
+          $ref: '#/components/schemas/PlaygroundMessageStatus'
+        sequenceNumber:
+          type: integer
+          description: Sequential number for ordering messages within a session
+          minimum: 1
+        parentMessageId:
+          type: string
+          format: uuid
+          description: Parent message ID (for linking user message to assistant response)
+          nullable: true
+        executionId:
+          type: string
+          description: Workflow execution ID that generated this message
+          nullable: true
+        nodeId:
+          type: string
+          description: Associated node ID (for log messages)
+          nullable: true
+        metadata:
+          type: object
+          properties:
+            level:
+              $ref: '#/components/schemas/PlaygroundMessageLevel'
+            duration:
+              type: integer
+              description: Execution duration in milliseconds
+            nodeLabel:
+              type: string
+              description: Human-readable node label
+            outputs:
+              type: object
+              additionalProperties: true
+              description: Node output data
+          additionalProperties: true
+          description: Additional message metadata
+      required:
+        - id
+        - sessionId
+        - role
+        - content
+        - timestamp
+        - status
+        - sequenceNumber
+      example:
+        id: msg-123e4567-e89b-12d3-a456-426614174000
+        sessionId: sess-123e4567-e89b-12d3-a456-426614174000
+        role: assistant
+        content: I've analyzed your data and found 3 patterns.
+        timestamp: '2024-01-20T10:30:00Z'
+        status: completed
+        sequenceNumber: 2
+        parentMessageId: msg-123e4567-e89b-12d3-a456-426614174001
+        executionId: exec-abc123
+        nodeId: node-ai-analyzer
+        metadata:
+          duration: 2500
+          nodeLabel: AI Analyzer
+
+    PlaygroundInputField:
+      type: object
+      description: |
+        Input field derived from workflow input nodes.
+        Used to auto-generate input forms in the playground.
+      properties:
+        nodeId:
+          type: string
+          description: Source node ID
+        fieldId:
+          type: string
+          description: Field identifier
+        label:
+          type: string
+          description: Display label
+        type:
+          type: string
+          description: Field data type
+        defaultValue:
+          description: Default value from node config
+        required:
+          type: boolean
+          description: Whether the field is required
+        schema:
+          $ref: '#/components/schemas/ConfigProperty'
+          description: JSON Schema for the field
+      required:
+        - nodeId
+        - fieldId
+        - label
+        - type
+        - required
+
+    PlaygroundMessageRequest:
+      type: object
+      description: Request body for sending a message to the playground
+      properties:
+        content:
+          type: string
+          description: Message content (typically user input)
+          maxLength: 10000
+        inputs:
+          type: object
+          additionalProperties: true
+          description: Additional input values for workflow nodes
+      required:
+        - content
+
+    # ===== PLAYGROUND RESPONSE TYPES =====
+    PlaygroundSessionResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PlaygroundSession'
+
+    PlaygroundSessionsResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/PlaygroundSession'
+
+    PlaygroundMessageResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PlaygroundMessage'
+
+    SessionRun:
+      type: object
+      description: One run a session started (the pipeline id is the message's execution id).
+      properties:
+        id:
+          type: string
+          description: The pipeline id
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          description: The pipeline status (`pending`, `running`, `paused`, `completed`, `failed`, `cancelled`), or `unknown` when the pipeline is gone
+        workflowVersion:
+          type: string
+          nullable: true
+          description: The workflow version the run started on; null for a run started before 2.7.0
+        message:
+          type: string
+          nullable: true
+          description: The person's message that started the run, cut to 500 characters
+        inputs:
+          type: object
+          description: The named inputs the turn was started with (`{}` when none). Long strings, long lists and deep nesting are cut and the cut is marked in place; at most about 2 KB.
+          additionalProperties: true
+        inputsTruncated:
+          type: boolean
+          description: Whether anything in `inputs` was cut
+
+    SessionRunsResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                workflowVersion:
+                  type: string
+                  nullable: true
+                  description: The session's workflow as it is now
+                runs:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SessionRun'
+
+    PlaygroundMessagesResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/PlaygroundMessage'
+            hasMore:
+              type: boolean
+              description: Whether there are more messages to fetch
+            sessionStatus:
+              $ref: '#/components/schemas/PlaygroundSessionStatus'
+              description: Current session status (useful for polling)
+
+  responses:
+    BadRequest:
+      description: Bad request - invalid parameters or request body
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error: Invalid request parameters
+            code: VALIDATION_ERROR
+            details:
+              field: name
+              message: Name is required
+
+    Unauthorized:
+      description: Unauthorized - authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error: Authentication required
+            code: UNAUTHORIZED
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error: Resource not found
+            code: NOT_FOUND
+
+    ValidationError:
+      description: Validation error - request data failed validation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error: Validation failed
+            code: VALIDATION_ERROR
+            details:
+              errors:
+                - "Node 'node-1' has invalid configuration"
+                - "Edge 'edge-1' connects to non-existent node"
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error: Internal server error
+            code: INTERNAL_ERROR
+
+tags:
+  - name: System
+    description: System health and status endpoints
+  - name: Node Types
+    description: Node type discovery and metadata endpoints
+  - name: Configuration
+    description: System configuration endpoints including port configuration
+  - name: Workflows
+    description: Workflow CRUD operations
+  - name: Pipeline
+    description: Pipeline execution and monitoring
+  - name: Playground
+    description: Interactive workflow testing and chat interface
+  - name: Validation
+    description: Workflow validation
+  - name: Import/Export
+    description: Workflow import and export operations

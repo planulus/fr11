@@ -1,0 +1,29 @@
+description: >
+  The two evaluator families read the same context differently. Extraction
+  engines (property_path, jsonpath) treat it as data-to-query: a plain list
+  is addressable by index. Transformation engines (expression_language,
+  twig) treat it as a variable map: a list contributes no usable variable
+  names, so its elements are unreachable — expression_language throws on
+  the unknown identifier, twig silently blanks it.
+
+covers:
+  - "spec-registry: LANG-1 (extraction queries data, transformation reads variables)"
+
+context:
+  - alpha
+  - beta
+
+engines:
+  property_path:
+    expression: '[0]'
+    result: alpha
+  jsonpath:
+    expression: '$[1]'
+    result: beta
+  expression_language:
+    expression: first
+    throws:
+      message_contains: 'Expression syntax error'
+  twig:
+    expression: '{{ first }}'
+    result: ''

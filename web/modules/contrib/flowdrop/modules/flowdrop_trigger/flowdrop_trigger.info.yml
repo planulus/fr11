@@ -1,0 +1,19 @@
+name: 'FlowDrop Trigger'
+type: module
+description: 'Event-driven workflow triggering for FlowDrop. Automatically execute workflows when Drupal entities are created, updated, deleted, or when users log in/out.'
+package: FlowDrop
+core_version_requirement: ^11.3
+lifecycle: stable
+
+dependencies:
+  - flowdrop:flowdrop
+  - flowdrop:flowdrop_node_type
+  - flowdrop:flowdrop_orchestration
+  - flowdrop:flowdrop_workflow
+  - flowdrop:flowdrop_runtime
+  - flowdrop:flowdrop_pipeline
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

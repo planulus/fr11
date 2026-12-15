@@ -1,0 +1,45 @@
+name: Status Badge
+status: stable
+description: 'Displays a status indicator badge. Used for workflow status, connection status, execution state, etc.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - label
+  properties:
+    label:
+      type: string
+      title: Label
+      description: 'The badge text (e.g., "Active", "Connected", "Running")'
+    variant:
+      type: string
+      title: Variant
+      description: 'The visual style variant'
+      enum:
+        - success
+        - warning
+        - error
+        - info
+        - neutral
+      default: neutral
+    size:
+      type: string
+      title: Size
+      description: 'Badge size'
+      enum:
+        - sm
+        - md
+      default: md
+    dot:
+      type: boolean
+      title: Show Dot
+      description: 'Show a colored dot indicator'
+      default: false
+
+libraryOverrides:
+  css:
+    component:
+      status-badge.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

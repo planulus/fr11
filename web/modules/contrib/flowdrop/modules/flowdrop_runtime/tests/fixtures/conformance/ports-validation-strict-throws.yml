@@ -1,0 +1,59 @@
+description: >
+  Strict value validation, end to end: a non-NULL resolved value is checked
+  against the plugin schema's constraints and a violation aborts the node.
+  The invalid value arrives over a WIRE — an upstream output emits "medium"
+  into an enum-constrained input — because launch validation (R6) already
+  refuses an invalid CONFIG value before the resolver ever runs; the
+  resolver's strict check is what guards runtime-delivered values, which no
+  launch-time rule can see. ParameterResolver raises
+  ParameterValidationException, the run fails, and no processor sees the
+  invalid value. The full constraint matrix (type/enum/numeric/string/array,
+  and NULL skipping all of it) is pinned per-constraint by
+  ParameterResolverValidationTest.
+
+covers:
+  - "spec-registry: CFG-10 (strict validation of non-NULL values throws)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      level:
+        type: string
+        enum: [low, high]
+    parameters:
+      level:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: validation_strict_throws
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-level
+
+runtime:
+  node_outputs:
+    source: { result: medium }
+
+expect:
+  status: failed
+  error:
+    type: ParameterValidationException
+    parameter: level

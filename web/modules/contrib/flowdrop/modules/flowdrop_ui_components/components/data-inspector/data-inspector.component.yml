@@ -1,0 +1,74 @@
+name: Data Inspector
+status: stable
+description: 'Explores JSON data in tabs, as a lazy tree, a text view or highlighted raw JSON, with search, copy and value hints. Server-rendered as plain pretty-printed JSON, which is also the no-JavaScript fallback. Replaces data-viewer.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - tabs
+  properties:
+    tabs:
+      type: array
+      title: Tabs
+      description: 'One entry per tab. json is already pretty-printed.'
+      items:
+        type: object
+        required:
+          - id
+          - label
+          - json
+        properties:
+          id:
+            type: string
+            description: 'A unique tab id'
+          label:
+            type: string
+            description: 'The tab label'
+          json:
+            type: string
+            description: 'The pretty-printed JSON text to show'
+          empty_text:
+            type: string
+            description: 'Shown when the JSON is an empty list or object'
+          note:
+            type: string
+            description: 'A short plain-text note above the data'
+    default_tab:
+      type: string
+      title: Default tab
+      description: 'The id of the tab shown first; the first tab when omitted'
+    label:
+      type: string
+      title: Label
+      description: 'The accessible name of the tab list; Data when omitted'
+    hints:
+      type: object
+      title: Hints
+      description: 'Top-level key to link chip. Leave the prop out when there are none.'
+      additionalProperties:
+        type: object
+        required:
+          - label
+        properties:
+          label:
+            type: string
+          url:
+            type: string
+    timezone:
+      type: string
+      title: Time zone
+      description: 'The time zone for timestamp hints, for example Europe/Berlin'
+      default: 'UTC'
+    max_height:
+      type: string
+      title: Max Height
+      description: 'Maximum height of the data area (CSS value)'
+      default: '560px'
+
+libraryOverrides:
+  dependencies:
+    - flowdrop_ui_components/theme-layer
+    - core/once
+    - core/drupal
+    - flowdrop_ui_components/markdown

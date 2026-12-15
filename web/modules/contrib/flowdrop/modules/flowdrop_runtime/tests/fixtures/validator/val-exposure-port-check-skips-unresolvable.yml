@@ -1,0 +1,57 @@
+description: >
+  The port-declaration check (R4.d) needs a plugin, so it is skipped for a
+  node that has none to consult — an unknown node type (R9 reports it) and an
+  anchor-less node (nothing reports it; it is legitimate). The skip is
+  NARROW: it covers the port check and nothing else, so the entry's name
+  format (R4.a) is still decided from the entry alone and still reported. The
+  author reads R9 and the name complaint, never an "undeclared port" verdict
+  derived from a schema that does not exist.
+
+covers:
+  - "spec-registry: R4.d (port check skips an unresolvable plugin, anchor-less node included)"
+  - "spec-registry: R4.a (the skip does not swallow the name-format check)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_exposure_port_check_skips_unresolvable
+  nodes:
+    - id: phantom
+      type: no_such_node_type
+      data:
+        config: {}
+    - id: notes
+      type: ""
+      data:
+        config: {}
+  edges: []
+  input_ports:
+    - name: "Bad Name"
+      node_id: phantom
+      port: no_such_port
+    - name: fine
+      node_id: notes
+      port: no_such_port
+
+expect:
+  launch:
+    refused: true
+    rule: [R9, R4_NAME_FORMAT]
+    ports: [phantom, schema.input.0]
+    # Neither entry is charged with an undeclared port, and the anchor-less
+    # node draws no complaint of any kind.
+    ports_absent: [schema.input.1, notes]
+    rules_absent: [R4_PORT_MISSING, R4_NODE_MISSING, R1]

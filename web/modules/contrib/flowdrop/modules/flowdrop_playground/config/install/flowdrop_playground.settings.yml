@@ -1,0 +1,16 @@
+# Default settings for FlowDrop Playground module.
+
+# Auto-run workflows on page load when they have no chat input node.
+# When enabled, workflows without a chat input node will automatically
+# execute when the playground page loads. Ships disabled: rendering a
+# page must not start a workflow execution by itself.
+auto_run: false
+
+# Post one log row into the session per finished job. A storage lever: a
+# loop with 500 iterations writes 500+ rows, and hiding them in the client
+# does not stop them being written.
+persist_job_logs: true
+
+# Which Playground notices go into the session: full (every notice),
+# outcome_only (all but "started"), none.
+notice_level: full

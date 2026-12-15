@@ -1,0 +1,19 @@
+description: >
+  jsonpath validate() only inspects expressions that sniff as JSONPath
+  (trimmed string starting with "$"); anything else is "accepted as a
+  property path fallback" without any syntax check at all — arbitrary
+  garbage validates TRUE. At evaluation time the same garbage resolves
+  nothing and yields NULL (the evaluator passes no default), so the
+  validator's TRUE promises exactly nothing.
+
+covers:
+  - "spec-registry: LANG-12 (jsonpath validate() returns TRUE unconditionally for non-$ paths)"
+
+context:
+  a: 1
+
+engines:
+  jsonpath:
+    expression: '!! not a valid path !!'
+    validate: true
+    result: null

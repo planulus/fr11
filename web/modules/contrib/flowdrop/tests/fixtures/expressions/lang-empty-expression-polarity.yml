@@ -1,0 +1,25 @@
+description: >
+  The empty expression has divergent polarity across the two families.
+  Transformation engines (expression_language, twig) short-circuit to NULL
+  — nothing to compute means no value, and twig's usual always-a-string
+  guarantee does not apply. Extraction engines (property_path, jsonpath)
+  short-circuit to the context unchanged — an empty path selects the root.
+
+covers:
+  - "spec-registry: LANG-3 (empty-expression polarity: NULL vs context)"
+
+expression: ''
+context:
+  keep: me
+
+engines:
+  expression_language:
+    result: null
+  twig:
+    result: null
+  property_path:
+    result:
+      keep: me
+  jsonpath:
+    result:
+      keep: me

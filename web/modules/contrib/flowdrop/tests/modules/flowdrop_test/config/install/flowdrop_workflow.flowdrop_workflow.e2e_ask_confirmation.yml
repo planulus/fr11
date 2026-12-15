@@ -1,0 +1,187 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - flowdrop_node_processor
+id: e2e_ask_confirmation
+label: 'E2E Ask Confirmation'
+description: ''
+nodes:
+  -
+    id: confirmation.1
+    position:
+      x: -60
+      'y': 580
+    data:
+      label: Confirmation
+      config:
+        message: 'Do you want to continue?'
+        confirm_label: 'Yes'
+        cancel_label: 'No'
+        branches:
+          -
+            name: 'True'
+            value: true
+          -
+            name: 'False'
+            value: false
+      metadata:
+        node_type_id: confirmation
+    measured:
+      width: 290
+      height: 251
+  -
+    id: text_output.3
+    position:
+      x: 960
+      'y': 600
+    data:
+      label: 'Text Output'
+      config:
+        maxLength: 1000
+        format: plain
+        nodeType: default
+      metadata:
+        node_type_id: text_output
+      extensions:
+        ui:
+          hideUnconnectedHandles: false
+    measured:
+      width: 290
+      height: 469
+  -
+    id: prompt_template.1
+    position:
+      x: 360
+      'y': 40
+    data:
+      label: 'Prompt Template'
+      config:
+        template: 'yes'
+        nodeType: default
+      metadata:
+        node_type_id: prompt_template
+      extensions:
+        ui:
+          hideUnconnectedHandles: false
+    measured:
+      width: 290
+      height: 568
+  -
+    id: prompt_template.2
+    position:
+      x: 380
+      'y': 780
+    data:
+      label: 'Prompt Template'
+      config:
+        template: 'no'
+        nodeType: default
+      metadata:
+        node_type_id: prompt_template
+      extensions:
+        ui:
+          hideUnconnectedHandles: false
+    measured:
+      width: 290
+      height: 568
+edges:
+  -
+    id: xy-edge__confirmation.1confirmation.1-output-True-prompt_template.1prompt_template.1-input-trigger
+    source: confirmation.1
+    target: prompt_template.1
+    data:
+      targetNodeType: universalNode
+      targetCategory: prompts
+      metadata:
+        edgeType: trigger
+        sourcePortDataType: trigger
+    sourceHandle: confirmation.1-output-True
+    targetHandle: prompt_template.1-input-trigger
+    style: 'stroke: var(--fd-edge-trigger); stroke-width: var(--fd-edge-trigger-width);'
+    markerEnd:
+      type: arrowclosed
+      width: 16
+      height: 16
+      color: var(--fd-edge-trigger)
+    class: flowdrop--edge--trigger
+  -
+    id: xy-edge__confirmation.1confirmation.1-output-False-prompt_template.2prompt_template.2-input-trigger
+    source: confirmation.1
+    target: prompt_template.2
+    data:
+      targetNodeType: universalNode
+      targetCategory: prompts
+      metadata:
+        edgeType: trigger
+        sourcePortDataType: trigger
+    sourceHandle: confirmation.1-output-False
+    targetHandle: prompt_template.2-input-trigger
+    style: 'stroke: var(--fd-edge-trigger); stroke-width: var(--fd-edge-trigger-width);'
+    markerEnd:
+      type: arrowclosed
+      width: 16
+      height: 16
+      color: var(--fd-edge-trigger)
+    class: flowdrop--edge--trigger
+  -
+    id: xy-edge__prompt_template.2prompt_template.2-output-prompt-text_output.3text_output.3-input-text
+    source: prompt_template.2
+    target: text_output.3
+    data:
+      targetNodeType: universalNode
+      targetCategory: outputs
+      metadata:
+        edgeType: data
+        sourcePortDataType: string
+    sourceHandle: prompt_template.2-output-prompt
+    targetHandle: text_output.3-input-text
+    style: 'stroke: var(--fd-edge-data);'
+    markerEnd:
+      type: arrowclosed
+      width: 16
+      height: 16
+      color: var(--fd-edge-data)
+    class: flowdrop--edge--data
+  -
+    id: xy-edge__prompt_template.1prompt_template.1-output-prompt-text_output.3text_output.3-input-text
+    source: prompt_template.1
+    target: text_output.3
+    data:
+      targetNodeType: universalNode
+      targetCategory: outputs
+      metadata:
+        edgeType: data
+        sourcePortDataType: string
+    sourceHandle: prompt_template.1-output-prompt
+    targetHandle: text_output.3-input-text
+    style: 'stroke: var(--fd-edge-data);'
+    markerEnd:
+      type: arrowclosed
+      width: 16
+      height: 16
+      color: var(--fd-edge-data)
+    class: flowdrop--edge--data
+metadata:
+  version: 1.0.0
+  createdAt: '2026-05-21T19:17:43.294Z'
+  updatedAt: '2026-05-21T19:21:04.987Z'
+  versionId: 1779391263913-mljfxgwmo
+  updateNumber: 28
+  format: flowdrop
+created: 1779391051
+changed: 1779403494
+uid: 0
+input_ports: null
+output_ports:
+  -
+    name: text
+    node_id: text_output.3
+    port: text
+parameter_schema: null
+output_schema:
+  type: object
+  properties:
+    text:
+      type: string
+schema_version: 1.0.0

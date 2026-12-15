@@ -1,0 +1,21 @@
+core/**/*
+web/**/*
+vendor/**/*
+sites/**/files/**/*
+libraries/**/*
+sites/**/libraries/**/*
+profiles/**/libraries/**/*
+**/js_test_files/**/*
+**/node_modules/**/*
+modules/flowdrop_ui_components/lib/flowdrop/build/**/*
+modules/flowdrop_ui_components/lib/flowdrop/src/**/*
+# Vendored third-party widget, copied verbatim (see its README); not our style.
+modules/flowdrop_ui_components/lib/webmcp-bridge/**/*
+site/**/*
+# Drupal config exports and third-party tooling configs aren't hand-written
+# source — they use YAML extensions / structures that the airbnb yml lint
+# rules don't model.
+**/config/install/**/*.yml
+**/config/optional/**/*.yml
+**/config/schema/**/*.yml
+mkdocs.yml

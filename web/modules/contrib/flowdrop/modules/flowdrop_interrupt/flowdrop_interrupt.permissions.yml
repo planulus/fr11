@@ -1,0 +1,49 @@
+# Permissions for FlowDrop Interrupt module.
+
+administer flowdrop interrupts:
+  title: 'Administer FlowDrop Interrupts'
+  description: 'Perform administrative tasks for FlowDrop interrupts, including viewing all interrupts and managing settings.'
+  restrict access: true
+
+view own flowdrop interrupts:
+  title: 'View own FlowDrop Interrupts'
+  description: 'View pending and resolved interrupt requests created by or assigned to the current user.'
+
+view any flowdrop interrupts:
+  title: 'View any FlowDrop Interrupt'
+  description: 'View any interrupt request regardless of ownership.'
+
+resolve own flowdrop interrupts:
+  title: 'Resolve own FlowDrop Interrupts'
+  description: 'Respond to own interrupt requests (confirm, select choices, submit forms).'
+
+resolve any flowdrop interrupts:
+  title: 'Resolve any FlowDrop Interrupt'
+  description: 'Respond to any interrupt request regardless of ownership.'
+
+resolve flowdrop interrupts via callback:
+  title: 'Resolve FlowDrop Interrupts via callback'
+  description: 'Answer an outbound call-and-wait from a machine caller, over basic auth and without a CSRF token. Grant only to service accounts: it is deliberately separate from the human resolve permissions and grants neither of them.'
+  restrict access: true
+
+cancel own flowdrop interrupts:
+  title: 'Cancel own FlowDrop Interrupts'
+  description: 'Cancel own pending interrupt requests.'
+
+cancel any flowdrop interrupts:
+  title: 'Cancel any FlowDrop Interrupt'
+  description: 'Cancel any pending interrupt request regardless of ownership.'
+
+# Phase 3 — inward signal permissions.
+# Owner-of-pipeline always grants; these permissions extend the right to
+# act on pipelines the user doesn't own (operators, supervisors).
+
+cancel any flowdrop workflow:
+  title: 'Cancel any FlowDrop workflow'
+  description: 'Raise a Cancel signal against any running pipeline regardless of ownership.'
+  restrict access: true
+
+pause any flowdrop workflow:
+  title: 'Pause any FlowDrop workflow'
+  description: 'Raise a Pause signal against any running pipeline regardless of ownership.'
+  restrict access: true

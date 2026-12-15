@@ -1,0 +1,54 @@
+name: Progress Bar
+status: stable
+description: 'Deprecated: the run pages now show a jobs fact in the fact-strip component. Removed in 3.0. A progress bar component with segmented status visualization. Used for showing pipeline job progress with different statuses.'
+group: FlowDrop
+
+props:
+  type: object
+  properties:
+    segments:
+      type: array
+      title: Segments
+      description: 'Array of progress segments with count and status'
+      items:
+        type: object
+        properties:
+          count:
+            type: integer
+            description: 'Number of items in this segment'
+          status:
+            type: string
+            description: 'Status for coloring (completed, running, pending, failed, cancelled, skipped, idle, interrupted)'
+          label:
+            type: string
+            description: 'Optional label for the segment'
+    total:
+      type: integer
+      title: Total
+      description: 'Total number of items (optional, calculated from segments if not provided)'
+    show_labels:
+      type: boolean
+      title: Show Labels
+      description: 'Show count labels below segments'
+      default: true
+    size:
+      type: string
+      title: Size
+      description: 'Bar height size'
+      enum:
+        - sm
+        - md
+        - lg
+      default: md
+    animated:
+      type: boolean
+      title: Animated
+      description: 'Show animation for running segments'
+      default: true
+
+libraryOverrides:
+  css:
+    component:
+      progress-bar.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

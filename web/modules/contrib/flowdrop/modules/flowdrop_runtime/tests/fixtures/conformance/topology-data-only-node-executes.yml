@@ -1,0 +1,53 @@
+description: >
+  A node with NO trigger edges — only data edges — always executes once its
+  data dependencies are satisfiable; the absence of a trigger never gates it.
+  Minimal two-node data chain.
+
+covers:
+  - "execution-dependency-rules: Rule 4 (no trigger => data-driven execution)"
+  - "SynchronousOrchestratorTest::testNonTriggerNodesAlwaysExecute"
+  - "spec-registry: DATA-1 (port-to-port delivery via handle grammar)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      data:
+        type: string
+    parameters:
+      data:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: data_only_node_executes
+  nodes:
+    - id: node_a
+      type: emitter
+      data:
+        config: {}
+    - id: node_b
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: node_a
+      target: node_b
+      sourceHandle: node_a-output-result
+      targetHandle: node_b-input-data
+
+runtime:
+  node_outputs:
+    node_a: { result: payload }
+
+expect:
+  status: completed
+  executed_order: [node_a, node_b]
+  resolution:
+    node_b:
+      data: { value: payload, source: runtime }

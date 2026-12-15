@@ -1,0 +1,18 @@
+description: >
+  The transformation engines need a variable map; a non-array context is
+  wrapped as {data: context} so it stays reachable under the reserved name
+  "data". expression_language can compute with it; twig renders it (as a
+  string, per its stringify rule).
+
+covers:
+  - "spec-registry: LANG-4 (non-array context wrapped as ['data' => ctx])"
+
+context: 42
+
+engines:
+  expression_language:
+    expression: data + 1
+    result: 43
+  twig:
+    expression: '{{ data }}'
+    result: '42'

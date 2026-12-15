@@ -1,0 +1,83 @@
+dependencies:
+  module:
+    - flowdrop_node_processor
+id: http_request
+label: 'HTTP Request'
+description: 'HTTP request operations'
+category: tools
+icon: 'mdi:api'
+plugin_version: 1.0.0
+enabled: true
+parameters:
+  allow_internal_requests:
+    configurable: true
+    connectable: false
+    required: false
+    default: false
+  body:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+  follow_redirects:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: true
+  headers:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: {  }
+  method:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: GET
+  timeout:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: 30
+  url:
+    configurable: true
+    connectable: true
+    required: false
+outputs:
+  body:
+    exposed: true
+  headers:
+    exposed: true
+    exposed_by_default: false
+  json:
+    exposed: true
+  method:
+    exposed: true
+    exposed_by_default: false
+  request_time:
+    exposed: true
+    exposed_by_default: false
+  status_code:
+    exposed: true
+  url:
+    exposed: true
+    exposed_by_default: false
+tags: {  }
+executor_plugin: 'flowdrop_node_processor:http_request'
+visual_type: default
+supported_visual_types:
+  - default
+  - tool
+unified_input_exposed: true
+unified_output_exposed: true
+tool_exposed: true
+confirmation:
+  policy: ask
+  author_controls:
+    - waive
+    - require
+  dynamic_controls: {  }

@@ -1,0 +1,35 @@
+flowdrop_memory.settings:
+  type: config_object
+  label: 'FlowDrop Memory settings'
+  mapping:
+    max_value_bytes:
+      type: integer
+      label: 'Maximum serialized value size in bytes'
+    backend_config:
+      type: mapping
+      label: 'Backend-specific configuration'
+      mapping:
+        cached:
+          type: mapping
+          label: 'Cached backend configuration'
+          mapping:
+            cache_bin:
+              type: string
+              label: 'Drupal cache bin name'
+            max_value_bytes:
+              type: integer
+              label: 'Maximum serialized value size in bytes for the cached backend'
+        entity:
+          type: mapping
+          label: 'Entity backend configuration'
+          mapping:
+            max_value_bytes:
+              type: integer
+              label: 'Maximum serialized value size in bytes for the entity backend'
+        static:
+          type: mapping
+          label: 'Static backend configuration'
+          mapping:
+            max_value_bytes:
+              type: integer
+              label: 'Maximum serialized value size in bytes for the static backend'

@@ -1,0 +1,84 @@
+description: >
+  Loopback edges (targetHandle *-input-loop_back) are excluded from both
+  dependency checking and cycle detection. An iterator whose loop_back port
+  is fed by a downstream body node must still execute on the first pass —
+  the loopback edge neither blocks it nor makes the graph cyclic for the
+  topological sort.
+
+covers:
+  - "execution-dependency-rules: Loopback Edges"
+  - "spec-registry: DATA-5 (loopback edges never gate readiness)"
+  - "spec-registry: CMP-5 (loopback cycle is legal)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  iterator:
+    parameter_schema:
+      items:
+        type: array
+      loop_back:
+        type: object
+    parameters:
+      items:
+        connectable: true
+      loop_back:
+        connectable: true
+    outputs:
+      current:
+        exposed: true
+      done:
+        exposed: true
+  probe:
+    parameter_schema:
+      item:
+        type: string
+    parameters:
+      item:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: loopback_excluded
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: for_each
+      type: iterator
+      data:
+        config: {}
+    - id: body
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: source
+      target: for_each
+      sourceHandle: source-output-result
+      targetHandle: for_each-input-items
+    - source: for_each
+      target: body
+      sourceHandle: for_each-output-current
+      targetHandle: body-input-item
+    # Visual loop: body feeds back into the iterator. Must NOT block
+    # for_each's first execution and must NOT be treated as a cycle.
+    - source: body
+      target: for_each
+      sourceHandle: body-output-result
+      targetHandle: for_each-input-loop_back
+
+runtime:
+  node_outputs:
+    source: { result: [one] }
+    for_each: { current: one, done: [one] }
+    body: { result: processed_one }
+
+expect:
+  status: completed
+  executed: [source, for_each, body]

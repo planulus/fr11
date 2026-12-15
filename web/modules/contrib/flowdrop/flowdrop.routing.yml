@@ -1,0 +1,58 @@
+# FlowDrop Main Module Routes
+# All routes consolidated under /admin/flowdrop/ namespace
+
+# ============================================================================
+# DASHBOARD
+# ============================================================================
+
+# Every dashboard page shares one controller. The `page` default selects which
+# declared page is rendered; a module adding a page adds a route like these and
+# declares sections for it in MODULE.flowdrop_dashboard.yml.
+flowdrop.dashboard:
+  path: '/admin/flowdrop'
+  defaults:
+    _controller: '\Drupal\flowdrop\Controller\FlowDropDashboardController::page'
+    _title: 'FlowDrop'
+    page: 'dashboard'
+  requirements:
+    _permission: 'administer flowdrop'
+
+# ============================================================================
+# CONFIGURATION SECTION
+# Overview of configuration options
+# ============================================================================
+
+flowdrop.config:
+  path: '/admin/flowdrop/config'
+  defaults:
+    _controller: '\Drupal\flowdrop\Controller\FlowDropDashboardController::page'
+    _title: 'Configuration'
+    page: 'config'
+  requirements:
+    _permission: 'administer flowdrop'
+
+# ============================================================================
+# STRUCTURE SECTION
+# Overview of structure/bundle types
+# ============================================================================
+
+flowdrop.structure:
+  path: '/admin/flowdrop/structure'
+  defaults:
+    _controller: '\Drupal\flowdrop\Controller\FlowDropDashboardController::page'
+    _title: 'Structure'
+    page: 'structure'
+  requirements:
+    _permission: 'administer flowdrop'
+
+# ============================================================================
+# SETTINGS
+# ============================================================================
+
+flowdrop.settings:
+  path: '/admin/flowdrop/config/flowdrop'
+  defaults:
+    _form: '\Drupal\flowdrop\Form\FlowDropSettingsForm'
+    _title: 'FlowDrop Settings'
+  requirements:
+    _permission: 'administer flowdrop'

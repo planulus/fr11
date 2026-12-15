@@ -1,0 +1,19 @@
+flowdrop_job.jobs:
+  class: Drupal\flowdrop\Plugin\DashboardCard\EntityCollectionCard
+  sections:
+    - flowdrop.stats
+    - flowdrop.manage
+  entity_type: flowdrop_job
+  title: 'Jobs'
+  description: 'View and manage job executions'
+  icon: job
+  weight: 40
+
+flowdrop_job.job_types:
+  sections:
+    - flowdrop.structure
+  title: 'Job types'
+  description: 'Manage job type bundles'
+  route_name: entity.flowdrop_job_type.collection
+  icon: job
+  weight: 20

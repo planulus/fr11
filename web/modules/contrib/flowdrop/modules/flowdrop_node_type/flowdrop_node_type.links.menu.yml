@@ -1,0 +1,15 @@
+# FlowDrop Node Type Menu Links
+
+flowdrop.config.node_types:
+  title: 'Node types'
+  description: 'Configure available node types for workflows'
+  route_name: entity.flowdrop_node_type.collection
+  parent: flowdrop.config
+  weight: 10
+
+flowdrop.config.port_shapes:
+  title: 'Port shapes'
+  description: 'Declare the named data types a port may carry, and what they may connect to'
+  route_name: entity.flowdrop_port_shape.collection
+  parent: flowdrop.config
+  weight: 20

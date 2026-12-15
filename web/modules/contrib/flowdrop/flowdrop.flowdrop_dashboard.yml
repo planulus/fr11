@@ -1,0 +1,58 @@
+# FlowDrop dashboard pages and sections.
+#
+# Cards attach themselves to a section by ID; the section decides how they are
+# presented. Contrib modules add pages and sections by shipping their own
+# MODULE.flowdrop_dashboard.yml — see flowdrop.api.php.
+
+pages:
+  dashboard:
+    title: 'FlowDrop'
+
+  config:
+    title: 'Configuration'
+    description: 'Configure node types, categories, and other FlowDrop settings.'
+
+  structure:
+    title: 'Structure'
+    description: 'Manage pipeline types, job types, and other entity bundles.'
+
+sections:
+  # Counts across the operational entity types. Cards with nothing to count are
+  # skipped here and still appear under Manage.
+  flowdrop.stats:
+    page: dashboard
+    presentation: stat_card
+    grid_variant: stats
+    classes:
+      - fd-animate-in
+    weight: 0
+
+  flowdrop.quick_actions:
+    page: dashboard
+    title: 'Quick Actions'
+    presentation: action_link
+    weight: 10
+
+  flowdrop.manage:
+    page: dashboard
+    title: 'Manage'
+    presentation: action_link
+    weight: 20
+
+  flowdrop.overview:
+    page: dashboard
+    title: 'Configuration'
+    presentation: action_link
+    weight: 30
+
+  # The Configuration page: one flat section, no heading.
+  flowdrop.configure:
+    page: config
+    presentation: action_link
+    weight: 0
+
+  # The Structure page: one flat section, no heading.
+  flowdrop.structure:
+    page: structure
+    presentation: action_link
+    weight: 0

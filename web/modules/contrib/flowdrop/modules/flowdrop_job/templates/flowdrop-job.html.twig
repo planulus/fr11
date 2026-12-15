@@ -1,0 +1,99 @@
+{#
+/**
+ * @file
+ * Theme implementation to present a flowdrop job entity.
+ *
+ * The page is read-only: it has no action buttons, and its links are
+ * navigation only.
+ *
+ * Available variables:
+ * - content: A list of content items. Use 'content' to print all content, or
+ *   print a subset such as 'content.label'.
+ * - attributes: HTML attributes for the container element.
+ * - job: The job entity (if passed from preprocess)
+ * - lineage_crumbs: Workflow, pipeline and job for the lineage trail, as
+ *   {kind, label, url?, note?}; url is left out when the viewer may not open it
+ * - run_title: The job label, without a trailing " #<n>" when the job ran in a
+ *   loop
+ * - run_status: The status badge props {label, variant, dot}
+ * - node_id: The node ID, which the header shows as a copy button
+ * - fact_items: The fact strip: duration, started, finished, attempt, run by
+ * - chain_upstream, chain_current, chain_downstream: The dependency chain
+ * - record_items: The record details: {label, value, url?, mono?}
+ * - inspector_tabs, inspector_default_tab, inspector_timezone: The data
+ *   inspector's props, prepared in preprocess
+ *
+ * Variables kept for templates that override this one, and no longer read
+ * here: dependent_jobs, parent_jobs, child_jobs, current_job, node_type_label,
+ * node_type_url, pipeline_label, pipeline_url, node_id_wrapped, author_name,
+ * author_url, created_date, changed_date, started_date, completed_date and
+ * duration. They stay through 2.x.
+ *
+ * @see template_preprocess_flowdrop_job()
+ */
+#}
+
+<article{{ attributes.addClass('fd-job-detail') }}>
+  {% if view_mode != 'full' %}
+    {{ title_prefix }}
+    {{ title_suffix }}
+  {% endif %}
+
+  {# Check if we have the enhanced data, otherwise fall back to default #}
+  {% if job is defined and job and run_title is defined %}
+    <div class="fd-job-detail__header">
+      {% include 'flowdrop_ui_components:lineage-trail' with {
+        crumbs: lineage_crumbs
+      } only %}
+
+      {# No title: the page title above already shows it. #}
+      {% include 'flowdrop_ui_components:run-header' with {
+        status: run_status,
+        copy_value: node_id,
+        copy_label: 'Copy node ID'|t
+      } only %}
+
+      {% include 'flowdrop_ui_components:fact-strip' with {
+        facts: fact_items
+      } only %}
+
+      {% include 'flowdrop_ui_components:dependency-chain' with {
+        upstream: chain_upstream,
+        current: chain_current,
+        downstream: chain_downstream
+      } only %}
+    </div>
+
+    {# The hints prop is not used on the job page. #}
+    {% include 'flowdrop_ui_components:data-inspector' with {
+      label: 'Job data'|t,
+      tabs: inspector_tabs,
+      default_tab: inspector_default_tab,
+      timezone: inspector_timezone
+    } only %}
+
+    <details class="fd-record">
+      <summary class="fd-record__summary">
+        <span class="fd-disclosure" aria-hidden="true"></span>
+        <span class="fd-record__title">{{ 'Record details'|t }}</span>
+        <span class="fd-record__hint">{{ 'priority, retries, created and changed'|t }}</span>
+      </summary>
+      <dl class="fd-record__list">
+        {% for item in record_items %}
+          <div class="fd-record__item{{ item.mono ? ' fd-record__item--long' }}">
+            <dt>{{ item.label }}</dt>
+            <dd{% if item.mono %} class="fd-record__mono" title="{{ item.value }}"{% endif %}>
+              {% if item.url %}<a href="{{ item.url }}">{{ item.value }}</a>{% else %}{{ item.value }}{% endif %}
+            </dd>
+          </div>
+        {% endfor %}
+      </dl>
+    </details>
+
+  {% else %}
+    {# Fallback to original content display #}
+    {% if content %}
+      {{- content -}}
+    {% endif %}
+  {% endif %}
+</article>

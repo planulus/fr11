@@ -1,0 +1,8 @@
+flowdrop_playground.settings:
+  sections:
+    - flowdrop.configure
+  title: 'Playground'
+  description: 'Configure playground auto-run and behavior settings'
+  route_name: flowdrop_playground.settings
+  icon: playground
+  weight: 50

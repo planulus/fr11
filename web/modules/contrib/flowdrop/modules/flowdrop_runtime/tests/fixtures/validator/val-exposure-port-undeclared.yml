@@ -1,0 +1,57 @@
+description: >
+  An exposure entry must point at a port its node's plugin declares — against
+  the parameter schema on the input side and the output schema on the output
+  side. Both sides are refused here for a port the plugin does not have, and
+  the declared ports alongside them are accepted, so the check is shown to
+  discriminate rather than to refuse every entry. The plugin is the real
+  processor the harness materialized for the node type, so the schemas
+  consulted are the real ones.
+
+covers:
+  - "spec-registry: R4.d (exposure port must be declared by the plugin schema, per side)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_exposure_port_undeclared
+  nodes:
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges: []
+  input_ports:
+    - name: question
+      node_id: consumer
+      port: message
+    - name: ghost_in
+      node_id: consumer
+      port: nonexistent_input
+  output_ports:
+    - name: answer
+      node_id: consumer
+      port: result
+    - name: ghost_out
+      node_id: consumer
+      port: nonexistent_output
+
+expect:
+  launch:
+    refused: true
+    rule: R4_PORT_MISSING
+    ports: [schema.input.1, schema.output.1]
+    ports_absent: [schema.input.0, schema.output.0]
+    rules_absent: [R4_NAME_FORMAT, R4_NAME_DUPLICATE, R4_NAME_RESERVED, R4_NODE_MISSING, R10]

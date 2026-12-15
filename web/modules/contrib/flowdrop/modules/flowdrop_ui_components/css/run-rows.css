@@ -1,0 +1,111 @@
+/**
+ * @file
+ * FlowDrop Run Rows: the row and group look shared by the run timeline and the
+ * node-state list.
+ *
+ * A component sets --fd-run-rows-columns on its root, so the group headers and
+ * the rows share one grid. What differs per component (bars, folding, the
+ * colour of a dot by status) stays in that component's own stylesheet.
+ */
+
+.fd-run-rows__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fd-run-rows__item {
+  margin: 0;
+  padding: 0;
+}
+
+.fd-run-rows__group {
+  margin-block-start: var(--fd-space-2);
+}
+
+.fd-run-rows__ghead {
+  display: grid;
+  grid-template-columns: var(--fd-run-rows-columns);
+  align-items: center;
+  margin-block-end: var(--fd-space-1);
+  padding: var(--fd-space-2);
+  column-gap: var(--fd-space-3);
+  color: inherit;
+  border: 0;
+  border-radius: var(--fd-radius-md);
+  background-color: var(--fd-muted);
+}
+
+.fd-run-rows__gname {
+  display: flex;
+  align-items: center;
+  font-size: var(--fd-text-sm);
+  font-weight: var(--fd-font-weight-semibold);
+  gap: var(--fd-space-2);
+}
+
+.fd-run-rows__row {
+  display: grid;
+  grid-template-columns: var(--fd-run-rows-columns);
+  align-items: center;
+  padding: var(--fd-space-1) var(--fd-space-2);
+  column-gap: var(--fd-space-3);
+  border-radius: var(--fd-radius-md);
+}
+
+.fd-run-rows__row:hover {
+  background-color: var(--fd-muted);
+}
+
+.fd-run-rows__name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: var(--fd-text-sm);
+  gap: var(--fd-space-2);
+}
+
+.fd-run-rows__dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--fd-success);
+}
+
+.fd-run-rows__label {
+  overflow: hidden;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 65%;
+  white-space: nowrap;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  color: inherit;
+  font-weight: var(--fd-font-weight-medium);
+}
+
+/* A linked label reads as text and lights up on hover. */
+a.fd-run-rows__label {
+  color: var(--fd-foreground);
+}
+
+a.fd-run-rows__label:hover,
+a.fd-run-rows__label:focus-visible {
+  text-decoration: underline;
+  color: var(--fd-primary);
+}
+
+.fd-run-rows__node {
+  overflow: hidden;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fd-muted-foreground);
+  background: none;
+  font-family: var(--fd-font-family-mono);
+  font-size: var(--fd-text-xs);
+  font-variant-ligatures: none;
+}

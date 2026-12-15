@@ -1,0 +1,15 @@
+description: >
+  jsonpath auto-decodes a string context as JSON before querying: a JSON
+  object arrives as a queryable structure, so its members resolve by path.
+  No other engine does this (property_path answers NULL for any path into
+  a string — see lang-property-path-scalar-context.yml).
+
+covers:
+  - "spec-registry: LANG-16 (JSON string context auto-decoded before query)"
+
+context: '{"name": "Test", "value": 123}'
+
+engines:
+  jsonpath:
+    expression: $.name
+    result: Test

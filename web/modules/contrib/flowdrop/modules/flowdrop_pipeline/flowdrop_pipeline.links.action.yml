@@ -1,0 +1,17 @@
+# FlowDrop Pipeline Action Links
+
+flowdrop.structure.pipeline_type.add:
+  route_name: flowdrop.structure.pipeline_type.add
+  title: 'Add pipeline type'
+  appears_on:
+    - entity.flowdrop_pipeline_type.collection
+
+# Surfaced in the FlowDrop playground navbar. Links to the global pipelines
+# list — distinct from the per-workflow "Pipelines" tab above. Self-registers
+# only when the pipeline module is enabled.
+flowdrop.pipelines.playground:
+  route_name: entity.flowdrop_pipeline.collection
+  title: 'All Pipelines'
+  weight: 0
+  appears_on:
+    - flowdrop_playground.workflow.session.page

@@ -1,0 +1,16 @@
+administer flowdrop_node_type:
+  title: 'Administer flowdrop node type'
+
+administer flowdrop confirmation policy:
+  title: 'Administer FlowDrop confirmation policy'
+  description: 'Change which node types pause for operator confirmation and who may waive or require that pause. Deliberately separate from node type administration: editing a node type must not imply the ability to disarm its confirmation gate.'
+  restrict access: true
+
+view flowdrop_node_type:
+  title: 'View FlowDrop node types'
+  description: 'View the list of FlowDrop node types and their details.'
+
+administer flowdrop_port_shape:
+  title: 'Administer FlowDrop port shapes'
+  description: 'Declare and edit port shapes — the named JSON Schemas a port may carry as its lane. A shape decides which ports an author may wire together, so this is edge-legality administration, not styling.'
+  restrict access: true

@@ -1,0 +1,6 @@
+id: data
+status: true
+label: Data
+description: 'Store, retrieve, and manage structured data including databases, key-value stores, and persistent storage solutions.'
+icon: 'mdi:database'
+color: '#f97316'

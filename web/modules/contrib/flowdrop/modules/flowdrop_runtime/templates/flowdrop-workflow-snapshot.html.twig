@@ -1,0 +1,112 @@
+{#
+/**
+ * @file
+ * Theme implementation to present a flowdrop workflow snapshot entity.
+ *
+ * The page is read-only: it has no action buttons, and its links are
+ * navigation only. Everything is read from the snapshot presenter's model in
+ * preprocess and printed with autoescape; never use |raw on data here.
+ *
+ * Available variables:
+ * - content: A list of content items, used as the fallback.
+ * - attributes: HTML attributes for the container element.
+ * - view_mode: The view mode the entity is rendered in.
+ * - snapshot: The snapshot entity (if passed from preprocess).
+ * - lineage_crumbs: Workflow, run and snapshot for the lineage trail, as
+ *   {kind, label, url?, note?}; url is left out when the viewer may not open it
+ * - run_status, run_chips, run_subline, run_subline_note: The title bar
+ * - fact_items: The fact strip
+ * - age_note: Text for an unfinished snapshot that has not changed for a day,
+ *   or ''
+ * - run_card: The linked run in the run-card props shape, or NULL
+ * - thread_id: The thread ID, shown when there is no linked run
+ * - node_groups, node_note: The node-state list and the line above it
+ * - inspector_tabs, inspector_default_tab, inspector_timezone, job_hints: The
+ *   data inspector's props
+ * - record_items: The record details: {label, value, mono?}
+ *
+ * @see template_preprocess_flowdrop_workflow_snapshot()
+ */
+#}
+<article{{ attributes.addClass('fd-snapshot') }}>
+  {% if view_mode != 'full' %}
+    {{ title_prefix }}
+    {{ title_suffix }}
+  {% endif %}
+
+  {% if snapshot is defined and snapshot and run_status is defined %}
+    <div class="fd-snapshot__header">
+      {% include 'flowdrop_ui_components:lineage-trail' with {
+        crumbs: lineage_crumbs
+      } only %}
+
+      {# No title: the page title above already shows it. #}
+      {% include 'flowdrop_ui_components:run-header' with {
+        status: run_status,
+        chips: run_chips,
+        subline: run_subline,
+        subline_note: run_subline_note
+      } only %}
+
+      {% include 'flowdrop_ui_components:fact-strip' with {
+        facts: fact_items
+      } only %}
+
+      {% if age_note %}
+        <p class="fd-snapshot__age-note">{{ age_note }}</p>
+      {% endif %}
+    </div>
+
+    {% if run_card %}
+      <div class="fd-snapshot__run">
+        <span class="fd-snapshot__run-kicker">{{ 'Snapshot of'|t }}</span>
+        {% include 'flowdrop_ui_components:run-card' with run_card only %}
+      </div>
+    {% else %}
+      <div class="fd-snapshot__callout">
+        <p><b>{{ "This snapshot isn't linked to a run."|t }}</b></p>
+        <p>{{ 'Thread ID'|t }}: <code class="fd-snapshot__thread">{{ thread_id|default('—') }}</code></p>
+      </div>
+    {% endif %}
+
+    <section class="fd-detail-section">
+      <div class="fd-detail-section__header fd-detail-section__header--static">
+        <h2 class="fd-detail-section__title">{{ 'Node states'|t }}</h2>
+      </div>
+      <div class="fd-detail-section__content">
+        <p class="fd-snapshot__nodes-note">{{ node_note }}</p>
+        {% include 'flowdrop_ui_components:node-state-list' with { groups: node_groups } only %}
+      </div>
+    </section>
+
+    {# The hints prop is left out when empty: the schema wants an object. #}
+    {% set inspector_props = {
+      label: 'Snapshot data'|t,
+      tabs: inspector_tabs,
+      default_tab: inspector_default_tab,
+      timezone: inspector_timezone
+    } %}
+    {% if job_hints %}
+      {% set inspector_props = inspector_props|merge({ hints: job_hints }) %}
+    {% endif %}
+    {% include 'flowdrop_ui_components:data-inspector' with inspector_props only %}
+
+    <details class="fd-record">
+      <summary class="fd-record__summary">
+        <span class="fd-disclosure" aria-hidden="true"></span>
+        <span class="fd-record__title">{{ 'Record details'|t }}</span>
+        <span class="fd-record__hint">{{ 'execution and thread IDs, created and changed'|t }}</span>
+      </summary>
+      <dl class="fd-record__list">
+        {% for item in record_items %}
+          <div class="fd-record__item">
+            <dt>{{ item.label }}</dt>
+            <dd{% if item.mono %} class="fd-record__mono"{% endif %}>{{ item.value }}</dd>
+          </div>
+        {% endfor %}
+      </dl>
+    </details>
+  {% else %}
+    {{ content }}
+  {% endif %}
+</article>

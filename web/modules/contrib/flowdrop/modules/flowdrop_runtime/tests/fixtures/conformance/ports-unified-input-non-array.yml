@@ -1,0 +1,67 @@
+description: >
+  The non-array branch of the unified `input` decomposition. When the value
+  arriving on the reserved `input` port is a scalar there is nothing to
+  decompose: mergeUnifiedInput() logs a warning and returns the runtime
+  inputs UNCHANGED. Two consequences, both pinned here — the connectable
+  schema keys receive nothing and fall back to their schema defaults, and the
+  raw `input` key survives, so a schema property literally named `input`
+  receives the scalar. The node still completes; a scalar bundle is not an
+  error.
+
+covers:
+  - "parameter-resolution-truth-table: Carve-outs (unified input merge)"
+  - "ParameterResolver::mergeUnifiedInput"
+  - "spec-registry: CFG-16 (non-array unified input: nothing decomposed, raw key survives)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      input:
+        type: string
+      via_unified:
+        type: string
+        default: vu_default
+    parameters:
+      input:
+        connectable: true
+      via_unified:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: unified_input_non_array
+  nodes:
+    - id: bundle_source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: bundle_source
+      target: consumer
+      sourceHandle: bundle_source-output-result
+      targetHandle: consumer-input-input
+
+runtime:
+  node_outputs:
+    bundle_source: { result: just_a_scalar }
+
+expect:
+  status: completed
+  executed: [bundle_source, consumer]
+  resolution:
+    consumer:
+      # Nothing was decomposed, so the scalar reaches the schema property
+      # that happens to be named `input`.
+      input: { value: just_a_scalar, source: runtime }
+      # No key was extracted for it: schema default.
+      via_unified: { value: vu_default, source: default }

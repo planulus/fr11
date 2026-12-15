@@ -1,0 +1,38 @@
+name: Detail Section
+status: stable
+description: 'A section container for grouping related detail information with a title and optional icon. Used in entity detail pages.'
+group: FlowDrop
+
+props:
+  type: object
+  properties:
+    title:
+      type: string
+      title: Section Title
+      description: 'The title for the section'
+    icon:
+      type: string
+      title: Icon
+      description: 'Optional SVG icon markup'
+    collapsed:
+      type: boolean
+      title: Initially Collapsed
+      description: 'Whether the section should be initially collapsed'
+      default: false
+    collapsible:
+      type: boolean
+      title: Collapsible
+      description: 'Whether the section can be collapsed'
+      default: false
+
+slots:
+  content:
+    title: Content
+    description: 'The section content'
+
+libraryOverrides:
+  css:
+    component:
+      detail-section.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

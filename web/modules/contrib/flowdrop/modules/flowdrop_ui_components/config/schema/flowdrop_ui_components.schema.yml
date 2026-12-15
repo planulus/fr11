@@ -1,0 +1,63 @@
+# Schema definitions for FlowDrop UI Components module.
+
+flowdrop_ui_components.settings:
+  type: config_object
+  label: 'FlowDrop UI Components settings'
+  mapping:
+    default_settings:
+      type: string
+      label: 'Default FlowDrop settings (JSON, keyed by category)'
+    exposed_categories:
+      type: sequence
+      label: 'Settings categories exposed in the Navbar settings modal'
+      sequence:
+        type: string
+        label: 'Category name'
+    draft_auto_save:
+      type: boolean
+      label: 'Auto-save workflow drafts to browser storage'
+    draft_storage:
+      type: string
+      label: 'Draft storage backend (session or local)'
+      constraints:
+        Choice:
+          - session
+          - local
+    webmcp_tools:
+      type: boolean
+      label: 'Expose the editor commands as WebMCP tools to a browser agent'
+    webmcp_bridge:
+      type: boolean
+      label: 'Load the WebMCP bridge widget so a desktop MCP client can reach the tools'
+    console_enabled:
+      type: boolean
+      label: 'Offer the Command Console tab in the editor'
+    assistant_enabled:
+      type: boolean
+      label: 'Offer the AI Assistant tab in the editor (needs flowdrop_chat)'
+    test_mode_enabled:
+      type: boolean
+      label: 'Offer Test mode in the editor (the Playground docked into the canvas)'
+    theme:
+      type: string
+      label: 'Default editor theme (empty = let the editor decide; overrides ui.theme of default_settings)'
+      constraints:
+        Choice:
+          - ''
+          - default
+          - minimal
+          - drafter
+          - graphite
+    branding:
+      type: mapping
+      label: 'White-label branding of the editor chrome'
+      mapping:
+        logo:
+          type: string
+          label: 'Logo image path or URL'
+        name:
+          type: string
+          label: 'Product name'
+        link:
+          type: string
+          label: 'URL the logo links to'

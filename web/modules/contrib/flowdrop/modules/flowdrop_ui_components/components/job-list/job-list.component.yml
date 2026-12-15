@@ -1,0 +1,46 @@
+name: Job List
+status: stable
+description: 'A list component for displaying jobs within a pipeline. Shows job name, status, duration, and provides quick navigation.'
+group: FlowDrop
+
+props:
+  type: object
+  properties:
+    jobs:
+      type: array
+      title: Jobs
+      description: 'Array of job items to display'
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: 'Job ID'
+          label:
+            type: string
+            description: 'Job label/name'
+          url:
+            type: string
+            description: 'Link to job detail page'
+          status:
+            type: string
+            description: 'Job status (pending, running, completed, failed, cancelled)'
+          node_type:
+            type: string
+            description: 'The node type name'
+          node_type_url:
+            type: string
+            description: 'Link to node type'
+          duration:
+            type: string
+            description: 'Execution duration'
+          error_message:
+            type: string
+            description: 'Error message if failed'
+
+libraryOverrides:
+  css:
+    component:
+      job-list.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer

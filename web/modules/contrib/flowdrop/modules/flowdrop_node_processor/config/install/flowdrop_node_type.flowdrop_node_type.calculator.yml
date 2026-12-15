@@ -1,0 +1,47 @@
+dependencies:
+  module:
+    - flowdrop_node_processor
+id: calculator
+label: Calculator
+description: 'Perform mathematical operations on numeric values'
+category: tools
+icon: 'mdi:calculator-variant-outline'
+plugin_version: 1.0.0
+enabled: true
+parameters:
+  operation:
+    configurable: true
+    connectable: true
+    required: false
+    default: add
+  precision:
+    configurable: true
+    connectable: true
+    exposed_by_default: false
+    required: false
+    default: 2
+  values:
+    configurable: false
+    connectable: true
+    required: false
+outputs:
+  operation:
+    exposed: true
+    exposed_by_default: false
+  precision:
+    exposed: true
+    exposed_by_default: false
+  result:
+    exposed: true
+  values:
+    exposed: true
+    exposed_by_default: false
+tags: {  }
+executor_plugin: 'flowdrop_node_processor:calculator'
+visual_type: default
+supported_visual_types:
+  - default
+  - tool
+unified_input_exposed: true
+unified_output_exposed: true
+tool_exposed: true

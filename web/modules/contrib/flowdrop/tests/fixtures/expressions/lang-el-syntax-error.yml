@@ -1,0 +1,18 @@
+description: >
+  expression_language wraps a Symfony SyntaxError in \RuntimeException with
+  the "Expression syntax error:" prefix — a malformed expression fails the
+  evaluation loudly instead of degrading. validate() agrees: the same
+  expression is rejected at validation time.
+
+covers:
+  - "spec-registry: LANG-6 (EL SyntaxError becomes 'Expression syntax error')"
+
+context:
+  a: 1
+
+engines:
+  expression_language:
+    expression: 'a +'
+    validate: false
+    throws:
+      message_contains: 'Expression syntax error'

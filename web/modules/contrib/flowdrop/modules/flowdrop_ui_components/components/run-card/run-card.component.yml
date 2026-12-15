@@ -1,0 +1,57 @@
+name: Run Card
+status: stable
+description: 'One job or run as a card, drawn like the editor''s node: a category dot, the name as the workflow gives it, a status badge, a muted monospace id and a quiet meta line. The selected card is drawn as the editor draws a selected node. Every value is printed escaped.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - label
+  properties:
+    label:
+      type: string
+      title: Label
+      description: 'The name, for example the node title from the workflow'
+    suffix:
+      type: string
+      title: Suffix
+      description: 'A muted addition to the name, for example a loop''s "#2"'
+    code:
+      type: string
+      title: Code
+      description: 'A muted monospace id, for example the node type or workflow id'
+    color:
+      type: string
+      title: Colour
+      pattern: '^#[0-9a-fA-F]{3,8}$'
+      description: 'The dot colour, a hex value (the node category colour)'
+    badge:
+      type: object
+      title: Status badge
+      description: 'Props for the status-badge component; it is drawn small'
+    meta:
+      type: string
+      title: Meta
+      description: 'A quiet last line, for example "job 35508 · 2 s"'
+    error:
+      type: string
+      title: Error
+      description: 'Why the run failed, shown under the meta line'
+    url:
+      type: string
+      title: URL
+      description: 'Makes the card a link; leave out when the viewer may not open it'
+    selected:
+      type: boolean
+      title: Selected
+      description: 'Draws the card as the one the page is about'
+      default: false
+    ghost:
+      type: boolean
+      title: Ghost
+      description: 'A dashed stand-in, for example "Pipeline start"; only the label is shown'
+      default: false
+
+libraryOverrides:
+  dependencies:
+    - flowdrop_ui_components/theme-layer

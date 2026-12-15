@@ -1,0 +1,139 @@
+{#
+/**
+ * @file
+ * Theme implementation to present a flowdrop session entity.
+ *
+ * The page is read-only: it has no forms or edit controls, and its links and
+ * buttons are navigation only. Everything is read from the transcript
+ * builder's model in preprocess and printed with autoescape; never use |raw on
+ * data here.
+ *
+ * Available variables:
+ * - content: A list of content items, used as the fallback.
+ * - attributes: HTML attributes for the container element.
+ * - view_mode: The view mode the entity is rendered in.
+ * - session: The session entity (if passed from preprocess).
+ * - lineage_crumbs: Workflow and session for the lineage trail, as
+ *   {kind, label, url?}; url is left out when the viewer may not open it
+ * - header_actions: Render arrays other modules add in preprocess, such as
+ *   a button into their own view of the session; empty by default
+ * - run_status, run_chips, run_subline, run_subline_note: The title bar
+ * - fact_items: The fact strip
+ * - failure: The last-turn-failed callout {headline, status_line, hint,
+ *   log_url?}, or NULL
+ * - interrupts: The pending interrupts {type, node, message, created}
+ * - conversation_note, pager, omitted_note, transcript_turns: The
+ *   conversation. pager is {summary, newer_url?, older_url?} or NULL.
+ * - inspector_tabs, inspector_default_tab, inspector_timezone: The data
+ *   inspector's props
+ * - record_items: The record details: {label, value, url?, mono?}
+ *
+ * @see template_preprocess_flowdrop_session()
+ */
+#}
+<article{{ attributes.addClass('fd-session') }}>
+  {% if view_mode != 'full' %}
+    {{ title_prefix }}
+    {{ title_suffix }}
+  {% endif %}
+
+  {% if session is defined and session and run_status is defined %}
+    <div class="fd-session__header">
+      {% include 'flowdrop_ui_components:lineage-trail' with {
+        crumbs: lineage_crumbs
+      } only %}
+
+      {# No title: the page title above already shows it. #}
+      {% include 'flowdrop_ui_components:run-header' with {
+        status: run_status,
+        chips: run_chips,
+        subline: run_subline,
+        subline_note: run_subline_note
+      } only %}
+
+      {% if header_actions %}
+        <div class="fd-session__actions">{{ header_actions }}</div>
+      {% endif %}
+
+      {% include 'flowdrop_ui_components:fact-strip' with {
+        facts: fact_items
+      } only %}
+    </div>
+
+    {% if failure %}
+      <div class="fd-session__callout fd-session__callout--error" role="alert">
+        <p><b>{{ failure.headline }}</b></p>
+        <p>{{ failure.status_line }}</p>
+        <p>
+          {{ failure.hint }}
+          {% if failure.log_url %}<a href="{{ failure.log_url }}">{{ 'Recent log messages'|t }}</a>{% endif %}
+        </p>
+      </div>
+    {% endif %}
+
+    {% for interrupt in interrupts ?? [] %}
+      <div class="fd-session__callout fd-session__interrupt">
+        <p><b>{{ 'Waiting for a response'|t }}</b></p>
+        <dl class="fd-session__interrupt-facts">
+          <div><dt>{{ 'Type'|t }}</dt><dd>{{ interrupt.type }}</dd></div>
+          <div><dt>{{ 'Node'|t }}</dt><dd><code>{{ interrupt.node }}</code></dd></div>
+          <div><dt>{{ 'Created'|t }}</dt><dd>{{ interrupt.created }}</dd></div>
+        </dl>
+        {% if interrupt.message %}<p class="fd-session__interrupt-message">{{ interrupt.message }}</p>{% endif %}
+      </div>
+    {% endfor %}
+
+    <section class="fd-detail-section" id="fd-session-conversation">
+      <div class="fd-detail-section__header fd-detail-section__header--static">
+        <h2 class="fd-detail-section__title">{{ 'Conversation'|t }}</h2>
+      </div>
+      <div class="fd-detail-section__content fd-session__conversation">
+        <p class="fd-session__note">{{ conversation_note }}</p>
+        {% if pager %}
+          <nav class="fd-session__pager" aria-label="{{ 'Conversation pages'|t }}">
+            <span>{{ pager.summary }}</span>
+            <span class="fd-session__pager-links">
+              {% if pager.newer_url %}<a href="{{ pager.newer_url }}" rel="prev">{{ 'Newer'|t }}</a>{% endif %}
+              {% if pager.older_url %}<a href="{{ pager.older_url }}" rel="next">{{ 'Older'|t }}</a>{% endif %}
+            </span>
+          </nav>
+        {% endif %}
+        {% if omitted_note %}
+          <p class="fd-session__omitted">{{ omitted_note }}</p>
+        {% endif %}
+        {% if transcript_turns %}
+          {% include 'flowdrop_ui_components:session-transcript' with { turns: transcript_turns } only %}
+        {% else %}
+          <p class="fd-session__note">{{ 'This session has no messages yet.'|t }}</p>
+        {% endif %}
+      </div>
+    </section>
+
+    {% include 'flowdrop_ui_components:data-inspector' with {
+      label: 'Session data'|t,
+      tabs: inspector_tabs,
+      default_tab: inspector_default_tab,
+      timezone: inspector_timezone
+    } only %}
+
+    <details class="fd-record">
+      <summary class="fd-record__summary">
+        <span class="fd-disclosure" aria-hidden="true"></span>
+        <span class="fd-record__title">{{ 'Record details'|t }}</span>
+        <span class="fd-record__hint">{{ 'IDs, mode, created and changed'|t }}</span>
+      </summary>
+      <dl class="fd-record__list">
+        {% for item in record_items %}
+          <div class="fd-record__item">
+            <dt>{{ item.label }}</dt>
+            <dd{% if item.mono %} class="fd-record__mono"{% endif %}>
+              {% if item.url %}<a href="{{ item.url }}">{{ item.value }}</a>{% else %}{{ item.value }}{% endif %}
+            </dd>
+          </div>
+        {% endfor %}
+      </dl>
+    </details>
+  {% else %}
+    {{ content }}
+  {% endif %}
+</article>

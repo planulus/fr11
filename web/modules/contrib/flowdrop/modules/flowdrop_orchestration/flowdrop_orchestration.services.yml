@@ -1,0 +1,23 @@
+services:
+  logger.channel.flowdrop_orchestration:
+    parent: logger.channel_base
+    arguments: [ 'flowdrop_orchestration' ]
+
+  # Orchestrator Plugin Manager
+  # Orchestrators are discovered via PHP 8 attributes in the Plugin/Orchestrator directory.
+  # To register a custom orchestrator, create a class that:
+  # 1. Extends OrchestratorPluginBase (or implements OrchestratorPluginInterface)
+  # 2. Uses the #[Orchestrator] attribute
+  # 3. Is placed in your module's Plugin/Orchestrator directory
+  flowdrop_orchestration.plugin_manager:
+    class: Drupal\flowdrop_orchestration\Service\Orchestrator\OrchestratorPluginManager
+    arguments: ['@container.namespaces', '@cache.discovery', '@module_handler']
+
+  # Orchestrator helper service for centralized orchestrator interactions.
+  # Provides fallback handling, form options, type validation, and more.
+  flowdrop_orchestration.helper:
+    class: Drupal\flowdrop_orchestration\Service\Orchestrator\OrchestratorHelper
+    arguments:
+      - '@flowdrop_orchestration.plugin_manager'
+      - '@config.factory'
+      - '@logger.channel.flowdrop_orchestration'

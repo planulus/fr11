@@ -32,6 +32,7 @@
         "drupal/feeds_ex": "^1.0@beta",
         "drupal/feeds_http_key_fetcher": "^1.0",
         "drupal/feeds_tamper": "^2.0@RC",
+        "drupal/flowdrop": "^2.7",
         "drupal/gin": "^5.0",
         "drupal/group": "^3.3",
         "drupal/module_filter": "^5.0",

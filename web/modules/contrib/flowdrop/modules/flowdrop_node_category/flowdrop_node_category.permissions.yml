@@ -1,0 +1,6 @@
+administer flowdrop_node_category:
+  title: 'Administer flowdrop node category'
+
+view flowdrop_node_category:
+  title: 'View FlowDrop node categories'
+  description: 'View the list of FlowDrop node categories.'

@@ -1,0 +1,27 @@
+dependencies: {  }
+id: state_probe
+label: 'State Probe'
+description: 'Reports the injected graph state (test only)'
+category: helpers
+icon: 'mdi:test-tube'
+plugin_version: 1.0.0
+enabled: true
+parameters:
+  input:
+    configurable: false
+    connectable: true
+    required: false
+outputs:
+  has_state:
+    exposed: true
+  thread_id:
+    exposed: true
+  message_count:
+    exposed: true
+  last_message:
+    exposed: true
+tags: {  }
+executor_plugin: 'flowdrop_stategraph_test:state_probe'
+visual_type: default
+supported_visual_types:
+  - default

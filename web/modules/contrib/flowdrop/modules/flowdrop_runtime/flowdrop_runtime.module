@@ -1,0 +1,455 @@
+<?php
+
+/**
+ * @file
+ * Theme preprocessing for the snapshot page.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Render\Element;
+use Drupal\Core\Url;
+use Drupal\flowdrop\Utility\InspectorData;
+use Drupal\flowdrop\Utility\RunPresenter;
+use Drupal\flowdrop\Utility\RunTime;
+use Drupal\flowdrop_orchestration\DTO\Snapshot\WorkflowSnapshot;
+use Drupal\flowdrop_pipeline\Entity\FlowDropPipelineInterface;
+use Drupal\flowdrop_runtime\Entity\FlowDropWorkflowSnapshotInterface;
+use Drupal\flowdrop_runtime\Service\SnapshotPresenter;
+
+/**
+ * Prepares variables for snapshot templates.
+ *
+ * Default template: flowdrop-workflow-snapshot.html.twig.
+ *
+ * @param array<string, mixed> $variables
+ *   An associative array containing:
+ *   - elements: An associative array containing the snapshot and any fields
+ *     attached to the entity.
+ *   - attributes: HTML attributes for the containing element.
+ */
+function template_preprocess_flowdrop_workflow_snapshot(array &$variables): void {
+  $elements = is_array($variables['elements'] ?? NULL) ? $variables['elements'] : [];
+  $variables['view_mode'] = $elements['#view_mode'] ?? NULL;
+  foreach (Element::children($elements) as $key) {
+    if (!is_string($key) && !is_int($key)) {
+      continue;
+    }
+    $content = is_array($variables['content'] ?? NULL) ? $variables['content'] : [];
+    $content[$key] = $elements[$key];
+    $variables['content'] = $content;
+  }
+
+  $entity = $elements['#flowdrop_workflow_snapshot'] ?? NULL;
+  if (!$entity instanceof FlowDropWorkflowSnapshotInterface) {
+    return;
+  }
+  $variables['snapshot'] = $entity;
+
+  $presenter = \Drupal::service('flowdrop_runtime.snapshot_presenter');
+  if (!$presenter instanceof SnapshotPresenter) {
+    return;
+  }
+
+  // Times on the page are formatted in the viewer's time zone.
+  $cacheability = CacheableMetadata::createFromRenderArray($variables);
+  $cacheability->addCacheContexts(['timezone']);
+  $cacheability->addCacheableDependency($entity);
+
+  // The linked run, found from the two recorded links only, and its jobs: the
+  // node labels, the job count and every job link are read from them.
+  $run = $presenter->resolveRun($entity);
+  if ($run === NULL) {
+    // A pipeline that later takes this snapshot as its own makes the link.
+    $cacheability->addCacheTags(\Drupal::entityTypeManager()->getStorage('flowdrop_pipeline')->getEntityType()->getListCacheTags());
+  }
+  else {
+    // The jobs the page links are added as dependencies where they are loaded.
+    $cacheability->addCacheableDependency($run);
+  }
+  $run_nodes = $presenter->runNodes($run);
+  $list = SnapshotPresenter::nodeList(
+    $entity->getNodeStates(),
+    $run_nodes,
+    SnapshotPresenter::currentNodeId($entity),
+  );
+  // The jobs that belong to a node of the run.
+  $job_count = 0;
+  foreach ($run_nodes as $node) {
+    $job_count += count($node['job_ids']);
+  }
+
+  _flowdrop_runtime_snapshot_preprocess_header($variables, $entity, $run, $job_count, $list, $cacheability);
+  _flowdrop_runtime_snapshot_preprocess_nodes($variables, $entity, $list, $cacheability);
+  _flowdrop_runtime_snapshot_preprocess_inspector($variables, $entity);
+
+  // applyTo() on a scratch array: on $variables it would widen the
+  // parameter's declared shape for static analysis.
+  $build = [];
+  $cacheability->applyTo($build);
+  $variables['#cache'] = $build['#cache'];
+
+  $attached = is_array($variables['#attached'] ?? NULL) ? $variables['#attached'] : [];
+  $libraries = is_array($attached['library'] ?? NULL) ? $attached['library'] : [];
+  $libraries[] = 'flowdrop_runtime/snapshot_page';
+  $attached['library'] = $libraries;
+  $variables['#attached'] = $attached;
+}
+
+/**
+ * Prepares the header of the snapshot page.
+ *
+ * Sets, all plain text for components that escape it:
+ * - `lineage_crumbs`: workflow, run and snapshot. A crumb has a url only when
+ *   the viewer may open it; the run crumb carries the run's start time.
+ * - `run_status`, `run_chips`, `run_subline`, `run_subline_note`: the
+ *   title bar.
+ * - `fact_items`: nodes, loop, iteration count, stopped at, taken and owner.
+ * - `age_note`: the note on an unfinished snapshot that has not changed for
+ *   a day, or ''.
+ * - `run_card`: the linked run as run-card props, or NULL.
+ * - `thread_id`: the thread ID for the unlinked callout.
+ *
+ * @param array<string, mixed> $variables
+ *   The template variables.
+ * @param \Drupal\flowdrop_runtime\Entity\FlowDropWorkflowSnapshotInterface $snapshot
+ *   The snapshot.
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipelineInterface|null $run
+ *   The linked run, or NULL.
+ * @param int $job_count
+ *   The run's jobs that belong to a node (the sum of runNodes() job_ids).
+ * @param array{looped: bool, iterations: int, total: int, completed: int, groups: list<array{key: string, kind: string, iteration: int|null, rows: list<array{key: string, node_id: string, iteration: int|null, order: int|null, status: string, label: string, injected: bool, error: string|null, job_id: int|null, current: bool}>}>} $list
+ *   The node list (SnapshotPresenter::nodeList()).
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects everything the header reads.
+ */
+function _flowdrop_runtime_snapshot_preprocess_header(array &$variables, FlowDropWorkflowSnapshotInterface $snapshot, ?FlowDropPipelineInterface $run, int $job_count, array $list, CacheableMetadata $cacheability): void {
+  $date_formatter = \Drupal::service('date.formatter');
+  $now = \Drupal::time()->getRequestTime();
+  $created = RunPresenter::intValue($snapshot->get('created')->value);
+  $changed = RunPresenter::intValue($snapshot->get('changed')->value);
+  $status = $snapshot->getSnapshotStatus();
+  $metadata = $snapshot->getSnapshotMetadata();
+  $orchestrator = is_string($metadata['orchestrator_type'] ?? NULL) ? $metadata['orchestrator_type'] : '';
+  $is_stategraph = str_contains(strtolower($orchestrator), 'stategraph');
+
+  // The snapshot names its workflow by machine name, not by reference.
+  $workflow_id = $snapshot->getWorkflowId();
+  $workflow = $workflow_id !== ''
+    ? \Drupal::entityTypeManager()->getStorage('flowdrop_workflow')->load($workflow_id)
+    : NULL;
+  if ($workflow === NULL) {
+    $cacheability->addCacheTags(['flowdrop_workflow_list']);
+  }
+  $workflow_label = RunPresenter::workflowLabel($workflow, $cacheability);
+
+  // Lineage trail: workflow > run > snapshot.
+  $crumbs = [];
+  if ($workflow !== NULL && $workflow_label !== NULL) {
+    $crumb = ['kind' => (string) t('Workflow'), 'label' => $workflow_label];
+    $editor = Url::fromRoute('flowdrop.workflow.editor', ['flowdrop_workflow' => $workflow->id()]);
+    $access = $editor->access(NULL, TRUE);
+    $cacheability->addCacheableDependency($access);
+    if ($access->isAllowed()) {
+      $crumb['url'] = $editor->toString();
+    }
+    $crumbs[] = $crumb;
+  }
+  $run_url = NULL;
+  if ($run !== NULL) {
+    $crumb = ['kind' => (string) t('Run'), 'label' => '#' . $run->id()];
+    $access = $run->access('view', NULL, TRUE);
+    $cacheability->addCacheableDependency($access);
+    if ($access->isAllowed()) {
+      $run_url = (string) $run->toUrl()->toString();
+      $crumb['url'] = $run_url;
+    }
+    $run_started = $run->getStarted() > 0 ? $run->getStarted() : RunPresenter::intValue($run->get('created')->value);
+    if ($run_started > 0) {
+      $crumb['note'] = RunTime::format($date_formatter, $run_started);
+    }
+    $crumbs[] = $crumb;
+  }
+  $crumbs[] = ['kind' => (string) t('Snapshot'), 'label' => '#' . $snapshot->id()];
+  $variables['lineage_crumbs'] = $crumbs;
+
+  // Title bar: the title is the page title above.
+  $variables['run_status'] = RunPresenter::statusBadge($status);
+  $orchestrator_label = match (TRUE) {
+    $is_stategraph => (string) t('StateGraph'),
+    str_contains(strtolower($orchestrator), 'synchronous') => (string) t('Synchronous pipeline'),
+    default => $orchestrator,
+  };
+  $chips = $orchestrator_label === '' ? [] : [['label' => $orchestrator_label]];
+  $version = $snapshot->getWorkflowVersion();
+  if ($version !== '') {
+    $chips[] = ['label' => $version, 'mono' => TRUE];
+  }
+  $variables['run_chips'] = $chips;
+  $variables['run_subline'] = (string) $snapshot->label();
+  $variables['run_subline_note'] = (string) t('(stored label, site time)');
+
+  // Facts.
+  $nodes = ['label' => (string) t('Nodes'), 'value' => (string) $list['total']];
+  if ($list['total'] > 0) {
+    $nodes['suffix'] = $list['completed'] === $list['total']
+      ? (string) t('all completed')
+      : (string) t('@done completed', ['@done' => $list['completed']]);
+  }
+  $facts = [$nodes];
+  if ($list['looped']) {
+    $facts[] = [
+      'label' => (string) t('Loop'),
+      'value' => RunPresenter::plain(\Drupal::translation()->formatPlural($list['iterations'], '1 iteration', '@count iterations')),
+    ];
+  }
+  if ($is_stategraph) {
+    $facts[] = [
+      'label' => (string) t('Iteration count'),
+      'value' => (string) $snapshot->getIterationCount(),
+      'suffix' => (string) t('as stored'),
+    ];
+  }
+  $current = SnapshotPresenter::currentNodeId($snapshot);
+  if ($current !== '') {
+    $facts[] = ['label' => (string) t('Stopped at'), 'value' => $current, 'mono' => TRUE];
+  }
+  $facts[] = ['label' => (string) t('Taken'), 'value' => RunTime::format($date_formatter, $created)];
+  $owner = RunPresenter::runBy($snapshot->getOwner(), $cacheability);
+  $owner['label'] = (string) t('Owner');
+  if ($snapshot->getOwner()?->isAnonymous()) {
+    // The user name formatter appends "(not verified)"; the snapshot is
+    // simply not owned by anyone.
+    $owner['value'] = (string) t('Anonymous');
+  }
+  $facts[] = $owner;
+  $variables['fact_items'] = $facts;
+
+  // The age note depends on the clock: until a running or paused snapshot
+  // turns stale, the page expires when it would.
+  $variables['age_note'] = '';
+  if (SnapshotPresenter::isStale($status, $changed, $now)) {
+    $variables['age_note'] = (string) t('Unchanged since @date.', ['@date' => RunTime::format($date_formatter, $changed)]);
+  }
+  elseif (in_array($status, [WorkflowSnapshot::STATUS_RUNNING, WorkflowSnapshot::STATUS_PAUSED], TRUE)) {
+    $cacheability->mergeCacheMaxAge(max(1, $changed + SnapshotPresenter::STALE_AFTER - $now + 1));
+  }
+
+  // The run, or the quiet callout.
+  $variables['run_card'] = NULL;
+  $variables['thread_id'] = $snapshot->getThreadId() ?? '';
+  if ($run !== NULL) {
+    $card = [
+      // The page title already names the workflow; the card names the run.
+      'label' => (string) t('Run #@id', ['@id' => $run->id() ?? '']),
+      'badge' => RunPresenter::statusBadge($run->getStatus()),
+      'meta' => RunPresenter::plain(\Drupal::translation()->formatPlural($job_count, '1 job', '@count jobs')),
+    ];
+    if ($run_url !== NULL) {
+      $card['url'] = $run_url;
+    }
+    $variables['run_card'] = $card;
+  }
+}
+
+/**
+ * Prepares the node-state list of the snapshot page.
+ *
+ * Sets:
+ * - `node_groups`: the groups in the node-state-list props shape. A job is
+ *   linked only when the viewer may open it, and named in plain text when
+ *   they may not.
+ * - `node_note`: the line under the heading.
+ * - `job_hints`: state key to {label, url} for the inspector, for the jobs
+ *   the viewer may open.
+ *
+ * @param array<string, mixed> $variables
+ *   The template variables.
+ * @param \Drupal\flowdrop_runtime\Entity\FlowDropWorkflowSnapshotInterface $snapshot
+ *   The snapshot.
+ * @param array{looped: bool, iterations: int, total: int, completed: int, groups: list<array{key: string, kind: string, iteration: int|null, rows: list<array{key: string, node_id: string, iteration: int|null, order: int|null, status: string, label: string, injected: bool, error: string|null, job_id: int|null, current: bool}>}>} $list
+ *   The node list (SnapshotPresenter::nodeList()).
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects the job access results.
+ */
+function _flowdrop_runtime_snapshot_preprocess_nodes(array &$variables, FlowDropWorkflowSnapshotInterface $snapshot, array $list, CacheableMetadata $cacheability): void {
+  $job_ids = [];
+  foreach ($list['groups'] as $group) {
+    foreach ($group['rows'] as $row) {
+      if ($row['job_id'] !== NULL) {
+        $job_ids[] = $row['job_id'];
+      }
+    }
+  }
+  $job_urls = [];
+  if ($job_ids !== []) {
+    foreach (\Drupal::entityTypeManager()->getStorage('flowdrop_job')->loadMultiple($job_ids) as $job) {
+      $access = $job->access('view', NULL, TRUE);
+      $cacheability->addCacheableDependency($access);
+      $cacheability->addCacheableDependency($job);
+      if ($access->isAllowed() && $job->id() !== NULL) {
+        $job_urls[(int) $job->id()] = (string) $job->toUrl()->toString();
+      }
+    }
+  }
+
+  $groups = [];
+  $hints = [];
+  foreach ($list['groups'] as $group) {
+    $rows = [];
+    foreach ($group['rows'] as $row) {
+      $status = $row['status'];
+      $item = [
+        // Without a run the label is the node ID, which the state key already
+        // shows; the row is then named by its key alone.
+        'label' => $row['label'] === $row['node_id'] ? '' : $row['label'],
+        'key' => $row['key'],
+        'status_label' => RunPresenter::statusLabel($status),
+        'dot' => match ($status) {
+          'completed' => 'success',
+          'failed' => 'error',
+          'running' => 'info',
+          'skipped', 'cancelled', 'unknown' => 'neutral',
+          default => 'warning',
+        },
+        'injected' => $row['injected'],
+        'current' => $row['current'],
+      ];
+      if ($row['order'] !== NULL) {
+        $item['order'] = (string) $row['order'];
+      }
+      if ($row['error'] !== NULL) {
+        $item['error'] = $row['error'];
+      }
+      $job_id = $row['job_id'];
+      if ($job_id !== NULL) {
+        $item['job_label'] = (string) t('Job @id', ['@id' => $job_id]);
+        if (isset($job_urls[$job_id])) {
+          $item['job_url'] = $job_urls[$job_id];
+          $hints[$item['key']] = ['label' => $item['job_label'], 'url' => $job_urls[$job_id]];
+        }
+      }
+      $rows[] = $item;
+    }
+
+    $title = match ($group['kind']) {
+      'before' => (string) t('Before the loop'),
+      'iteration' => (string) t('Iteration @n of @total', [
+        '@n' => $group['iteration'] ?? 0,
+        '@total' => $list['iterations'],
+      ]),
+      'after' => (string) t('After the loop'),
+      default => '',
+    };
+    $entry = ['rows' => $rows];
+    if ($title !== '') {
+      $entry['title'] = $title;
+      $entry['count_label'] = RunPresenter::plain(\Drupal::translation()->formatPlural(count($rows), '1 node', '@count nodes'));
+    }
+    $groups[] = $entry;
+  }
+  $variables['node_groups'] = $groups;
+  $variables['node_note'] = $list['looped']
+    ? (string) t('In execution order, grouped by loop iteration')
+    : (string) t('In execution order');
+  $variables['job_hints'] = $hints;
+}
+
+/**
+ * Prepares the data inspector and the record details of the snapshot page.
+ *
+ * Sets:
+ * - `inspector_tabs`: Initial input first, then Data (only when it differs
+ *   from the initial input), Node states and Metadata, then Messages,
+ *   Iterator state and Error when they hold something.
+ * - `inspector_default_tab`: the input tab.
+ * - `inspector_timezone`: the zone for the inspector's timestamp hints.
+ * - `record_items`: the ids and times for the folded record details.
+ *
+ * @param array<string, mixed> $variables
+ *   The template variables.
+ * @param \Drupal\flowdrop_runtime\Entity\FlowDropWorkflowSnapshotInterface $snapshot
+ *   The snapshot.
+ */
+function _flowdrop_runtime_snapshot_preprocess_inspector(array &$variables, FlowDropWorkflowSnapshotInterface $snapshot): void {
+  $initial = $snapshot->getInitialInput();
+  $data = $snapshot->getData();
+  // An encode failure counts as different: two failures are not equal values.
+  $data_json = json_encode($data);
+  $initial_json = json_encode($initial);
+  $same = $data_json !== FALSE && $initial_json !== FALSE && $data_json === $initial_json;
+
+  $input_tab = [
+    'id' => 'input',
+    'label' => (string) t('Initial input'),
+    'json' => InspectorData::pretty($initial),
+    'empty_text' => (string) t('The run started with no input.'),
+  ];
+  if ($same) {
+    $input_tab['note'] = (string) t('data holds the same value, so it has no tab of its own.');
+  }
+  $tabs = [$input_tab];
+  if (!$same) {
+    $tabs[] = [
+      'id' => 'data',
+      'label' => (string) t('Data'),
+      'json' => InspectorData::pretty($data),
+      'empty_text' => (string) t('This snapshot holds no data.'),
+    ];
+  }
+  $tabs[] = [
+    'id' => 'node_states',
+    'label' => (string) t('Node states'),
+    'json' => InspectorData::pretty($snapshot->getNodeStates()),
+    'empty_text' => (string) t('This snapshot stored no node states.'),
+    'note' => (string) t('Keyed by state key; a :n suffix marks loop iteration n+1.'),
+  ];
+  $tabs[] = [
+    'id' => 'metadata',
+    'label' => (string) t('Metadata'),
+    'json' => InspectorData::pretty($snapshot->getSnapshotMetadata()),
+    'empty_text' => (string) t('This snapshot has no metadata.'),
+  ];
+  $messages = $snapshot->getMessages();
+  if ($messages !== []) {
+    $tabs[] = ['id' => 'messages', 'label' => (string) t('Messages'), 'json' => InspectorData::pretty($messages)];
+  }
+  $iterator = $snapshot->getIteratorState();
+  if ($iterator !== NULL && $iterator !== []) {
+    $tabs[] = [
+      'id' => 'iterator_state',
+      'label' => (string) t('Iterator state'),
+      'json' => InspectorData::pretty($iterator),
+    ];
+  }
+  $error = $snapshot->getError();
+  if ($error !== NULL && $error !== '') {
+    $tabs[] = ['id' => 'error', 'label' => (string) t('Error'), 'json' => InspectorData::encode($error)];
+  }
+  $variables['inspector_tabs'] = $tabs;
+  $variables['inspector_default_tab'] = 'input';
+  $variables['inspector_timezone'] = InspectorData::timezone();
+
+  $date_formatter = \Drupal::service('date.formatter');
+  $metadata = $snapshot->getSnapshotMetadata();
+  $dash = '—';
+  $record = static fn (string $label, string $value, bool $mono = FALSE): array => [
+    'label' => $label,
+    'value' => $value,
+    'mono' => $mono,
+  ];
+  $orchestrator = RunPresenter::stringValue($metadata['orchestrator_type'] ?? NULL, $dash);
+  $created = RunPresenter::intValue($snapshot->get('created')->value);
+  $changed = RunPresenter::intValue($snapshot->get('changed')->value);
+  $variables['record_items'] = [
+    $record((string) t('Snapshot ID'), (string) $snapshot->id()),
+    $record((string) t('UUID'), (string) $snapshot->uuid(), TRUE),
+    $record((string) t('Workflow'), RunPresenter::stringValue($snapshot->getWorkflowId(), $dash), TRUE),
+    $record((string) t('Execution ID'), RunPresenter::stringValue($snapshot->getExecutionId(), $dash), TRUE),
+    $record((string) t('Thread ID'), RunPresenter::stringValue($snapshot->getThreadId(), $dash), TRUE),
+    $record((string) t('Orchestrator'), $orchestrator, TRUE),
+    $record((string) t('Created'), RunTime::format($date_formatter, $created)),
+    $record((string) t('Changed'), RunTime::format($date_formatter, $changed)),
+  ];
+}

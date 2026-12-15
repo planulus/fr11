@@ -1,0 +1,615 @@
+<?php
+
+/**
+ * @file
+ * Theme preprocessing for the session page.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Datetime\DateFormatterInterface;
+use Drupal\Core\Render\Element;
+use Drupal\Core\Url;
+use Drupal\flowdrop\Utility\Duration;
+use Drupal\flowdrop\Utility\InspectorData;
+use Drupal\flowdrop\Utility\RunPresenter;
+use Drupal\flowdrop\Utility\RunTime;
+use Drupal\flowdrop_pipeline\Entity\FlowDropPipelineInterface;
+use Drupal\flowdrop_session\Constants\SessionStatus;
+use Drupal\flowdrop_session\Entity\FlowDropSessionInterface;
+use Drupal\flowdrop_session\Service\SessionTranscriptBuilder;
+
+/**
+ * Prepares variables for session templates.
+ *
+ * Default template: flowdrop-session.html.twig.
+ *
+ * @param array<string, mixed> $variables
+ *   An associative array containing:
+ *   - elements: An associative array containing the session and any fields
+ *     attached to the entity.
+ *   - attributes: HTML attributes for the containing element.
+ */
+function template_preprocess_flowdrop_session(array &$variables): void {
+  $elements = is_array($variables['elements'] ?? NULL) ? $variables['elements'] : [];
+  $variables['view_mode'] = $elements['#view_mode'] ?? NULL;
+  foreach (Element::children($elements) as $key) {
+    if (!is_string($key) && !is_int($key)) {
+      continue;
+    }
+    $content = is_array($variables['content'] ?? NULL) ? $variables['content'] : [];
+    $content[$key] = $elements[$key];
+    $variables['content'] = $content;
+  }
+
+  $entity = $elements['#flowdrop_session'] ?? NULL;
+  if (!$entity instanceof FlowDropSessionInterface) {
+    return;
+  }
+  $variables['session'] = $entity;
+
+  $builder = \Drupal::service('flowdrop_session.transcript_builder');
+  if (!$builder instanceof SessionTranscriptBuilder) {
+    return;
+  }
+
+  // Times on the page are formatted in the viewer's time zone; the page
+  // number picks the turns shown.
+  $cacheability = CacheableMetadata::createFromRenderArray($variables);
+  $cacheability->addCacheContexts(['timezone', 'url.query_args:page']);
+  $cacheability->addCacheableDependency($entity);
+  // Any message save changes the page; the list tag covers every message.
+  $cacheability->addCacheTags(\Drupal::entityTypeManager()->getDefinition('flowdrop_session_message')->getListCacheTags());
+  // A running session changes under the reader: never cache it.
+  if (in_array($entity->getStatus(), [SessionStatus::Running->value, SessionStatus::AwaitingInput->value], TRUE)) {
+    $cacheability->mergeCacheMaxAge(0);
+  }
+
+  $request = \Drupal::requestStack()->getCurrentRequest();
+  $requested = $request?->query->all()['page'] ?? 0;
+  $model = $builder->page($entity, is_numeric($requested) ? max(0, (int) $requested) : 0);
+  foreach ($model['runs'] as $run) {
+    $cacheability->addCacheableDependency($run);
+  }
+
+  _flowdrop_session_preprocess_header($variables, $entity, $model, $cacheability);
+  _flowdrop_session_preprocess_conversation($variables, $entity, $model, $cacheability);
+  _flowdrop_session_preprocess_inspector($variables, $entity, $cacheability);
+
+  // applyTo() on a scratch array: on $variables it would widen the
+  // parameter's declared shape for static analysis.
+  $build = [];
+  $cacheability->applyTo($build);
+  $variables['#cache'] = $build['#cache'];
+
+  $attached = is_array($variables['#attached'] ?? NULL) ? $variables['#attached'] : [];
+  $libraries = is_array($attached['library'] ?? NULL) ? $attached['library'] : [];
+  $libraries[] = 'flowdrop_session/session_page';
+  $attached['library'] = $libraries;
+  $variables['#attached'] = $attached;
+}
+
+/**
+ * Prepares the header of the session page.
+ *
+ * Sets, all plain text for components that escape it:
+ * - `lineage_crumbs`: workflow and session.
+ * - `run_status`, `run_chips`, `run_subline`, `run_subline_note`: the title
+ *   bar, with the red chip when the newest turn failed.
+ * - `fact_items`: turns, runs, started, last activity and owner.
+ * - `failure`: the last-turn-failed callout, or NULL.
+ *
+ * @param array<string, mixed> $variables
+ *   The template variables.
+ * @param \Drupal\flowdrop_session\Entity\FlowDropSessionInterface $session
+ *   The session.
+ * @param array<string, mixed> $model
+ *   The transcript builder's page().
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects everything the header reads.
+ */
+function _flowdrop_session_preprocess_header(array &$variables, FlowDropSessionInterface $session, array $model, CacheableMetadata $cacheability): void {
+  $date_formatter = \Drupal::service('date.formatter');
+  /** @var list<array<string, mixed>> $turns */
+  $turns = is_array($model['turns'] ?? NULL) ? array_values($model['turns']) : [];
+  /** @var array<int, \Drupal\flowdrop_pipeline\Entity\FlowDropPipelineInterface> $runs */
+  $runs = is_array($model['runs'] ?? NULL) ? $model['runs'] : [];
+  $pages = RunPresenter::intValue($model['pages'] ?? 1);
+  $page = RunPresenter::intValue($model['page'] ?? 0);
+  $total_turns = RunPresenter::intValue($model['total_turns'] ?? 0);
+  $on_page = $pages > 1;
+  $metadata = $session->getMetadata();
+  $status = $session->getStatus();
+
+  // Lineage: workflow > session.
+  $workflow = $session->getWorkflow();
+  $workflow_label = RunPresenter::workflowLabel($workflow, $cacheability);
+  $crumbs = [];
+  if ($workflow !== NULL && $workflow_label !== NULL) {
+    $crumb = ['kind' => (string) t('Workflow'), 'label' => $workflow_label];
+    $editor = Url::fromRoute('flowdrop.workflow.editor', ['flowdrop_workflow' => $workflow->id()]);
+    $access = $editor->access(NULL, TRUE);
+    $cacheability->addCacheableDependency($access);
+    if ($access->isAllowed()) {
+      $crumb['url'] = $editor->toString();
+    }
+    $crumbs[] = $crumb;
+  }
+  $crumbs[] = ['kind' => (string) t('Session'), 'label' => '#' . $session->id()];
+  $variables['lineage_crumbs'] = $crumbs;
+
+  // The newest turn, on the newest page only.
+  $last = $page === 0 && $turns !== [] ? $turns[count($turns) - 1] : NULL;
+  $last_failed = $last !== NULL && ($last['kind'] ?? NULL) === 'turn' && !empty($last['failed']);
+
+  // Title bar: the title is the page title above.
+  $variables['run_status'] = RunPresenter::statusBadge($status);
+  $parent = $metadata['workflow_executor_parent_context'] ?? NULL;
+  $queued = is_array($parent) && !empty($parent['queued_execution']);
+  // Where a session started is known here only when a workflow call started
+  // it; a module that starts sessions of its own (the Playground) adds its
+  // chip in its own preprocess.
+  $started_by = match (TRUE) {
+    $queued => (string) t('Started by a queued workflow call'),
+    !empty($parent) => (string) t('Started by a workflow call'),
+    default => NULL,
+  };
+  $chips = [];
+  if ($last_failed) {
+    $chips[] = ['label' => (string) t('LAST TURN FAILED'), 'error' => TRUE];
+  }
+  if ($started_by !== NULL) {
+    $chips[] = ['label' => $started_by];
+  }
+  $chips[] = ['label' => $session->getExecutionMode() === 'async' ? (string) t('Asynchronous') : (string) t('Synchronous')];
+  $variables['run_chips'] = $chips;
+  $variables['run_subline'] = $session->getName();
+  $variables['run_subline_note'] = (string) t('(stored name)');
+
+  // Facts.
+  $failed_count = 0;
+  foreach ($turns as $turn) {
+    if (!empty($turn['failed'])) {
+      $failed_count++;
+    }
+  }
+  $turns_fact = ['label' => (string) t('Turns'), 'value' => (string) $total_turns];
+  if ($failed_count > 0) {
+    $turns_fact['suffix'] = RunPresenter::plain($on_page
+      ? t('· @n failed on this page', ['@n' => $failed_count])
+      : t('· @n failed', ['@n' => $failed_count]));
+  }
+  // Every run of the session, not only the ones this page's messages name.
+  $builder = \Drupal::service('flowdrop_session.transcript_builder');
+  $run_count = $builder instanceof SessionTranscriptBuilder ? $builder->countRuns($session) : count($runs);
+  $run_fact = ['label' => (string) t('Runs'), 'value' => (string) $run_count];
+  if ($run_count === 0) {
+    $run_fact['suffix'] = (string) t('none created');
+  }
+  if (count($runs) === 1) {
+    $only = reset($runs);
+    $access = $only->access('view', NULL, TRUE);
+    $cacheability->addCacheableDependency($access);
+    if ($access->isAllowed()) {
+      $run_fact['url'] = (string) $only->toUrl()->toString();
+    }
+  }
+  elseif ($run_count > 0) {
+    // The runs themselves are cards in the conversation below.
+    $run_fact['url'] = '#fd-session-conversation';
+  }
+  $created = RunPresenter::intValue($session->get('created')->value);
+  $activity = RunPresenter::intValue($session->get('changed')->value);
+  foreach ($runs as $run) {
+    $activity = max($activity, $run->getCompleted());
+  }
+  $owner = RunPresenter::runBy($session->getOwner(), $cacheability);
+  $owner['label'] = (string) t('Owner');
+  if ($session->getOwner()?->isAnonymous()) {
+    // The user name formatter appends "(not verified)".
+    $owner['value'] = (string) t('Anonymous');
+  }
+  $variables['fact_items'] = [
+    $turns_fact,
+    $run_fact,
+    ['label' => (string) t('Started'), 'value' => RunTime::format($date_formatter, $created)],
+    ['label' => (string) t('Last activity'), 'value' => RunTime::format($date_formatter, $activity)],
+    $owner,
+  ];
+
+  // The callout for a failed newest turn. It never prints the exception
+  // text: the session withholds it on purpose.
+  $variables['failure'] = NULL;
+  if ($last_failed && $last !== NULL) {
+    $error_type = (string) t('unknown error');
+    $errors = is_array($last['errors'] ?? NULL) ? $last['errors'] : [];
+    $first_error = $errors[0] ?? NULL;
+    if (is_array($first_error) && is_array($first_error['metadata'] ?? NULL) && is_string($first_error['metadata']['error_type'] ?? NULL) && $first_error['metadata']['error_type'] !== '') {
+      $error_type = $first_error['metadata']['error_type'];
+    }
+    $time = RunPresenter::intValue($last['time'] ?? 0);
+    $failure = [
+      'headline' => RunPresenter::plain(t('The last turn failed: @error_type', ['@error_type' => $error_type])),
+      'status_line' => RunPresenter::plain(t('The session status says @status.', ['@status' => RunPresenter::statusLabel($status)])),
+      'hint' => RunPresenter::plain(t('The error message is kept out of the session on purpose; search the site log for @workflow_id around @time.', [
+        '@workflow_id' => $session->getWorkflowId(),
+        '@time' => $time > 0 ? RunTime::format($date_formatter, $time) : (string) t('the time of the turn'),
+      ])),
+    ];
+    if (\Drupal::moduleHandler()->moduleExists('dblog')) {
+      $log = Url::fromRoute('dblog.overview');
+      $access = $log->access(NULL, TRUE);
+      $cacheability->addCacheableDependency($access);
+      if ($access->isAllowed()) {
+        $failure['log_url'] = $log->toString();
+      }
+    }
+    $variables['failure'] = $failure;
+  }
+}
+
+/**
+ * Prepares the conversation of the session page.
+ *
+ * Sets:
+ * - `transcript_turns`: the session-transcript props. A run or tool is linked
+ *   only when the viewer may open it.
+ * - `conversation_note`: the line under the heading.
+ * - `pager`: the summary and the Newer/Older links, or NULL for one page.
+ * - `omitted_note`: the line about messages left out by the cap, or ''.
+ *
+ * @param array<string, mixed> $variables
+ *   The template variables.
+ * @param \Drupal\flowdrop_session\Entity\FlowDropSessionInterface $session
+ *   The session.
+ * @param array<string, mixed> $model
+ *   The transcript builder's page().
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects the access results.
+ */
+function _flowdrop_session_preprocess_conversation(array &$variables, FlowDropSessionInterface $session, array $model, CacheableMetadata $cacheability): void {
+  $date_formatter = \Drupal::service('date.formatter');
+  $translation = \Drupal::translation();
+  /** @var list<array<string, mixed>> $turns */
+  $turns = is_array($model['turns'] ?? NULL) ? array_values($model['turns']) : [];
+  /** @var array<int, \Drupal\flowdrop_pipeline\Entity\FlowDropPipelineInterface> $runs */
+  $runs = is_array($model['runs'] ?? NULL) ? $model['runs'] : [];
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_job');
+
+  // Jobs per run: one grouped query for the whole page.
+  $job_counts = [];
+  if ($runs !== []) {
+    $rows = $storage->getAggregateQuery()
+      ->accessCheck(FALSE)
+      ->condition('pipeline_id', array_keys($runs), 'IN')
+      ->groupBy('pipeline_id')
+      ->aggregate('id', 'COUNT')
+      ->execute();
+    foreach (is_array($rows) ? $rows : [] as $row) {
+      if (is_array($row)) {
+        $run_id = $row['pipeline_id'] ?? $row['pipeline_id_target_id'] ?? NULL;
+        if (is_numeric($run_id)) {
+          $job_counts[(int) $run_id] = RunPresenter::intValue($row['id_count'] ?? 0);
+        }
+      }
+    }
+  }
+
+  // Every tool job on the page, for one access pass.
+  $tool_job_ids = [];
+  foreach ($turns as $turn) {
+    foreach (is_array($turn['runs'] ?? NULL) ? $turn['runs'] : [] as $turn_run) {
+      foreach (is_array($turn_run) && is_array($turn_run['tools'] ?? NULL) ? $turn_run['tools'] : [] as $tool) {
+        if (is_array($tool) && is_numeric($tool['job_id'] ?? NULL)) {
+          $tool_job_ids[] = (int) $tool['job_id'];
+        }
+      }
+    }
+  }
+  $job_urls = [];
+  if ($tool_job_ids !== []) {
+    foreach ($storage->loadMultiple($tool_job_ids) as $job) {
+      $access = $job->access('view', NULL, TRUE);
+      $cacheability->addCacheableDependency($access);
+      $cacheability->addCacheableDependency($job);
+      if ($access->isAllowed() && $job->id() !== NULL) {
+        $job_urls[(int) $job->id()] = (string) $job->toUrl()->toString();
+      }
+    }
+  }
+
+  $props = [];
+  $numbers = [];
+  foreach ($turns as $turn) {
+    $kind = $turn['kind'] ?? 'turn';
+    $number = is_int($turn['number'] ?? NULL) ? $turn['number'] : NULL;
+    if ($number !== NULL) {
+      $numbers[] = $number;
+    }
+    $entry = [
+      'heading' => $kind === 'before' || $number === NULL
+        ? (string) t('Before the first turn')
+        : RunPresenter::plain(t('Turn @n', ['@n' => $number])),
+      'failed' => !empty($turn['failed']),
+      'partial' => !empty($turn['partial']),
+    ];
+    $time = RunPresenter::intValue($turn['time'] ?? 0);
+    if ($time > 0) {
+      $entry['time'] = RunTime::format($date_formatter, $time);
+    }
+    $user = $turn['user'] ?? NULL;
+    if (is_array($user)) {
+      $user_metadata = is_array($user['metadata'] ?? NULL) ? $user['metadata'] : [];
+      $entry['user'] = [
+        'content' => RunPresenter::stringValue($user['content'] ?? ''),
+        'inputs_json' => InspectorData::pretty($user_metadata['inputs'] ?? NULL),
+      ];
+    }
+
+    $entry['runs'] = [];
+    foreach (is_array($turn['runs'] ?? NULL) ? $turn['runs'] : [] as $turn_run) {
+      if (!is_array($turn_run) || !is_int($turn_run['id'] ?? NULL) || !isset($runs[$turn_run['id']])) {
+        continue;
+      }
+      $run = $runs[$turn_run['id']];
+      $entry['runs'][] = [
+        'card' => _flowdrop_session_run_card($run, $job_counts[$turn_run['id']] ?? 0, $date_formatter, $cacheability),
+        'tools' => _flowdrop_session_tools(is_array($turn_run['tools'] ?? NULL) ? $turn_run['tools'] : [], $job_urls),
+      ];
+    }
+    $entry['no_run'] = $kind === 'turn' && $entry['runs'] === [];
+
+    $lines = [];
+    foreach (is_array($turn['logs'] ?? NULL) ? $turn['logs'] : [] as $log) {
+      if (!is_array($log)) {
+        continue;
+      }
+      $log_metadata = is_array($log['metadata'] ?? NULL) ? $log['metadata'] : [];
+      $node_id = RunPresenter::stringValue($log['node_id'] ?? '');
+      $label = RunPresenter::stringValue($log_metadata['nodeLabel'] ?? '', $node_id);
+      // The column shows a duration, or a fixed "Failed". The content is
+      // never printed otherwise: a failed job's line carries its error text.
+      $content = RunPresenter::stringValue($log['content'] ?? '');
+      $failed = ($log_metadata['level'] ?? NULL) === 'error' || str_starts_with($content, 'failed');
+      $line = [
+        'label' => $label !== '' ? $label : '—',
+        'duration' => preg_match('/^completed in (.+)$/', $content, $matches) === 1 ? $matches[1] : '',
+      ];
+      if ($failed) {
+        $line['failed'] = TRUE;
+      }
+      if ($node_id !== '' && $node_id !== $label) {
+        $line['node_id'] = $node_id;
+      }
+      $lines[] = $line;
+    }
+    if ($lines !== []) {
+      $entry['log'] = [
+        'count_label' => RunPresenter::plain($translation->formatPlural(count($lines), '1 step', '@count steps')),
+        'lines' => $lines,
+      ];
+    }
+
+    $entry['notices'] = [];
+    foreach (is_array($turn['notices'] ?? NULL) ? $turn['notices'] : [] as $notice) {
+      if (is_array($notice)) {
+        $text = RunPresenter::stringValue($notice['content'] ?? '');
+        // A run's own notices ("started", "completed in 29s") read as
+        // "Run started" ...
+        $from_run = RunPresenter::stringValue($notice['execution_id'] ?? '') !== '';
+        $entry['notices'][] = [
+          'text' => $from_run ? RunPresenter::plain(t('Run @event', ['@event' => $text])) : $text,
+        ];
+      }
+    }
+    // An error prints a fixed label and its class name, never the message:
+    // the session withholds the exception text on purpose.
+    $entry['errors'] = [];
+    foreach (is_array($turn['errors'] ?? NULL) ? $turn['errors'] : [] as $error) {
+      $error_metadata = is_array($error) && is_array($error['metadata'] ?? NULL) ? $error['metadata'] : [];
+      $item = ['text' => (string) t('Execution failed')];
+      if (is_string($error_metadata['error_type'] ?? NULL) && $error_metadata['error_type'] !== '') {
+        $item['error_type'] = $error_metadata['error_type'];
+      }
+      $entry['errors'][] = $item;
+    }
+    $entry['replies'] = [];
+    foreach (is_array($turn['replies'] ?? NULL) ? $turn['replies'] : [] as $reply) {
+      if (!is_array($reply)) {
+        continue;
+      }
+      $item = ['content' => RunPresenter::stringValue($reply['content'] ?? '')];
+      $node_id = RunPresenter::stringValue($reply['node_id'] ?? '');
+      if ($node_id !== '') {
+        $item['node_id'] = $node_id;
+      }
+      $entry['replies'][] = $item;
+    }
+    $props[] = $entry;
+  }
+  $variables['transcript_turns'] = $props;
+
+  $total = RunPresenter::intValue($model['total_turns'] ?? 0);
+  $page = RunPresenter::intValue($model['page'] ?? 0);
+  $pages = RunPresenter::intValue($model['pages'] ?? 1);
+  $variables['conversation_note'] = RunPresenter::plain(t('@turns · in the order they were written', [
+    '@turns' => RunPresenter::plain($translation->formatPlural($total, '1 turn', '@count turns')),
+  ]));
+
+  $variables['pager'] = NULL;
+  if ($pages > 1 && $numbers !== []) {
+    $pager = [
+      'summary' => RunPresenter::plain(t('Turns @from–@to of @total', [
+        '@from' => min($numbers),
+        '@to' => max($numbers),
+        '@total' => $total,
+      ])),
+    ];
+    if ($page > 0) {
+      $pager['newer_url'] = $session->toUrl('canonical', ['query' => $page - 1 > 0 ? ['page' => $page - 1] : []])->toString();
+    }
+    if ($page < $pages - 1) {
+      $pager['older_url'] = $session->toUrl('canonical', ['query' => ['page' => $page + 1]])->toString();
+    }
+    $variables['pager'] = $pager;
+  }
+
+  $omitted = RunPresenter::intValue($model['omitted'] ?? 0);
+  $variables['omitted_note'] = $omitted > 0
+    ? RunPresenter::plain($translation->formatPlural(
+      $omitted,
+      "1 older message in this range is not shown; the runs' pages have their full record.",
+      "@count older messages in this range are not shown; the runs' pages have their full record.",
+    ))
+    : '';
+}
+
+/**
+ * The run-card props for a run in the transcript.
+ *
+ * @param \Drupal\flowdrop_pipeline\Entity\FlowDropPipelineInterface $run
+ *   The run.
+ * @param int $job_count
+ *   Its number of jobs.
+ * @param \Drupal\Core\Datetime\DateFormatterInterface $date_formatter
+ *   The date formatter.
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects the access result.
+ *
+ * @return array<string, mixed>
+ *   The props: linked only when the viewer may open the run.
+ */
+function _flowdrop_session_run_card(FlowDropPipelineInterface $run, int $job_count, DateFormatterInterface $date_formatter, CacheableMetadata $cacheability): array {
+  $meta = [RunPresenter::plain(\Drupal::translation()->formatPlural($job_count, '1 job', '@count jobs'))];
+  $started = $run->getStarted();
+  $completed = $run->getCompleted();
+  $us = $run->getExecutionContext()['execution_time_us'] ?? NULL;
+  if (is_numeric($us)) {
+    $meta[] = Duration::formatMicroseconds((int) $us);
+  }
+  elseif ($started > 0 && $completed > 0) {
+    $meta[] = Duration::formatMicroseconds(($completed - $started) * 1000000);
+  }
+  if ($started > 0) {
+    $meta[] = RunTime::format($date_formatter, $started);
+  }
+  $card = [
+    'label' => RunPresenter::plain(t('Run #@id', ['@id' => $run->id() ?? ''])),
+    'badge' => RunPresenter::statusBadge($run->getStatus()),
+    'meta' => implode(' · ', $meta),
+  ];
+  $access = $run->access('view', NULL, TRUE);
+  $cacheability->addCacheableDependency($access);
+  if ($access->isAllowed()) {
+    $card['url'] = (string) $run->toUrl()->toString();
+  }
+  return $card;
+}
+
+/**
+ * The "Tools called" entries of a run.
+ *
+ * @param array<mixed> $tools
+ *   The builder's tools: {job_id, label, duration_us}.
+ * @param array<int, string> $job_urls
+ *   Job ID to URL, for the jobs the viewer may open.
+ *
+ * @return list<array{label: string, duration?: string, url?: string}>
+ *   The entries for the session-transcript component.
+ */
+function _flowdrop_session_tools(array $tools, array $job_urls): array {
+  $entries = [];
+  foreach ($tools as $tool) {
+    if (!is_array($tool)) {
+      continue;
+    }
+    $label = RunPresenter::stringValue($tool['label'] ?? '');
+    $entry = ['label' => $label !== '' ? $label : (string) t('Job @id', ['@id' => RunPresenter::intValue($tool['job_id'] ?? 0)])];
+    if (is_int($tool['duration_us'] ?? NULL)) {
+      $entry['duration'] = Duration::formatMicroseconds($tool['duration_us']);
+    }
+    $job_id = RunPresenter::intValue($tool['job_id'] ?? 0);
+    if (isset($job_urls[$job_id])) {
+      $entry['url'] = $job_urls[$job_id];
+    }
+    $entries[] = $entry;
+  }
+  return $entries;
+}
+
+/**
+ * Prepares the data inspector and the record details of the session page.
+ *
+ * Sets:
+ * - `inspector_tabs`: Workflow input first, then Metadata and Orchestrator
+ *   settings.
+ * - `inspector_default_tab`, `inspector_timezone`: the inspector's props.
+ * - `record_items`: the ids and times for the folded record details.
+ *
+ * @param array<string, mixed> $variables
+ *   The template variables.
+ * @param \Drupal\flowdrop_session\Entity\FlowDropSessionInterface $session
+ *   The session.
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects the access result of the current run.
+ */
+function _flowdrop_session_preprocess_inspector(array &$variables, FlowDropSessionInterface $session, CacheableMetadata $cacheability): void {
+  $metadata = $session->getMetadata();
+  $metadata_tab = [
+    'id' => 'metadata',
+    'label' => (string) t('Metadata'),
+    'json' => InspectorData::pretty($metadata),
+    'empty_text' => (string) t('This session has no metadata.'),
+  ];
+  if (array_key_exists('message_history', $metadata)) {
+    $metadata_tab['note'] = (string) t('message_history keeps a short copy of recent messages.');
+  }
+  $variables['inspector_tabs'] = [
+    [
+      'id' => 'workflow_input',
+      'label' => (string) t('Workflow input'),
+      'json' => InspectorData::pretty($metadata['workflow_executor_input'] ?? NULL),
+      'empty_text' => (string) t('This session was not started with workflow input.'),
+    ],
+    $metadata_tab,
+    [
+      'id' => 'orchestrator_settings',
+      'label' => (string) t('Orchestrator settings'),
+      'json' => InspectorData::pretty($session->getOrchestratorSettings()),
+      'empty_text' => (string) t("No settings: the session uses the workflow's orchestrator defaults."),
+    ],
+  ];
+  $variables['inspector_default_tab'] = 'workflow_input';
+  $variables['inspector_timezone'] = InspectorData::timezone();
+
+  $date_formatter = \Drupal::service('date.formatter');
+  $current = ['label' => (string) t('Current run'), 'value' => (string) t('None')];
+  $current_id = $session->getCurrentPipelineId();
+  if ($current_id !== NULL && $current_id > 0) {
+    $current['value'] = '#' . $current_id;
+    $run = \Drupal::entityTypeManager()->getStorage('flowdrop_pipeline')->load($current_id);
+    if ($run !== NULL) {
+      $access = $run->access('view', NULL, TRUE);
+      $cacheability->addCacheableDependency($access);
+      if ($access->isAllowed()) {
+        $current['url'] = (string) $run->toUrl()->toString();
+      }
+    }
+  }
+  $mono = static fn (string $label, string $value): array => ['label' => $label, 'value' => $value, 'mono' => TRUE];
+  $created = RunTime::format($date_formatter, RunPresenter::intValue($session->get('created')->value));
+  $changed = RunTime::format($date_formatter, RunPresenter::intValue($session->get('changed')->value));
+  $mode = $session->getExecutionMode() === 'async'
+    ? (string) t('Asynchronous (queued)')
+    : (string) t('Synchronous (immediate)');
+  $variables['record_items'] = [
+    ['label' => (string) t('Session ID'), 'value' => (string) $session->id()],
+    $mono((string) t('UUID'), (string) $session->uuid()),
+    $mono((string) t('Workflow'), RunPresenter::stringValue($session->getWorkflowId(), '—')),
+    ['label' => (string) t('Execution mode'), 'value' => $mode],
+    $current,
+    ['label' => (string) t('Created'), 'value' => $created],
+    ['label' => (string) t('Changed'), 'value' => $changed],
+  ];
+}

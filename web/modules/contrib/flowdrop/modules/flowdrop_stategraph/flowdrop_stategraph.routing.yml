@@ -1,0 +1,31 @@
+# FlowDrop StateGraph Routes
+# Test and debugging routes for the StateGraph orchestrator.
+
+# ============================================================================
+# TEST / DEBUG ROUTES
+# ============================================================================
+
+flowdrop_stategraph.test:
+  path: '/admin/flowdrop/stategraph/test'
+  defaults:
+    _form: '\Drupal\flowdrop_stategraph\Form\StateGraphTestForm'
+    _title: 'Test StateGraph Orchestrator'
+  requirements:
+    _permission: 'administer flowdrop runtime'
+
+flowdrop_stategraph.checkpoints:
+  path: '/admin/flowdrop/stategraph/checkpoints'
+  defaults:
+    _controller: '\Drupal\flowdrop_stategraph\Controller\CheckpointController::listCheckpoints'
+    _title: 'Checkpoints'
+  requirements:
+    _permission: 'view own state_checkpoint+view any state_checkpoint+administer flowdrop_stategraph+administer flowdrop'
+
+flowdrop_stategraph.checkpoint_view:
+  path: '/admin/flowdrop/stategraph/checkpoint/{checkpoint_id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_stategraph\Controller\CheckpointController::viewCheckpoint'
+    _title: 'View Checkpoint'
+  requirements:
+    _permission: 'view own state_checkpoint+view any state_checkpoint+administer flowdrop_stategraph+administer flowdrop'
+    checkpoint_id: '[a-zA-Z0-9_-]+'

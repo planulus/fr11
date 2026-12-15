@@ -1,0 +1,11 @@
+flowdrop_interrupt.pending:
+  class: Drupal\flowdrop_interrupt\Plugin\DashboardCard\PendingInterruptCard
+  sections:
+    - flowdrop.stats
+    - flowdrop.manage
+  entity_type: flowdrop_interrupt
+  title: 'My pending interrupts'
+  description: 'Review and respond to human-in-the-loop interrupt requests'
+  route_name: flowdrop_interrupt.inbox
+  icon: interrupt
+  weight: 70

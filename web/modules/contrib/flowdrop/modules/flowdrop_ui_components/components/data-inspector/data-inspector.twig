@@ -1,0 +1,60 @@
+{#
+/**
+ * @file
+ * FlowDrop Data Inspector Component
+ *
+ * Tabs of JSON data. Every panel holds the pretty-printed JSON in a <pre>,
+ * which is what a browser without JavaScript shows: all panels, each under
+ * its own heading, with no tab roles and nothing hidden. The script reads that
+ * text, parses it, sets the tab roles and hides all panels but the default,
+ * and builds the tree, text and raw views from it, so the data is embedded
+ * once. Everything is printed with autoescape; never use |raw on data here.
+ *
+ * Available variables:
+ * - tabs: Array of {id, label, json, empty_text?, note?}.
+ * - default_tab: The id of the tab shown first.
+ * - label: The accessible name of the tab list; "Data" when omitted.
+ * - hints: Optional map of top-level key to {label, url?}.
+ * - timezone: The time zone for timestamp hints.
+ * - max_height: Maximum height of the data area (CSS value).
+ */
+#}
+{% set timezone = timezone|default('UTC') %}
+{% set max_height = max_height|default('560px') %}
+{% set active = default_tab|default(tabs[0].id|default('')) %}
+{% set uid = 'fd-insp-' ~ random() %}
+
+<div class="fd-inspector"
+  data-fd-inspector
+  data-timezone="{{ timezone }}"
+  {% if hints %}data-hints="{{ hints|json_encode }}"{% endif %}
+  style="--fd-inspector-max-height: {{ max_height }}">
+  {# The script adds role, aria-selected and tabindex. Until it has run the
+     bar is hidden and each panel carries its own heading. #}
+  <div class="fd-inspector__tabs" aria-label="{{ label|default('Data'|t) }}">
+    {% for tab in tabs %}
+      <button type="button" class="fd-inspector__tab"
+        id="{{ uid }}-tab-{{ loop.index }}"
+        aria-controls="{{ uid }}-panel-{{ loop.index }}"
+        data-fd-tab="{{ tab.id }}">{{ tab.label }}</button>
+    {% endfor %}
+  </div>
+  {% for tab in tabs %}
+    {# The same empty values as the script: '', [], {} and null. #}
+    {% set empty = tab.json|trim in ['', '[]', '{}', 'null'] %}
+    <div class="fd-inspector__panel"
+      id="{{ uid }}-panel-{{ loop.index }}"
+      data-fd-panel="{{ tab.id }}"
+      data-fd-empty-text="{{ tab.empty_text|default('Nothing stored.'|t) }}"
+      {% if tab.id == active %}data-fd-default{% endif %}>
+      <h3 class="fd-inspector__panel-title">{{ tab.label }}</h3>
+      {% if tab.note %}
+        <p class="fd-inspector__note">{{ tab.note }}</p>
+      {% endif %}
+      {% if empty %}
+        <p class="fd-inspector__empty" data-fd-empty>{{ tab.empty_text|default('Nothing stored.'|t) }}</p>
+      {% endif %}
+      <pre class="fd-inspector__pre"><code data-fd-json>{{ tab.json }}</code></pre>
+    </div>
+  {% endfor %}
+</div>

@@ -1,0 +1,12 @@
+# FlowDrop Node Type Local Tasks
+
+flowdrop.config.node_types.list:
+  route_name: entity.flowdrop_node_type.collection
+  title: 'List'
+  base_route: entity.flowdrop_node_type.collection
+
+flowdrop.config.node_types.visual:
+  route_name: flowdrop.config.node_types.visual
+  title: 'Visual Types'
+  base_route: entity.flowdrop_node_type.collection
+  weight: 10

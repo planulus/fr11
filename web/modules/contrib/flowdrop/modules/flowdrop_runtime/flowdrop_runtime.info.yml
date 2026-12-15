@@ -1,0 +1,19 @@
+name: 'FlowDrop Runtime'
+type: module
+description: 'Runtime execution engine for FlowDrop workflows, providing queue-based processing and real-time execution monitoring.'
+package: FlowDrop
+core_version_requirement: ^11.3
+lifecycle: stable
+
+dependencies:
+  - flowdrop:flowdrop
+  - flowdrop:flowdrop_orchestration
+  - flowdrop:flowdrop_workflow
+  - flowdrop:flowdrop_pipeline
+  - flowdrop:flowdrop_job
+  - flowdrop:flowdrop_node_type
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

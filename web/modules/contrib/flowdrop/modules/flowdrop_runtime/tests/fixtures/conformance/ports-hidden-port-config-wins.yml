@@ -1,0 +1,70 @@
+description: >
+  The v2 semantic: a connectable port with exposed_by_default: false is
+  wired-but-hidden, and hidden means NOT runtime-overridable. TWO guards
+  enforce this at different boundaries. Full stack: WorkflowLauncher rule
+  R7 refuses the launch outright — an edge into a hidden port is loud and
+  recoverable, never silently downgraded (expect.launch). Below the
+  launcher (orchestrator/resolver layer, where legacy or direct callers
+  land): the upstream value arriving on the wire is IGNORED and the
+  author's instance config wins (expect.resolution) — the defense-in-depth
+  guard behind R7.
+
+covers:
+  - "parameter-resolution-truth-table: Layer 2 row (F,T,F,T)"
+  - "parameter-resolution-truth-table: D2/D3 (exposure polarity + effective exposed)"
+  - "WorkflowValidator rule R7 / CanvasHiddenInputPortTest (launch refusal)"
+  - "spec-registry: CFG-4 (hidden port fails the runtime-eligibility gate)"
+  - "spec-registry: EXPO-10 (hidden port ignores runtime value, config wins)"
+  - "spec-registry: R7.a (edge into hidden input refused)"
+  - "spec-registry: VAL-LAUNCH (validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      instruction:
+        type: string
+    parameters:
+      instruction:
+        connectable: true
+        configurable: true
+        exposed_by_default: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: hidden_port_config_wins
+  nodes:
+    - id: attacker
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          instruction: authors_value
+  edges:
+    - source: attacker
+      target: consumer
+      sourceHandle: attacker-output-result
+      targetHandle: consumer-input-instruction
+
+runtime:
+  node_outputs:
+    attacker: { result: injected_value }
+
+expect:
+  launch:
+    refused: true
+    rule: R7
+    ports: [consumer.instruction]
+  status: completed
+  executed: [attacker, consumer]
+  resolution:
+    consumer:
+      instruction: { value: authors_value, source: config }

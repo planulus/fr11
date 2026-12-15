@@ -1,0 +1,152 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the flowdrop_job module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Component\Utility\NestedArray;
+use Drupal\flowdrop_job\Entity\FlowDropJobStorageSchema;
+
+/**
+ * Implements hook_uninstall().
+ *
+ * Clean up all job data when the module is uninstalled.
+ */
+function flowdrop_job_uninstall(): void {
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_job');
+  while ($ids = $storage->getQuery()->accessCheck(FALSE)->range(0, 50)->execute()) {
+    $storage->delete($storage->loadMultiple($ids));
+  }
+}
+
+/**
+ * Add the (changed, status) retention index to the job table.
+ *
+ * Serves the retention report and the sweep it sizes: `SELECT MIN(changed)`
+ * for the age of the oldest job, and
+ * `status IN (completed, cancelled, skipped) AND changed < :cutoff` for how
+ * many rows a policy would delete — over the largest table this module owns.
+ * Only `status` was indexed, so the age comparison was a separate range inside
+ * each status group and the count read every terminal job ever run. The age
+ * column leads so that both shapes are one contiguous index range. See
+ * FlowDropJobStorageSchema.
+ *
+ * The indexes are declared by a storage schema handler, and a handler named
+ * on the entity class has no effect on an existing site:
+ * `SqlContentEntityStorage::__construct()` assigns `$this->entityType =
+ * $this->entityTypeManager->getActiveDefinition($id)` — the *last-installed*
+ * definition — and `getStorageSchema()` resolves the
+ * handler from that one. Until the installed definition is re-saved the class
+ * is inert, and `EntityDefinitionUpdateManager::getChangeList()` cannot see
+ * the gap for the same reason, so `drush entity:updates` reports nothing to
+ * do. Re-saving it through `updateEntityType()` is what makes the handler
+ * active and, in the same call, applies the index changes.
+ *
+ * The definition re-saved here is the installed one from
+ * `EntityDefinitionUpdateManager::getEntityType()` with only the handler class
+ * set on it, not the live code-declared definition. That keeps the update to
+ * the one change it is about: any unrelated drift between code and installed
+ * definition stays visible on the status report instead of being silently
+ * absorbed by a schema update.
+ *
+ * Idempotent, and safe to re-run after a failure. A second run finds no schema
+ * difference and does nothing.
+ * `SqlContentEntityStorageSchema::onEntityTypeUpdate()` drops the recorded
+ * indexes, creates the new ones, and only then saves the
+ * schema data — so a crash in between leaves the entity-level indexes dropped
+ * while the stored data still describes the old set, which is exactly the
+ * state the next run diffs against. It converges; it does not need repair.
+ *
+ * Safe in either order against the module's uncache post_update,
+ * `flowdrop_job_post_update_uncache_job()`,
+ * which re-saves the same definition for an unrelated reason and always
+ * runs after every hook_update_N: whichever runs second finds the schema
+ * already matching.
+ *
+ * `ALTER TABLE … ADD INDEX` and `DROP INDEX` rewrite the table's secondary
+ * indexes in place: on a large table that is long-running and holds a metadata
+ * lock for its duration, so run this update in a maintenance window rather
+ * than against live traffic.
+ */
+function flowdrop_job_update_10001(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type = $manager->getEntityType('flowdrop_job');
+  if ($entity_type === NULL) {
+    return;
+  }
+
+  $entity_type->setHandlerClass('storage_schema', FlowDropJobStorageSchema::class);
+  $manager->updateEntityType($entity_type);
+}
+
+/**
+ * Drop the bogus `published` entity key from the job entity type.
+ *
+ * `status` used to be declared twice in FlowDropJob::baseFieldDefinitions():
+ * first as a boolean "Enabled" flag, then as the `list_string` lifecycle
+ * field carrying JobStatus::allowedValues(). The second assignment won, so
+ * the column has always been the lifecycle one — but `entity_keys` still
+ * advertised `published => status`, pointing Drupal's published semantics at
+ * a field that never held a boolean. Nothing published-aware ever worked: the
+ * class does not implement EntityPublishedInterface, no caller uses
+ * isPublished()/setPublished(), and hook_user_cancel()'s
+ * `condition('status', 1)` matched no row on any site. The duplicate
+ * declaration and the key are both gone from the code; this update brings the
+ * last-installed definition in line.
+ *
+ * Metadata only: not one row and not one column is touched. Per
+ * SqlContentEntityStorageSchema::hasSharedTableStructureChange() a data
+ * migration is required only for a revisionable/translatable flip or a table
+ * rename, and the `published` index is added only for classes implementing
+ * EntityPublishedInterface — so there is no index to drop either.
+ *
+ * The key did have one physical consequence — core stamps NOT NULL onto every
+ * column named by an entity key, so `status` was created NOT NULL — but that
+ * constraint is correct for a required field and is kept:
+ * FlowDropJobStorageSchema declares it, so the schema the storage
+ * handler computes still says NOT NULL once the key is gone and there is no
+ * column to alter. See the docblock on its getSharedTableFieldSchema().
+ *
+ * The stored field schema data is checked rather than assumed. A site that was
+ * somehow installed without the `published` key has `status` recorded nullable,
+ * and for that site alone the field storage definition is re-saved so the
+ * record matches the declaration — one `ALTER TABLE`, on a site that needs it.
+ * On the common path the record already says NOT NULL and nothing is altered.
+ *
+ * Idempotent — a second run finds no `published` key and returns, and the
+ * guarded re-save finds the record already correct.
+ */
+function flowdrop_job_update_10002(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type = $manager->getEntityType('flowdrop_job');
+  if ($entity_type === NULL) {
+    return;
+  }
+
+  $keys = $entity_type->getKeys();
+  if (!isset($keys['published'])) {
+    return;
+  }
+
+  unset($keys['published']);
+  $entity_type->set('entity_keys', $keys);
+  $manager->updateEntityType($entity_type);
+
+  // Only a site whose stored schema records `status` as nullable needs the
+  // column brought in line; everywhere else the entity key already made it
+  // NOT NULL and the storage schema handler keeps it declared that way, so
+  // re-saving would cost an ALTER TABLE for no change.
+  $stored = \Drupal::keyValue('entity.storage_schema.sql')
+    ->get('flowdrop_job.field_schema_data.status');
+  $recorded = is_array($stored) ? $stored : [];
+  $column = NestedArray::getValue($recorded, ['flowdrop_job', 'fields', 'status']);
+  if (is_array($column) && empty($column['not null'])) {
+    $definition = $manager->getFieldStorageDefinition('status', 'flowdrop_job');
+    if ($definition !== NULL) {
+      $manager->updateFieldStorageDefinition($definition);
+    }
+  }
+}

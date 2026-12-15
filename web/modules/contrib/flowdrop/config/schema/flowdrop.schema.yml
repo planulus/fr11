@@ -1,0 +1,136 @@
+# Trusted workflow-bundle publisher entity.
+flowdrop.flowdrop_trusted_publisher.*:
+  type: config_entity
+  label: 'Trusted Publisher'
+  mapping:
+    id:
+      type: string
+      label: 'Key ID'
+    label:
+      type: label
+      label: 'Publisher name'
+    uuid:
+      type: string
+      label: 'UUID'
+    public_key:
+      type: string
+      label: 'Public key (base64)'
+      description: 'The base64-encoded Ed25519 public key used to verify bundle signatures from this publisher.'
+    enabled:
+      type: boolean
+      label: 'Enabled'
+
+# Schema for FlowDrop settings configuration.
+flowdrop.settings:
+  type: config_object
+  label: 'FlowDrop settings'
+  mapping:
+    logging:
+      type: mapping
+      label: 'Logging settings'
+      mapping:
+        verbosity:
+          type: string
+          label: 'Log verbosity level'
+        log_to_watchdog:
+          type: boolean
+          label: 'Log to Drupal watchdog'
+    execution:
+      type: mapping
+      label: 'Execution settings'
+      mapping:
+        default_orchestrator:
+          type: string
+          label: 'Default orchestrator'
+    ui:
+      type: mapping
+      label: 'UI settings'
+      mapping:
+        icon_picker_enabled:
+          type: boolean
+          label: 'Enable Iconify icon picker'
+    retention:
+      type: mapping
+      label: 'Data retention settings'
+      description: 'Declares how long FlowDrop runtime data could be kept. Reporting only: no mode deletes anything in this release.'
+      mapping:
+        flowdrop_session:
+          type: flowdrop.retention_policy
+          label: 'Session retention'
+        flowdrop_pipeline:
+          type: flowdrop.retention_policy
+          label: 'Pipeline retention'
+        flowdrop_job:
+          type: flowdrop.retention_policy
+          label: 'Job retention'
+        flowdrop_session_message:
+          type: flowdrop.retention_policy
+          label: 'Session message retention'
+        state_checkpoint:
+          type: flowdrop.retention_policy_age_only
+          label: 'State checkpoint retention'
+
+# One entity type's retention policy.
+#
+# `mode` is the whole contract, and it has exactly two values: `off` and
+# `delete`. `delete` is accepted so a later release can honour it without a
+# config migration; in this release both behave as `off` and nothing sweeps.
+#
+# A third value, `slim` (null the payload columns, keep the row), was accepted
+# by 2.6.0-alpha2 and is gone. It never did anything, and a value that
+# validates while doing nothing is worse than no value at all: an operator who
+# set it believed data was being retained by policy when it was being kept
+# forever. `flowdrop_post_update_drop_slim_retention_mode()` rewrites it to
+# `off` on sites that stored it.
+flowdrop.retention_policy:
+  type: mapping
+  label: 'Retention policy'
+  description: 'Retention thresholds for one entity type, with separate ages for success-like and failure-like terminal rows.'
+  mapping:
+    mode:
+      type: string
+      label: 'Retention mode'
+      description: 'off keeps everything. delete is accepted so a later release can honour it; today it behaves exactly as off.'
+      constraints:
+        Choice:
+          choices:
+            - 'off'
+            - 'delete'
+    max_age:
+      type: integer
+      label: 'Maximum age (seconds)'
+      description: 'Age in seconds after which a success-like terminal row would become eligible. 0 means every such row is eligible.'
+      constraints:
+        Range:
+          min: 0
+    failure_max_age:
+      type: integer
+      label: 'Maximum age for failures (seconds)'
+      description: 'Age in seconds after which a failure-like terminal row would become eligible. Normally longer than max_age: a failed run is the one worth keeping.'
+      constraints:
+        Range:
+          min: 0
+
+# The same policy for an entity type that carries no status field, so age is
+# the only criterion and there is no failure threshold to set.
+flowdrop.retention_policy_age_only:
+  type: mapping
+  label: 'Retention policy (age only)'
+  description: 'Retention threshold for one entity type that has no status field.'
+  mapping:
+    mode:
+      type: string
+      label: 'Retention mode'
+      description: 'off keeps everything. delete is accepted so a later release can honour it; today it behaves exactly as off.'
+      constraints:
+        Choice:
+          choices:
+            - 'off'
+            - 'delete'
+    max_age:
+      type: integer
+      label: 'Maximum age (seconds)'
+      description: 'Age in seconds after which a row would become eligible. 0 means every row is eligible.'
+      constraints:
+        Range:
+          min: 0

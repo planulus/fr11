@@ -1,0 +1,92 @@
+description: >
+  The instance-level `ports` override (reserved config key) beats the
+  node-type's exposed_by_default in BOTH directions. `revealed` is hidden by
+  default but the instance exposes it, so its edge is valid and the runtime
+  value is taken. `concealed` is exposed by default but the instance hides
+  it — at the launch boundary its edge is refused by rule R7 (an edge may
+  not land on an effectively-hidden port); below the launcher the resolver
+  guard ignores the runtime value and config wins.
+
+covers:
+  - "parameter-resolution-truth-table: D3 (effective exposed, instance override)"
+  - "PortExposure::isExposed"
+  - "WorkflowValidator rule R7 (instance override participates in edge validity)"
+  - "spec-registry: CFG-4 (runtime eligibility follows effective exposure)"
+  - "spec-registry: EXPO-2 (instance ports override beats exposedByDefault)"
+  - "spec-registry: EXPO-10 (instance-hidden port ignores runtime value)"
+  - "spec-registry: R7.c (instance override decides edge validity, both ways)"
+  - "spec-registry: VAL-LAUNCH (validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      revealed:
+        type: string
+      concealed:
+        type: string
+    parameters:
+      revealed:
+        connectable: true
+        configurable: true
+        exposed_by_default: false
+      concealed:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: instance_ports_override
+  nodes:
+    - id: source_one
+      type: emitter
+      data:
+        config: {}
+    - id: source_two
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          revealed: config_loses
+          concealed: config_wins
+          ports:
+            inputs:
+              - id: revealed
+                exposed: true
+              - id: concealed
+                exposed: false
+  edges:
+    - source: source_one
+      target: consumer
+      sourceHandle: source_one-output-result
+      targetHandle: consumer-input-revealed
+    - source: source_two
+      target: consumer
+      sourceHandle: source_two-output-result
+      targetHandle: consumer-input-concealed
+
+runtime:
+  node_outputs:
+    source_one: { result: runtime_for_revealed }
+    source_two: { result: runtime_for_concealed }
+
+expect:
+  launch:
+    refused: true
+    rule: R7
+    ports: [consumer.concealed]
+  status: completed
+  executed: [source_one, source_two, consumer]
+  resolution:
+    consumer:
+      revealed: { value: runtime_for_revealed, source: runtime }
+      concealed: { value: config_wins, source: config }

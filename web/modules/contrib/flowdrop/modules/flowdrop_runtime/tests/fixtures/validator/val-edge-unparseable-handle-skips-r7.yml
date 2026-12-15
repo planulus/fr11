@@ -1,0 +1,64 @@
+description: >
+  R7 is skipped for an endpoint whose handle does not encode a port — and the
+  skip is PER ENDPOINT, not per edge. `consumer`'s input `value` is hidden, but
+  `not-a-handle` names no port, so the first edge draws no R7 verdict at all
+  (it has no other complaint either: it is not R7's job to police handle
+  grammar). The second edge also has an unparseable target, yet its SOURCE
+  is the hidden `error` output, and that endpoint is still refused.
+
+covers:
+  - "spec-registry: R7.e/f (an unparseable handle skips R7 for that endpoint only)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+      error:
+        exposed: true
+        exposed_by_default: false
+  probe:
+    parameter_schema:
+      value:
+        type: string
+    parameters:
+      value:
+        connectable: true
+        configurable: true
+        exposed_by_default: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_edge_unparseable_handle
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          value: authors_value
+  edges:
+    - id: hidden_target_unparseable
+      source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: not-a-handle
+    - id: hidden_source_unparseable_target
+      source: source
+      target: consumer
+      sourceHandle: source-output-error
+      targetHandle: not-a-handle
+
+expect:
+  launch:
+    refused: true
+    rule: R7_EDGE_SOURCE_NOT_EXPOSED
+    ports: [edge.1]
+    ports_absent: [edge.0]
+    rules_absent: [R7_EDGE_TARGET_NOT_EXPOSED]

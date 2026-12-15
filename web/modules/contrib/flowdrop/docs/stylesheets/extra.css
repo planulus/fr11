@@ -1,0 +1,6 @@
+/* Custom styles for FlowDrop docs */
+article img {
+  padding: 5px;
+  border: 1px solid #ddd;
+  background: #efefef;
+}

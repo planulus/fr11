@@ -1,0 +1,16 @@
+description: >
+  A string context that is not valid JSON passes through jsonpath's
+  auto-decode unchanged: the root query returns the original string, not
+  NULL and not a decode error. Only decodable JSON is normalized
+  (lang-jsonpath-string-context-decode.yml); everything else stays what it
+  was.
+
+covers:
+  - "spec-registry: LANG-16 (non-JSON string context passes through undecoded)"
+
+context: hello
+
+engines:
+  jsonpath:
+    expression: '$'
+    result: hello

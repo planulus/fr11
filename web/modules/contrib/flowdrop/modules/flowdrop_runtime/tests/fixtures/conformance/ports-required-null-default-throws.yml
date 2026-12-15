@@ -1,0 +1,41 @@
+description: >
+  The default-only rows that throw: a required parameter that is neither
+  connectable nor configurable can only ever take its default, and with no
+  default anywhere in the chain (entity nor schema) the resolved value is
+  NULL — the engine must raise MissingParameterException for it and the run
+  must not complete.
+
+covers:
+  - "parameter-resolution-truth-table: Layer 2 rows (F,F,-,F) and (F,T,F,F) with required"
+  - "parameter-resolution-truth-table: D4 (NULL default trips required)"
+  - "spec-registry: CFG-9 (required + NULL resolved throws)"
+
+node_types:
+  probe:
+    parameter_schema:
+      mandatory:
+        type: string
+    parameters:
+      mandatory:
+        connectable: false
+        configurable: false
+        required: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: required_null_default_throws
+  nodes:
+    - id: consumer
+      type: probe
+      data:
+        config:
+          mandatory: config_not_eligible_because_not_configurable
+  edges: []
+
+expect:
+  status: failed
+  error:
+    type: MissingParameterException
+    parameter: mandatory

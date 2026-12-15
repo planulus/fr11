@@ -1,0 +1,34 @@
+#
+# Durability-for-speed tradeoffs for a disposable test database.
+#
+# Every Kernel test class installs a fresh Drupal schema, so the suite is
+# dominated by DDL and small write transactions. The settings below trade
+# crash durability for write throughput. That is the right trade here and
+# nowhere else: this database holds only test fixtures, and the cost of a
+# corrupt one is `ddev delete -O && ddev start`.
+#
+# These values previously existed only as runtime `SET GLOBAL` statements and
+# silently reverted to defaults on every `ddev restart` — which is how the
+# project docs came to claim a tuning win that was not actually in effect.
+# Keep them in this file so they survive.
+#
+[mysqld]
+
+# Flush the redo log once per second instead of at every commit. The largest
+# single win: Kernel installs commit constantly and each commit otherwise
+# waits on an fsync. (Default: 1)
+innodb_flush_log_at_trx_commit = 2
+
+# Skip the doublewrite buffer — it exists to survive torn pages after a crash,
+# which is exactly the guarantee this database does not need. (Default: ON)
+innodb_doublewrite = 0
+
+# Hold the working set in memory. Sized against this box's container memory
+# allocation; raise only if the Docker VM has headroom to spare, since the
+# suite also runs up to `nproc` concurrent PHP processes. (Default: 128M)
+innodb_buffer_pool_size = 1G
+
+# No replica reads from this server, so binary logging is pure write
+# amplification.
+skip-log-bin
+sync_binlog = 0

@@ -1,0 +1,125 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - flowdrop_node_processor
+id: e2e_calculator
+label: 'E2E Calculator'
+description: ''
+nodes:
+  -
+    id: calculator.1
+    position:
+      x: 900
+      'y': 200
+    data:
+      label: 'E2E Calculator'
+      config:
+        operation: add
+        precision: 2
+      metadata:
+        node_type_id: calculator
+    measured:
+      width: 290
+      height: 647
+  -
+    id: text_output.1
+    position:
+      x: 1680
+      'y': 280
+    data:
+      label: 'Text Output'
+      config:
+        maxLength: 1000
+        format: plain
+        nodeType: default
+      metadata:
+        node_type_id: text_output
+      extensions:
+        ui:
+          hideUnconnectedHandles: false
+    measured:
+      width: 290
+      height: 469
+  -
+    id: data_to_json.1
+    position:
+      x: 1280
+      'y': 280
+    data:
+      label: 'Data to JSON'
+      config: {  }
+      metadata:
+        node_type_id: data_to_json
+    measured:
+      width: 290
+      height: 489
+edges:
+  -
+    id: xy-edge__calculator.1calculator.1-output-result-data_to_json.1data_to_json.1-input-data
+    source: calculator.1
+    target: data_to_json.1
+    data:
+      targetNodeType: universalNode
+      targetCategory: data
+      metadata:
+        edgeType: data
+        sourcePortDataType: number
+    sourceHandle: calculator.1-output-result
+    targetHandle: data_to_json.1-input-data
+    style: 'stroke: var(--fd-edge-data);'
+    markerEnd:
+      type: arrowclosed
+      width: 16
+      height: 16
+      color: var(--fd-edge-data)
+    class: flowdrop--edge--data
+  -
+    id: xy-edge__data_to_json.1data_to_json.1-output-json-text_output.1text_output.1-input-text
+    source: data_to_json.1
+    target: text_output.1
+    data:
+      targetNodeType: universalNode
+      targetCategory: outputs
+      metadata:
+        edgeType: data
+        sourcePortDataType: string
+    sourceHandle: data_to_json.1-output-json
+    targetHandle: text_output.1-input-text
+    style: 'stroke: var(--fd-edge-data);'
+    markerEnd:
+      type: arrowclosed
+      width: 16
+      height: 16
+      color: var(--fd-edge-data)
+    class: flowdrop--edge--data
+metadata:
+  version: 1.0.0
+  createdAt: '2026-05-21T11:24:36.005Z'
+  updatedAt: '2026-05-21T14:23:16.748Z'
+  versionId: 1779373392890-b535merxp
+  updateNumber: 19
+  format: flowdrop
+  created: 1779362665
+  changed: 1779372591
+created: 1779362665
+changed: 1779478556
+uid: 0
+input_ports:
+  -
+    name: values
+    node_id: calculator.1
+    port: values
+output_ports:
+  -
+    name: message
+    node_id: text_output.1
+    port: text
+parameter_schema:
+  type: object
+  properties:
+    values:
+      type: array
+      required: false
+output_schema: null
+schema_version: 2.0.0

@@ -1,0 +1,29 @@
+# FlowDrop Workflow Local Tasks
+
+flowdrop.workflows:
+  route_name: entity.flowdrop_workflow.collection
+  title: 'List'
+  base_route: entity.flowdrop_workflow.collection
+
+# Adding a workflow is offered as an action link, not a tab.
+
+# Editor page tabs
+flowdrop.workflow.editor.tab:
+  route_name: flowdrop.workflow.editor
+  title: 'FlowDrop Editor'
+  base_route: flowdrop.workflow.editor
+  weight: 0
+
+flowdrop.workflow.edit.tab:
+  route_name: entity.flowdrop_workflow.edit_form
+  title: 'Edit Settings'
+  base_route: flowdrop.workflow.editor
+  weight: 10
+
+# The editor's own task set (its navbar Save menu) drops this tab: the editor
+# has the Doctor in-app (Hook\LocalTaskHooks). It stays on the other pages.
+flowdrop.workflow.doctor.tab:
+  route_name: flowdrop.workflow.doctor
+  title: 'Doctor'
+  base_route: flowdrop.workflow.editor
+  weight: 20

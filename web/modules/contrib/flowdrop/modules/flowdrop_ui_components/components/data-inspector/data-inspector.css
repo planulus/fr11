@@ -1,0 +1,626 @@
+/**
+ * @file
+ * FlowDrop Data Inspector Component Styles
+ *
+ * Tabs, a toolbar and three views (tree, text, raw) over JSON data. Colours
+ * come from the --fd-* tokens, which follow the dark theme (data-theme or
+ * Gin's gin--dark-mode), and the code surface is light on a light theme.
+ */
+
+.fd-inspector {
+  --fd-inspector-key: var(--fd-accent-hover);
+  --fd-inspector-string: var(--fd-success-hover);
+  --fd-inspector-number: var(--fd-primary-hover);
+  --fd-inspector-boolean: var(--fd-warning-hover);
+  --fd-inspector-null: var(--fd-muted-foreground);
+  --fd-inspector-mark: color-mix(in sRGB, var(--fd-warning) 40%, transparent);
+
+  position: relative;
+  min-width: 0;
+  color: var(--fd-foreground);
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-lg);
+  background-color: var(--fd-card);
+  font-family: var(--fd-font-family-sans);
+  font-size: var(--fd-text-sm);
+}
+
+/* ========================================================================
+ * TABS
+ * ======================================================================== */
+
+/* The tab bar only works with JavaScript, which shows it. */
+.fd-inspector:not(.fd-inspector--enhanced) .fd-inspector__tabs {
+  display: none;
+}
+
+.fd-inspector__tabs {
+  display: flex;
+  overflow-x: auto;
+  padding: 0 var(--fd-space-3);
+  border-block-end: var(--fd-border-width) solid var(--fd-border);
+  gap: 2px;
+}
+
+.fd-inspector__tab {
+  display: inline-flex;
+  align-items: baseline;
+  padding: var(--fd-space-3) var(--fd-space-3) calc(var(--fd-space-3) - 2px);
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--fd-muted-foreground);
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  font: inherit;
+  gap: var(--fd-space-2);
+}
+
+.fd-inspector__tab:hover {
+  color: var(--fd-foreground);
+}
+
+.fd-inspector__tab[aria-selected="true"] {
+  color: var(--fd-foreground);
+  border-block-end-color: var(--fd-primary);
+  font-weight: var(--fd-font-weight-semibold);
+}
+
+.fd-inspector__tab:focus-visible,
+.fd-inspector__btn:focus-visible,
+.fd-inspector__search input:focus-visible,
+.fd-inspector__caret:focus-visible,
+.fd-inspector__tools button:focus-visible,
+.fd-inspector__open-text:focus-visible {
+  outline: 2px solid var(--fd-primary);
+  outline-offset: -2px;
+}
+
+.fd-inspector__size {
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fd-font-weight-normal);
+}
+
+/* ========================================================================
+ * TOOLBAR (built by JavaScript)
+ * ======================================================================== */
+
+.fd-inspector__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  padding: var(--fd-space-2) var(--fd-space-3);
+  border-block-end: var(--fd-border-width) solid var(--fd-border);
+  gap: var(--fd-space-2);
+}
+
+.fd-inspector__grow {
+  flex: 1;
+}
+
+.fd-inspector__seg {
+  display: inline-flex;
+  overflow: hidden;
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-md);
+}
+
+.fd-inspector__seg button {
+  padding: 2px var(--fd-space-3);
+  cursor: pointer;
+  color: var(--fd-muted-foreground);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fd-text-xs);
+}
+
+.fd-inspector__seg button[aria-pressed="true"] {
+  color: var(--fd-primary);
+  background-color: var(--fd-primary-muted);
+  font-weight: var(--fd-font-weight-semibold);
+}
+
+.fd-inspector__btn {
+  padding: 3px var(--fd-space-2);
+  cursor: pointer;
+  color: var(--fd-muted-foreground);
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-md);
+  background-color: var(--fd-card);
+  font: inherit;
+  font-size: var(--fd-text-xs);
+}
+
+.fd-inspector__btn:hover {
+  color: var(--fd-primary);
+  border-color: var(--fd-primary);
+}
+
+.fd-inspector__search {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  min-width: 0;
+  max-width: 20rem;
+  padding: 0 var(--fd-space-2);
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-md);
+  background-color: var(--fd-background);
+  gap: var(--fd-space-2);
+}
+
+.fd-inspector__search:focus-within {
+  border-color: var(--fd-primary);
+}
+
+.fd-inspector__search input {
+  width: 100%;
+  min-width: 0;
+  padding: var(--fd-space-1) 0;
+  color: var(--fd-foreground);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fd-text-xs);
+}
+
+.fd-inspector__search kbd {
+  padding: 0 5px;
+  color: var(--fd-muted-foreground);
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-sm);
+  font-family: var(--fd-font-family-mono);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-inspector__hits,
+.fd-inspector__status {
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-inspector__status {
+  color: var(--fd-success-hover);
+  font-weight: var(--fd-font-weight-medium);
+}
+
+.fd-inspector__note {
+  margin: 0;
+  padding: var(--fd-space-2) var(--fd-space-3);
+  color: var(--fd-muted-foreground);
+  border-block-end: var(--fd-border-width) dashed var(--fd-border);
+  font-size: var(--fd-text-xs);
+}
+
+/* ========================================================================
+ * BODY
+ * ======================================================================== */
+
+.fd-inspector__body,
+.fd-inspector__pre {
+  overflow: auto;
+  max-height: var(--fd-inspector-max-height, 560px);
+  background-color: var(--fd-muted);
+}
+
+.fd-inspector__pre {
+  margin: 0;
+  padding: var(--fd-space-3);
+  white-space: pre-wrap;
+  border-radius: 0 0 var(--fd-radius-lg) var(--fd-radius-lg);
+  font-family: var(--fd-font-family-mono);
+  font-size: var(--fd-text-xs);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none;
+}
+
+/* With JavaScript the built views replace the plain fallback. */
+.fd-inspector--enhanced .fd-inspector__pre,
+.fd-inspector--enhanced .fd-inspector__empty,
+.fd-inspector--enhanced .fd-inspector__panel-title {
+  display: none;
+}
+
+/* Without JavaScript every panel is shown under its own heading. */
+.fd-inspector__panel-title {
+  margin: 0;
+  padding: var(--fd-space-3) var(--fd-space-3) 0;
+  font-size: var(--fd-text-sm);
+  font-weight: var(--fd-font-weight-semibold);
+}
+
+.fd-inspector__empty,
+.fd-inspector__none {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  padding: var(--fd-space-8) var(--fd-space-4);
+  text-align: center;
+  color: var(--fd-muted-foreground);
+  gap: var(--fd-space-2);
+}
+
+.fd-inspector__none code {
+  padding: 1px var(--fd-space-2);
+  border-radius: var(--fd-radius-sm);
+  background-color: var(--fd-subtle);
+}
+
+/* ========================================================================
+ * TREE
+ * ======================================================================== */
+
+.fd-inspector__tree {
+  overflow-x: auto;
+  min-width: 0;
+  padding: var(--fd-space-2) 0;
+  font-family: var(--fd-font-family-mono);
+  font-size: 0.78rem;
+  line-height: 1.7;
+  font-variant-ligatures: none;
+}
+
+.fd-inspector__row {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  padding: 0 var(--fd-space-3) 0 calc(var(--fd-space-3) + var(--d, 0) * 18px);
+  gap: 6px;
+}
+
+.fd-inspector__row:hover {
+  background-color: var(--fd-subtle);
+}
+
+/* The caret is a theme-layer .fd-disclosure: a small +/- square. */
+.fd-inspector__caret {
+  padding: 0;
+  cursor: pointer;
+}
+
+.fd-inspector__caret--leaf {
+  visibility: hidden;
+}
+
+.fd-inspector__k {
+  white-space: nowrap;
+  color: var(--fd-inspector-key);
+}
+
+.fd-inspector__k--idx,
+.fd-inspector__sep {
+  color: var(--fd-muted-foreground);
+}
+
+.fd-inspector__v {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fd-inspector__sum {
+  color: var(--fd-muted-foreground);
+  font-style: italic;
+}
+
+.fd-inspector__s {
+  color: var(--fd-inspector-string);
+}
+
+.fd-inspector__n {
+  color: var(--fd-inspector-number);
+}
+
+.fd-inspector__b {
+  color: var(--fd-inspector-boolean);
+}
+
+.fd-inspector__z {
+  color: var(--fd-inspector-null);
+}
+
+.fd-inspector__hint {
+  padding: 0 6px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--fd-muted-foreground);
+  border-radius: var(--fd-radius-sm);
+  background-color: var(--fd-subtle);
+  font-family: var(--fd-font-family-sans);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-inspector__hint--link {
+  color: var(--fd-primary);
+  background-color: var(--fd-primary-muted);
+}
+
+.fd-inspector__hint--link:hover {
+  text-decoration: underline;
+}
+
+.fd-inspector__hint--dup {
+  color: var(--fd-warning-hover);
+  background-color: var(--fd-warning-muted);
+}
+
+.fd-inspector__tools {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin-inline-start: auto;
+  padding-inline-start: var(--fd-space-2);
+  opacity: 0;
+  gap: var(--fd-space-1);
+}
+
+.fd-inspector__row:hover .fd-inspector__tools,
+.fd-inspector__row:focus-within .fd-inspector__tools {
+  opacity: 1;
+}
+
+.fd-inspector__tools button {
+  min-width: 0;
+  padding: 0 6px;
+  cursor: pointer;
+  color: var(--fd-muted-foreground);
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-sm);
+  background-color: var(--fd-card);
+  font-family: var(--fd-font-family-sans);
+  font-size: var(--fd-text-xs);
+  line-height: 1.6;
+}
+
+.fd-inspector__tools button:hover {
+  color: var(--fd-primary);
+}
+
+.fd-inspector__open-text {
+  padding: 0 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--fd-primary);
+  border: 0;
+  border-radius: var(--fd-radius-sm);
+  background-color: var(--fd-primary-muted);
+  font-family: var(--fd-font-family-sans);
+  font-size: var(--fd-text-xs);
+  line-height: 1.7;
+}
+
+.fd-inspector mark {
+  color: inherit;
+  border-radius: 2px;
+  background-color: var(--fd-inspector-mark);
+}
+
+/* ========================================================================
+ * TEXT BLOCKS (an opened long string)
+ * ======================================================================== */
+
+.fd-inspector__textblock {
+  margin: var(--fd-space-1) var(--fd-space-3) var(--fd-space-3) calc(30px + var(--d, 0) * 18px);
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-md);
+  background-color: var(--fd-card);
+  font-family: var(--fd-font-family-sans);
+}
+
+.fd-inspector__textbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 6px 10px;
+  color: var(--fd-muted-foreground);
+  border-block-end: var(--fd-border-width) solid var(--fd-border);
+  font-size: var(--fd-text-xs);
+  gap: 6px 10px;
+}
+
+.fd-inspector__tb {
+  overflow: auto;
+  max-height: 420px;
+  padding: var(--fd-space-3) var(--fd-space-4);
+  font-size: var(--fd-text-sm);
+  line-height: 1.6;
+}
+
+.fd-inspector__tb--plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--fd-font-family-mono);
+  font-size: 0.78rem;
+  font-variant-ligatures: none;
+}
+
+.fd-inspector__tb > :first-child {
+  margin-block-start: 0;
+}
+
+.fd-inspector__tb > :last-child {
+  margin-block-end: 0;
+}
+
+.fd-inspector__tb h1,
+.fd-inspector__tb h2,
+.fd-inspector__tb h3,
+.fd-inspector__tb h4,
+.fd-inspector__tb h5,
+.fd-inspector__tb h6 {
+  margin: 1.1em 0 0.4em;
+  line-height: 1.25;
+}
+
+/* The Markdown renderer clamps headings to h4-h6. */
+.fd-inspector__tb h4 {
+  font-size: 1.25rem;
+}
+
+.fd-inspector__tb h5 {
+  font-size: 1.1rem;
+}
+
+.fd-inspector__tb h6 {
+  font-size: 0.95rem;
+}
+
+.fd-inspector__tb p,
+.fd-inspector__tb ul,
+.fd-inspector__tb ol,
+.fd-inspector__tb pre {
+  margin: 0 0 0.8em;
+}
+
+.fd-inspector__tb hr {
+  margin: 1em 0;
+  border: 0;
+  border-block-start: var(--fd-border-width) solid var(--fd-border);
+}
+
+.fd-inspector__tb code {
+  padding: 1px 4px;
+  border-radius: var(--fd-radius-sm);
+  background-color: var(--fd-subtle);
+  font-family: var(--fd-font-family-mono);
+  font-size: 0.9em;
+}
+
+.fd-inspector__tb pre {
+  overflow: auto;
+  padding: var(--fd-space-3);
+  border-radius: var(--fd-radius-md);
+  background-color: var(--fd-muted);
+}
+
+.fd-inspector__tb pre code {
+  padding: 0;
+  background: none;
+}
+
+/* ========================================================================
+ * TEXT VIEW
+ * ======================================================================== */
+
+.fd-inspector__textview {
+  display: grid;
+  padding: var(--fd-space-3);
+  gap: var(--fd-space-3);
+}
+
+.fd-inspector__short {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  margin: 0;
+  font-size: var(--fd-text-sm);
+  gap: var(--fd-space-1) var(--fd-space-4);
+}
+
+.fd-inspector__short dt {
+  color: var(--fd-inspector-key);
+  font-family: var(--fd-font-family-mono);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-inspector__short dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fd-inspector__doc {
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-md);
+  background-color: var(--fd-card);
+}
+
+.fd-inspector__doc h5 {
+  margin: 0;
+  padding: var(--fd-space-2) var(--fd-space-3);
+  color: var(--fd-inspector-key);
+  border-block-end: var(--fd-border-width) solid var(--fd-border);
+  font-family: var(--fd-font-family-mono);
+  font-size: var(--fd-text-xs);
+  font-weight: var(--fd-font-weight-semibold);
+}
+
+.fd-inspector__doc .fd-inspector__textblock {
+  margin: 0;
+  border: 0;
+}
+
+.fd-inspector__more {
+  justify-self: start;
+}
+
+/* ========================================================================
+ * RAW VIEW
+ * ======================================================================== */
+
+.fd-inspector__raw {
+  padding: var(--fd-space-3) 0;
+  counter-reset: ln;
+  font-family: var(--fd-font-family-mono);
+  font-size: 0.78rem;
+  line-height: 1.65;
+  font-variant-ligatures: none;
+}
+
+.fd-inspector__line {
+  display: block;
+  padding: 0 var(--fd-space-3) 0 0;
+  white-space: pre;
+}
+
+.fd-inspector__line::before {
+  display: inline-block;
+  width: 44px;
+  padding-inline-end: var(--fd-space-3);
+  content: counter(ln);
+  counter-increment: ln;
+  user-select: none;
+  text-align: right;
+  color: var(--fd-muted-foreground);
+}
+
+/* Wrapped lines hang under their text, not under the line number. A grid
+   would make every token span of the line a cell of its own. */
+.fd-inspector__raw--wrap .fd-inspector__line {
+  position: relative;
+  padding-inline-start: calc(44px + var(--fd-space-3));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fd-inspector__raw--wrap .fd-inspector__line::before {
+  position: absolute;
+  inset-inline-start: 0;
+}
+
+.fd-inspector .j-k {
+  color: var(--fd-inspector-key);
+}
+
+.fd-inspector .j-s {
+  color: var(--fd-inspector-string);
+}
+
+.fd-inspector .j-n {
+  color: var(--fd-inspector-number);
+}
+
+.fd-inspector .j-b {
+  color: var(--fd-inspector-boolean);
+}
+
+.fd-inspector .j-z {
+  color: var(--fd-inspector-null);
+}

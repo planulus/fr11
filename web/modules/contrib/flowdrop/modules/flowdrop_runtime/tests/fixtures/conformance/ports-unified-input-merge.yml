@@ -1,0 +1,94 @@
+description: >
+  The reserved unified `input` port decomposes into individual parameters
+  (mergeUnifiedInput). Only connectable parameters are accepted from the
+  merge; an individual wired port beats the unified value for the same key;
+  and a hidden port's value arriving via the unified input is still dropped
+  at the main-loop exposure re-gate — same outcome, two guard points.
+  Note: unlike a direct edge into a hidden port (refused at launch by rule
+  R7), this workflow launches cleanly — the edge lands on the reserved
+  `input` port, and the hidden key hides INSIDE the payload. This is the
+  one topology where the resolver's exposure re-gate is reachable through
+  a fully validated launch, which is why it must hold on its own.
+
+covers:
+  - "parameter-resolution-truth-table: Carve-outs (unified input merge)"
+  - "ParameterResolver::mergeUnifiedInput"
+  - "spec-registry: CFG-16 (unified input decomposes; individual port wins)"
+  - "spec-registry: CFG-17 (main-loop re-gate drops hidden smuggled values)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      via_unified:
+        type: string
+      individually_wired:
+        type: string
+      not_connectable:
+        type: string
+        default: nc_default
+      hidden:
+        type: string
+    parameters:
+      via_unified:
+        connectable: true
+      individually_wired:
+        connectable: true
+      not_connectable:
+        connectable: false
+      hidden:
+        connectable: true
+        configurable: true
+        exposed_by_default: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: unified_input_merge
+  nodes:
+    - id: bundle_source
+      type: emitter
+      data:
+        config: {}
+    - id: direct_source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          hidden: config_wins_over_unified
+  edges:
+    - source: bundle_source
+      target: consumer
+      sourceHandle: bundle_source-output-result
+      targetHandle: consumer-input-input
+    - source: direct_source
+      target: consumer
+      sourceHandle: direct_source-output-result
+      targetHandle: consumer-input-individually_wired
+
+runtime:
+  node_outputs:
+    bundle_source:
+      result:
+        via_unified: from_bundle
+        individually_wired: bundle_must_lose
+        not_connectable: must_be_dropped
+        hidden: must_be_dropped_at_regate
+    direct_source: { result: from_direct_wire }
+
+expect:
+  status: completed
+  executed: [bundle_source, direct_source, consumer]
+  resolution:
+    consumer:
+      via_unified: { value: from_bundle, source: runtime }
+      individually_wired: { value: from_direct_wire, source: runtime }
+      not_connectable: { value: nc_default, source: default }
+      hidden: { value: config_wins_over_unified, source: config }

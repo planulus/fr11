@@ -1,0 +1,37 @@
+description: >
+  A node with no identifier is refused, and located by its array POSITION —
+  `node.1` — because an id-less node has no id to be located by. The empty
+  node is second in the list so the locator can only be right if the position
+  is. The node is otherwise a real one of a real type, and R2 (duplicate ids)
+  correctly leaves it alone, which the fixture asserts.
+
+covers:
+  - "spec-registry: R5.c (node with empty/absent id refused, located by position)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_node_missing_id
+  nodes:
+    - id: first
+      type: emitter
+      data:
+        config: {}
+    - id: ""
+      type: emitter
+      data:
+        config: {}
+  edges: []
+
+expect:
+  launch:
+    refused: true
+    rule: R5_NODE_MISSING_ID
+    ports: [node.1]
+    ports_absent: [node.0]
+    rules_absent: [R2, R5_TOO_MANY_NODES, R9]

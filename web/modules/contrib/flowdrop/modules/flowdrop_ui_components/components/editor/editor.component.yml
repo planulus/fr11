@@ -1,0 +1,85 @@
+name: Workflow Editor
+status: stable
+description: 'A visual workflow editor component powered by the FlowDrop library. Provides a drag-and-drop interface for creating and editing node-based workflows with real-time execution support.'
+group: FlowDrop
+
+props:
+  type: object
+  properties:
+    workflow:
+      type: object
+      title: Workflow Data
+      description: 'Initial workflow data object containing id, name, nodes, edges, and metadata'
+    endpoint_config:
+      type: object
+      title: Endpoint Configuration
+      description: 'API endpoint configuration for workflow operations (save, load, execute)'
+    editor_id:
+      type: string
+      title: Editor ID
+      description: 'Unique identifier for the editor instance'
+    container_class:
+      type: string
+      title: Container Class
+      description: 'Additional CSS class(es) to apply to the editor container'
+    height:
+      type: string
+      title: Height
+      description: 'Editor height (CSS value, e.g., "100vh", "600px")'
+      default: '100%'
+    width:
+      type: string
+      title: Width
+      description: 'Editor width (CSS value)'
+      default: '100%'
+    show_navbar:
+      type: boolean
+      title: Show Navbar
+      description: 'Whether to display the navigation bar with save/back actions'
+      default: true
+    navbar_title:
+      type: string
+      title: Navbar Title
+      description: 'Title displayed in the navigation bar'
+    navbar_tasks:
+      type: array
+      title: Navbar Tasks
+      description: 'Navbar items derived from Drupal local tasks. Each item is an object with `label` and `href`.'
+      default: []
+    navbar_actions:
+      type: array
+      title: Navbar Actions
+      description: 'Navbar items derived from Drupal local actions (e.g. Back). Each item is an object with `label` and `href`.'
+      default: []
+    show_save_button:
+      type: boolean
+      title: Show Save Button
+      description: 'Whether to show the save button in the navbar'
+      default: true
+    enable_keyboard_shortcuts:
+      type: boolean
+      title: Enable Keyboard Shortcuts
+      description: 'Enable keyboard shortcuts like Ctrl+S for save'
+      default: true
+    ui_config:
+      type: string
+      title: UI Configuration JSON
+      description: 'JSON document with `defaults` (partial settings merged into the FlowDrop settings store), `exposed` (list of categories shown in the settings modal), `drafts` (browser draft policy) and `webmcp` (`tools`: expose editor commands to a browser agent, `bridge`: also load the desktop MCP bridge widget — read by the editor only, the playground ignores it) and `branding` (`logo`, `name`, `href` for the `branding` mount option of the library; present only when configured). `defaults.ui.theme` carries the default theme of the site. When empty, the library defaults apply: all categories, drafts on, tools on, bridge off.'
+    editor_mode:
+      type: string
+      title: Editor Mode
+      description: 'The mode the editor opens in: `test` for Test mode (the Playground docked into the canvas); empty for the default Edit mode. The library only honours it for an editable canvas with a saved workflow.'
+    attributes:
+      type: Drupal\Core\Template\Attribute
+      title: Attributes
+      description: 'Additional HTML attributes for the container element'
+
+libraryOverrides:
+  css:
+    component:
+      editor.css: {}
+  js:
+    editor.js: { preprocess: false }
+  dependencies:
+    - flowdrop_ui_components/flowdrop
+    - flowdrop_ui_components/fullscreen-layout

@@ -1,0 +1,55 @@
+{#
+/**
+ * @file
+ * FlowDrop Run Header Component
+ *
+ * Available variables:
+ * - title: The run or job name; optional, left out when the page title
+ *   already shows it.
+ * - status: {label, variant?, dot?} for the status badge.
+ * - chips: Array of {label, url?, mono?, error?}.
+ * - copy_value: A value, such as a node ID. It is plain <code> until the
+ *   script turns it into a copy button. It breaks after each dot, using <wbr>
+ *   placed here around escaped parts.
+ * - copy_label: The accessible name of the copy button.
+ * - subline, subline_note: A quiet line under the title.
+ *
+ * Everything is printed with autoescape; never use |raw here.
+ */
+#}
+<header class="fd-run-header">
+  <div class="fd-run-header__title-row">
+    {% if title %}
+      <p class="fd-run-header__title">{{ title }}</p>
+    {% endif %}
+    {% include 'flowdrop_ui_components:status-badge' with {
+      label: status.label,
+      variant: status.variant|default('neutral'),
+      size: 'md',
+      dot: status.dot|default(true)
+    } only %}
+    {% for chip in chips %}
+      {% if chip.url %}
+        <a class="fd-run-header__chip" href="{{ chip.url }}">{{ chip.label }}</a>
+      {% else %}
+        <span class="fd-run-header__chip{{ chip.mono ? ' fd-run-header__chip--mono' : '' }}{{ chip.error ? ' fd-run-header__chip--error' : '' }}">{{ chip.label }}</span>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% if copy_value or subline %}
+    <div class="fd-run-header__subline">
+      {% if copy_value %}
+        {# Copying needs script: without it the value is plain text. #}
+        <code class="fd-run-header__id" data-fd-copy="{{ copy_value }}" data-fd-copy-label="{{ copy_label|default('Copy'|t) }}">
+          {%- for part in copy_value|split('.') -%}
+            {{- part -}}{%- if not loop.last -%}.<wbr>{%- endif -%}
+          {%- endfor -%}
+        </code>
+        <span class="fd-run-header__copied" role="status" aria-live="polite" data-fd-copied></span>
+      {% endif %}
+      {% if subline %}
+        <span class="fd-run-header__subline-text">{{ subline }}{% if subline_note %} <span class="fd-run-header__note">{{ subline_note }}</span>{% endif %}</span>
+      {% endif %}
+    </div>
+  {% endif %}
+</header>

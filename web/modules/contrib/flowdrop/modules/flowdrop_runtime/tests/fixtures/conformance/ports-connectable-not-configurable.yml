@@ -1,0 +1,64 @@
+description: >
+  connectable + exposed but NOT configurable: runtime value is accepted,
+  but a workflow/config value must be ignored — config is not an eligible
+  source. With a runtime value present the port takes it; strip the wire
+  (second parameter, same flags, no edge) and it must skip the present
+  config value and fall to the schema default.
+
+covers:
+  - "parameter-resolution-truth-table: Layer 2 row (F,T,T,F)"
+  - "spec-registry: CFG-5 (config ineligible when not configurable)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      wired:
+        type: string
+      unwired:
+        type: string
+        default: schema_default
+    parameters:
+      wired:
+        connectable: true
+        configurable: false
+      unwired:
+        connectable: true
+        configurable: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: connectable_not_configurable
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          wired: config_must_be_ignored
+          unwired: config_must_be_ignored
+  edges:
+    - source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-wired
+
+runtime:
+  node_outputs:
+    source: { result: runtime_value }
+
+expect:
+  status: completed
+  executed: [source, consumer]
+  resolution:
+    consumer:
+      wired: { value: runtime_value, source: runtime }
+      unwired: { value: schema_default, source: default }

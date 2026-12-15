@@ -1,0 +1,8 @@
+# FlowDrop Session Menu Links
+
+flowdrop.sessions:
+  title: 'Sessions'
+  description: 'Browse playground sessions and their runs'
+  route_name: entity.flowdrop_session.collection
+  parent: flowdrop.dashboard
+  weight: 15

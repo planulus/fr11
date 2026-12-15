@@ -1,0 +1,255 @@
+services:
+  # Hook Classes
+  Drupal\flowdrop_interrupt\Hook\InterruptHooks:
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_interrupt\Hook\SessionPageHooks:
+    arguments:
+      - '@database'
+      - '@entity_type.manager'
+      - '@date.formatter'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_interrupt\Hook\CronHooks:
+    arguments:
+      - '@flowdrop_interrupt.manager'
+      - '@flowdrop_interrupt.scheduled_sweeper'
+      - '@logger.channel.flowdrop_interrupt'
+      - '@config.factory'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_interrupt\Hook\RequirementsHooks:
+    arguments:
+      - '@module_handler'
+      - '@entity_type.manager'
+    tags:
+      - { name: drupal.hook }
+
+  # Logger channel for interrupt module.
+  logger.channel.flowdrop_interrupt:
+    parent: logger.channel_base
+    arguments: ['flowdrop_interrupt']
+
+  # Plugin manager for interrupt handlers.
+  # Discovers Plugin/InterruptHandler/* classes in any module, registered via
+  # the FlowDropInterruptHandler attribute. Plugin IDs share the same string
+  # space as the InterruptType enum values.
+  plugin.manager.flowdrop_interrupt_handler:
+    class: Drupal\flowdrop_interrupt\Service\InterruptHandlerPluginManager
+    arguments: ['@container.namespaces', '@cache.default', '@module_handler']
+  Drupal\flowdrop_interrupt\Service\InterruptHandlerPluginManager:
+    alias: plugin.manager.flowdrop_interrupt_handler
+
+  # Interrupt Message Bus
+  # Routes InterruptMessage shapes to their registered handler. Handlers
+  # self-register via the `flowdrop_interrupt.message_handler` tag — no
+  # central dispatch table to edit when a plugin adds a new message shape.
+  flowdrop_interrupt.message_bus:
+    class: Drupal\flowdrop_interrupt\Service\InterruptMessageBus
+    tags:
+      - { name: service_collector, tag: flowdrop_interrupt.message_handler, call: addHandler }
+  Drupal\flowdrop_interrupt\Service\InterruptMessageBusInterface:
+    alias: flowdrop_interrupt.message_bus
+
+  # Message handlers (auto-collected by flowdrop_interrupt.message_bus).
+  flowdrop_interrupt.message_handler.hitl:
+    class: Drupal\flowdrop_interrupt\Handler\HitlInterruptMessageHandler
+    arguments: ['@flowdrop_interrupt.factory']
+    tags:
+      - { name: flowdrop_interrupt.message_handler }
+
+  flowdrop_interrupt.message_handler.linked:
+    class: Drupal\flowdrop_interrupt\Handler\LinkedInterruptMessageHandler
+    arguments: ['@flowdrop_interrupt.factory']
+    tags:
+      - { name: flowdrop_interrupt.message_handler }
+
+  flowdrop_interrupt.message_handler.inward_signal:
+    class: Drupal\flowdrop_interrupt\Handler\InwardSignalMessageHandler
+    arguments: ['@flowdrop_interrupt.factory']
+    tags:
+      - { name: flowdrop_interrupt.message_handler }
+
+  flowdrop_interrupt.message_handler.external_call:
+    class: Drupal\flowdrop_interrupt\Handler\ExternalCallMessageHandler
+    arguments: ['@flowdrop_interrupt.factory']
+    tags:
+      - { name: flowdrop_interrupt.message_handler }
+
+  flowdrop_interrupt.message_handler.timer:
+    class: Drupal\flowdrop_interrupt\Handler\TimerInterruptMessageHandler
+    arguments: ['@flowdrop_interrupt.factory']
+    tags:
+      - { name: flowdrop_interrupt.message_handler }
+
+  # Interrupt factory: narrow `create(InterruptCreationData)` surface.
+  # Owns the storage write + InterruptCreatedEvent dispatch. Message handlers
+  # depend on this (not the full manager), keeping the construct graph acyclic.
+  flowdrop_interrupt.factory:
+    class: Drupal\flowdrop_interrupt\Service\InterruptFactory
+    arguments:
+      - '@entity_type.manager'
+      - '@current_user'
+      - '@logger.channel.flowdrop_interrupt'
+      - '@event_dispatcher'
+  Drupal\flowdrop_interrupt\Service\InterruptFactoryInterface:
+    alias: flowdrop_interrupt.factory
+
+  # Interrupt Manager Service
+  # Composite lifecycle/query/factory surface. Delegates writes to
+  # flowdrop_interrupt.factory; delegates message dispatch to message_bus.
+  flowdrop_interrupt.manager:
+    class: Drupal\flowdrop_interrupt\Service\InterruptManager
+    arguments:
+      - '@entity_type.manager'
+      - '@current_user'
+      - '@logger.channel.flowdrop_interrupt'
+      - '@event_dispatcher'
+      - '@lock'
+      - '@flowdrop_interrupt.factory'
+      - '@entity.repository'
+
+  # Scheduled interrupt sweeper: resolves due Timer (and any other
+  # schedule-driven) interrupts on cron through the locked resolveInterrupt()
+  # path, which resumes the paused pipeline via the standard resolved-event
+  # subscribers.
+  flowdrop_interrupt.scheduled_sweeper:
+    class: Drupal\flowdrop_interrupt\Service\ScheduledInterruptSweeper
+    arguments:
+      - '@entity_type.manager'
+      - '@flowdrop_interrupt.manager'
+      - '@plugin.manager.flowdrop_interrupt_handler'
+      - '@logger.channel.flowdrop_interrupt'
+
+  # Cancels interrupts left pending on a pipeline that reached a terminal
+  # state — inward signals it never polled for, and outward interrupts it was
+  # still holding open. Deliberately ignores the 'paused' outcome: on a paused
+  # run both kinds are that run's resume key.
+  flowdrop_interrupt.terminal_signal_reaper:
+    class: Drupal\flowdrop_interrupt\EventSubscriber\TerminalPipelineSignalReaper
+    arguments:
+      - '@flowdrop_interrupt.manager'
+      - '@flowdrop_interrupt.outward_interrupt_canceller'
+      - '@logger.channel.flowdrop_interrupt'
+    tags:
+      - { name: event_subscriber }
+
+  # Ends the run an expired outward interrupt was holding open. Without this
+  # an expired interrupt leaves its pipeline paused forever: the resume key
+  # is gone, so the run never reaches a terminal status and is never
+  # announced.
+  flowdrop_interrupt.expired_interrupt_pipeline_reaper:
+    class: Drupal\flowdrop_interrupt\EventSubscriber\ExpiredInterruptPipelineReaper
+    arguments:
+      - '@entity_type.manager'
+      - '@Drupal\flowdrop_runtime\Service\Runtime\PipelineCancellationAnnouncer'
+      - '@logger.channel.flowdrop_interrupt'
+    tags:
+      - { name: event_subscriber }
+
+  # Event subscriber for handling resolved interrupts.
+  # Resets interrupted jobs to pending and resumes pipeline execution.
+  flowdrop_interrupt.interrupt_resolved_subscriber:
+    class: Drupal\flowdrop_interrupt\EventSubscriber\InterruptResolvedSubscriber
+    arguments:
+      - '@entity_type.manager'
+      - '@flowdrop_runtime.pipeline_executor_resolver'
+      - '@logger.channel.flowdrop_interrupt'
+      - '@lock'
+      - '@queue'
+    tags:
+      - { name: event_subscriber }
+
+  # Session-aware interrupt resolution subscriber.
+  # Handles session status updates, messages, and nested interrupts.
+  # Runs at higher priority than the generic subscriber.
+  flowdrop_interrupt.session_interrupt_resolved_subscriber:
+    class: Drupal\flowdrop_interrupt\EventSubscriber\SessionInterruptResolvedSubscriber
+    arguments:
+      - '@entity_type.manager'
+      - '@Drupal\flowdrop_session\Room\RoomWriterInterface'
+      - '@flowdrop_runtime.pipeline_executor_resolver'
+      - '@logger.channel.flowdrop_interrupt'
+      - '@flowdrop_runtime.tool_artifact_collector'
+      - '@flowdrop_session.interrupt_presentation_metadata'
+      - '@Drupal\flowdrop_session\Service\ToolArtifactParkingInterface'
+      - '@event_dispatcher'
+      - '@flowdrop_workflow.schema_resolver'
+      - '@flowdrop_session.turn_reply_mapper'
+      - '@flowdrop_session.interrupt_hand_off'
+    tags:
+      - { name: event_subscriber }
+
+  # Cascades resolution to interrupts linked to the just-resolved one.
+  # Runs at priority 100 — followers resolve before the resumer reacts to
+  # the original event.
+  flowdrop_interrupt.linked_interrupt_resolved_subscriber:
+    class: Drupal\flowdrop_interrupt\EventSubscriber\LinkedInterruptResolvedSubscriber
+    arguments:
+      - '@flowdrop_interrupt.manager'
+      - '@logger.channel.flowdrop_interrupt'
+    tags:
+      - { name: event_subscriber }
+
+  # The consent store behind the runtime confirmation gate. Implements the
+  # orchestration-layer ConfirmationGateInterface; flowdrop_runtime consumes
+  # it optionally (no hard dependency in either direction beyond the shared
+  # orchestration contract).
+  flowdrop_interrupt.confirmation_gate:
+    class: Drupal\flowdrop_interrupt\Service\ConfirmationGate
+    arguments:
+      - '@entity_type.manager'
+      - '@lock'
+      - '@config.factory'
+
+  # Bridges the runtime's JobInterruptCaughtEvent to the interrupt module's
+  # persistence path. Persists descriptor-shape exceptions and stamps
+  # orchestrator-controlled fields (direction, job_id) on legacy-shape ones.
+  flowdrop_interrupt.job_interrupt_caught_subscriber:
+    class: Drupal\flowdrop_interrupt\EventSubscriber\JobInterruptCaughtSubscriber
+    arguments:
+      - '@flowdrop_interrupt.message_bus'
+      - '@entity_type.manager'
+      - '@logger.channel.flowdrop_interrupt'
+    tags:
+      - { name: event_subscriber }
+
+  # Converts a budget pause (PipelineCompletedEvent with status 'paused'
+  # and a stamped paused_reason) into a pending system Pause signal so the
+  # standard /resume endpoint and inbox resolution can resume the pipeline.
+  flowdrop_interrupt.budget_pause_signal_subscriber:
+    class: Drupal\flowdrop_interrupt\EventSubscriber\BudgetPauseSignalSubscriber
+    arguments:
+      - '@flowdrop_interrupt.manager'
+      - '@flowdrop_interrupt.message_bus'
+      - '@entity_type.manager'
+      - '@logger.channel.flowdrop_interrupt'
+    tags:
+      - { name: event_subscriber }
+
+  # Answers the runtime's PipelineSignalPollEvent with any pending inward
+  # Cancel/Pause signal targeting the polled pipeline. Phase 3 bridge,
+  # extended in Phase 4 to invoke per-node cancel() hooks.
+  flowdrop_interrupt.pipeline_signal_poll_subscriber:
+    class: Drupal\flowdrop_interrupt\EventSubscriber\PipelineSignalPollSubscriber
+    arguments:
+      - '@flowdrop_interrupt.manager'
+      - '@logger.channel.flowdrop_interrupt'
+      - '@flowdrop_interrupt.outward_interrupt_canceller'
+      - '@lock'
+      - '@entity_type.manager'
+    tags:
+      - { name: event_subscriber }
+
+  # Cancels a pipeline's pending outward interrupts, invoking each owning
+  # node's cancel() hook first. Shared by the poll subscriber (Cancel signal
+  # observed) and the terminal reaper (run finished). Never call it on a run
+  # that can still be resumed.
+  flowdrop_interrupt.outward_interrupt_canceller:
+    class: Drupal\flowdrop_interrupt\Service\OutwardInterruptCanceller
+    arguments:
+      - '@flowdrop_interrupt.manager'
+      - '@?flowdrop_runtime.interrupt_cancellation_dispatcher'

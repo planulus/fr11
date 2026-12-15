@@ -1,0 +1,58 @@
+# FlowDrop default settings.
+logging:
+  # Verbosity level: silent, minimal, standard, verbose, debug
+  verbosity: standard
+  # Whether to log to Drupal watchdog
+  log_to_watchdog: true
+
+execution:
+  # Default orchestrator: flowdrop_runtime:synchronous, flowdrop_runtime:asynchronous
+  default_orchestrator: flowdrop_runtime:synchronous
+
+ui:
+  # Enable Iconify icon picker for enhanced icon selection
+  # When enabled, icon fields in node category and node type forms
+  # will show an interactive picker powered by vanilla-icon-picker
+  icon_picker_enabled: true
+
+# Runtime data retention.
+#
+# ⚠️ DECLARATIVE ONLY IN THIS RELEASE. Both modes — `off` and `delete` alike —
+# behave exactly as `off`: NOTHING is ever deleted. There is no sweeper and no
+# cron hook. `delete` is accepted now only so a later release can honour it
+# without a config migration. `drush flowdrop:retention:report` is the dry run.
+#
+# Two thresholds per type: `max_age` governs success-like terminal rows,
+# `failure_max_age` failure-like ones, because a failed run is the one you
+# still want to read next quarter. Rows that are not terminal (paused,
+# pending, running, idle, awaiting input, interrupted) are never eligible
+# under any setting.
+retention:
+  flowdrop_session:
+    # off | delete. `delete` behaves as `off` in this release.
+    mode: 'off'
+    # 30 days.
+    max_age: 2592000
+    # 365 days.
+    failure_max_age: 31536000
+  flowdrop_pipeline:
+    # off | delete. `delete` behaves as `off` in this release.
+    mode: 'off'
+    max_age: 2592000
+    failure_max_age: 31536000
+  flowdrop_job:
+    # off | delete. `delete` behaves as `off` in this release.
+    mode: 'off'
+    max_age: 2592000
+    failure_max_age: 31536000
+  flowdrop_session_message:
+    # off | delete. `delete` behaves as `off` in this release.
+    mode: 'off'
+    max_age: 2592000
+    failure_max_age: 31536000
+  state_checkpoint:
+    # off | delete. `delete` behaves as `off` in this release.
+    # Checkpoints carry no status field, so age is the only criterion and
+    # `max_age` governs every row.
+    mode: 'off'
+    max_age: 2592000

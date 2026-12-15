@@ -1,0 +1,307 @@
+/**
+ * @file
+ * FlowDrop Run Timeline Component Styles
+ *
+ * One grid for the axis, the group headers and the rows keeps their columns
+ * aligned: name, bar track, duration. On narrow screens the track moves under
+ * the name, so nothing is wider than the page.
+ */
+
+.fd-run-timeline {
+  --fd-run-timeline-columns: minmax(9rem, 22rem) minmax(0, 1fr) 4.5rem;
+  --fd-run-rows-columns: var(--fd-run-timeline-columns);
+
+  min-width: 0;
+  color: var(--fd-foreground);
+}
+
+/* Time split */
+.fd-run-timeline__split-wrap {
+  margin-block-end: var(--fd-space-4);
+}
+
+.fd-run-timeline__split {
+  display: flex;
+  overflow: hidden;
+  height: 1.125rem;
+  border-radius: var(--fd-radius-sm);
+  background-color: var(--fd-subtle);
+}
+
+.fd-run-timeline__part {
+  display: block;
+  min-width: 2px;
+}
+
+.fd-run-timeline__part--model {
+  background-color: var(--fd-accent);
+}
+
+.fd-run-timeline__part--tools {
+  background-color: var(--fd-warning);
+}
+
+.fd-run-timeline__part--flow {
+  background-color: var(--fd-timeline-flow, color-mix(in srgb, var(--fd-muted-foreground) 55%, transparent));
+}
+
+.fd-run-timeline__part--orchestration {
+  background: repeating-linear-gradient(45deg, var(--fd-border-strong), var(--fd-border-strong) 4px, transparent 4px, transparent 8px);
+}
+
+.fd-run-timeline__legend {
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--fd-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-sm);
+  gap: var(--fd-space-1) var(--fd-space-4);
+}
+
+.fd-run-timeline__legend-item {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+  gap: var(--fd-space-2);
+}
+
+.fd-run-timeline__legend-item b {
+  color: var(--fd-foreground);
+  font-weight: 600;
+}
+
+.fd-run-timeline__swatch {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+}
+
+/* Axis */
+.fd-run-timeline__axis {
+  display: grid;
+  grid-template-columns: var(--fd-run-timeline-columns);
+  column-gap: var(--fd-space-3);
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+  padding-inline: var(--fd-space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-run-timeline__ticks {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Groups: the shared look is in run-rows.css; folding is ours. */
+.fd-run-timeline__ghead {
+  list-style: none;
+  cursor: pointer;
+}
+
+.fd-run-timeline__ghead::-webkit-details-marker {
+  display: none;
+}
+
+.fd-run-timeline__ghead:hover {
+  background-color: var(--fd-subtle);
+}
+
+.fd-run-timeline__ghead:focus-visible {
+  outline: 2px solid var(--fd-ring);
+  outline-offset: 1px;
+}
+
+.fd-run-timeline__gsum {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}
+
+/* Rows: the shared look is in run-rows.css. */
+.fd-run-timeline__row[aria-expanded="true"],
+.fd-run-timeline__row--open {
+  background-color: var(--fd-primary-muted);
+}
+
+.fd-run-timeline__row--failed .fd-run-timeline__dot {
+  background-color: var(--fd-error);
+}
+
+.fd-run-timeline__row--running .fd-run-timeline__dot {
+  background-color: var(--fd-info);
+}
+
+.fd-run-timeline__row--pending .fd-run-timeline__dot,
+.fd-run-timeline__row--idle .fd-run-timeline__dot {
+  background-color: var(--fd-warning);
+}
+
+.fd-run-timeline__row--skipped .fd-run-timeline__dot,
+.fd-run-timeline__row--cancelled .fd-run-timeline__dot,
+.fd-run-timeline__row--orchestration .fd-run-timeline__dot {
+  background-color: var(--fd-border-strong);
+}
+
+.fd-run-timeline__row--skipped {
+  color: var(--fd-muted-foreground);
+}
+
+.fd-run-timeline__row--skipped .fd-run-timeline__label {
+  font-weight: 400;
+}
+
+.fd-run-timeline__track {
+  position: relative;
+  height: 0.625rem;
+  border-radius: 3px;
+  background-color: var(--fd-subtle);
+}
+
+.fd-run-timeline__bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--fd-bar-left);
+  width: var(--fd-bar-width);
+  min-width: 3px;
+  max-width: calc(100% - var(--fd-bar-left));
+  border-radius: 3px;
+  background-color: var(--fd-success);
+}
+
+.fd-run-timeline__row--model .fd-run-timeline__bar,
+.fd-run-timeline__row--model .fd-run-timeline__dot {
+  background-color: var(--fd-accent);
+}
+
+.fd-run-timeline__row--tools .fd-run-timeline__bar,
+.fd-run-timeline__row--tools .fd-run-timeline__dot {
+  background-color: var(--fd-warning);
+}
+
+.fd-run-timeline__row--flow .fd-run-timeline__bar,
+.fd-run-timeline__row--flow .fd-run-timeline__dot {
+  background-color: var(--fd-timeline-flow, color-mix(in srgb, var(--fd-muted-foreground) 55%, transparent));
+}
+
+/* A failed row is red whatever it spent its time on. */
+.fd-run-timeline__row--failed .fd-run-timeline__bar,
+.fd-run-timeline__row--failed .fd-run-timeline__dot {
+  background-color: var(--fd-error);
+}
+
+.fd-run-timeline__row--skipped .fd-run-timeline__dot,
+.fd-run-timeline__row--cancelled .fd-run-timeline__dot {
+  background-color: var(--fd-border-strong);
+}
+
+.fd-run-timeline__row--orchestration {
+  color: var(--fd-muted-foreground);
+}
+
+.fd-run-timeline__row--orchestration:hover {
+  background-color: transparent;
+}
+
+.fd-run-timeline__row--orchestration .fd-run-timeline__bar {
+  background: repeating-linear-gradient(45deg, var(--fd-border-strong), var(--fd-border-strong) 4px, transparent 4px, transparent 8px);
+}
+
+.fd-run-timeline__rows--orchestration {
+  margin-block-start: var(--fd-space-1);
+  padding-block-start: var(--fd-space-1);
+  border-block-start: var(--fd-border-width) solid var(--fd-border-muted);
+}
+
+.fd-run-timeline__duration {
+  text-align: end;
+  white-space: nowrap;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-run-timeline__duration--group {
+  color: var(--fd-foreground);
+  font-weight: 600;
+}
+
+/* Nested tool calls */
+.fd-run-timeline__rows--calls {
+  margin-inline-start: var(--fd-space-5);
+}
+
+.fd-run-timeline__row--call .fd-run-timeline__track {
+  height: 0.625rem;
+}
+
+.fd-run-timeline__row--call .fd-run-timeline__label {
+  font-weight: 400;
+}
+
+/* Narrow screens: the bar track moves under the name. */
+@media (max-width: 560px) {
+  .fd-run-timeline {
+    --fd-run-timeline-columns: minmax(0, 1fr) auto;
+
+    padding-inline: var(--fd-space-2);
+  }
+
+  .fd-run-timeline__axis > :first-child,
+  .fd-run-timeline__axis > :last-child {
+    display: none;
+  }
+
+  .fd-run-timeline__axis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fd-run-timeline__name {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .fd-run-timeline__node {
+    flex-basis: 100%;
+    padding-inline-start: calc(0.5rem + var(--fd-space-2));
+  }
+
+  .fd-run-timeline__track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-block-start: var(--fd-space-1);
+  }
+
+  .fd-run-timeline__duration {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .fd-run-timeline__gsum {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .fd-run-timeline__ghead .fd-run-timeline__duration {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .fd-run-timeline__rows--calls {
+    margin-inline-start: var(--fd-space-3);
+  }
+}
+
+.fd-run-timeline__caption {
+  margin: var(--fd-space-3) 0 0;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}

@@ -1,0 +1,47 @@
+# FlowDrop Runtime Permissions
+
+# Access FlowDrop Runtime API
+access flowdrop runtime api:
+  title: 'Access FlowDrop Runtime API'
+  description: 'Allow users to access FlowDrop Runtime REST API endpoints for status monitoring and metrics.'
+  restrict access: TRUE
+
+# Administer FlowDrop Runtime
+administer flowdrop runtime:
+  title: 'Administer FlowDrop Runtime'
+  description: 'Allow users to administer FlowDrop Runtime settings, view system metrics, and manage executions.'
+  restrict access: TRUE
+
+# Workflow Snapshot Permissions
+administer flowdrop_workflow_snapshot:
+  title: 'Administer workflow snapshots'
+  description: 'Full administrative access to workflow snapshots including create, edit, and delete.'
+  restrict access: TRUE
+
+view own flowdrop_workflow_snapshot:
+  title: 'View own workflow snapshots'
+  description: 'View workflow snapshots created by the current user.'
+
+view any flowdrop_workflow_snapshot:
+  title: 'View any workflow snapshot'
+  description: 'View any workflow snapshot regardless of ownership.'
+
+edit own flowdrop_workflow_snapshot:
+  title: 'Edit own workflow snapshots'
+  description: 'Edit workflow snapshots created by the current user.'
+  restrict access: TRUE
+
+edit any flowdrop_workflow_snapshot:
+  title: 'Edit any workflow snapshot'
+  description: 'Edit any workflow snapshot regardless of ownership.'
+  restrict access: TRUE
+
+delete own flowdrop_workflow_snapshot:
+  title: 'Delete own workflow snapshots'
+  description: 'Delete workflow snapshots created by the current user.'
+  restrict access: TRUE
+
+delete any flowdrop_workflow_snapshot:
+  title: 'Delete any workflow snapshot'
+  description: 'Delete any workflow snapshot regardless of ownership.'
+  restrict access: TRUE

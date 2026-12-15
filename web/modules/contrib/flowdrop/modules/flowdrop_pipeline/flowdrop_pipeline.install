@@ -1,0 +1,477 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the flowdrop_pipeline module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Component\Utility\NestedArray;
+use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\flowdrop_pipeline\Entity\FlowDropPipelineStorageSchema;
+
+/**
+ * Implements hook_uninstall().
+ *
+ * Clean up all pipeline data when the module is uninstalled.
+ */
+function flowdrop_pipeline_uninstall(): void {
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_pipeline');
+  while ($ids = $storage->getQuery()->accessCheck(FALSE)->range(0, 50)->execute()) {
+    $storage->delete($storage->loadMultiple($ids));
+  }
+}
+
+/**
+ * Add pending_interrupt_id and pending_interrupt_type to pipeline.
+ *
+ * The pending interrupt columns let concurrent sub-pipelines in the same
+ * session each carry their own pause state. This backfills sites that predate
+ * the fields; fresh installs get them from
+ * FlowDropPipeline::baseFieldDefinitions().
+ *
+ * session_id used to be installed here as well, but it is now owned by
+ * flowdrop_session — declared via hook_entity_base_field_info() and installed
+ * by flowdrop_session_install() / flowdrop_session_update_10004(). That block
+ * was in any case unreachable: flowdrop_session being enabled is exactly what
+ * makes its hook declare the field, so the getFieldStorageDefinition() guard
+ * was never NULL. It has been removed rather than left as a no-op that claims
+ * ownership of a field another module now provides.
+ */
+function flowdrop_pipeline_update_10002(): void {
+  _flowdrop_pipeline_install_base_fields(['pending_interrupt_id', 'pending_interrupt_type']);
+}
+
+/**
+ * Add parent_pipeline_id / root_pipeline_id and backfill roots.
+ *
+ * Models pipeline lineage on the pipeline itself so a run's root pipeline id
+ * can be resolved for every message without denormalising it onto each
+ * message. parent_pipeline_id is NULL for top-level runs; root_pipeline_id is
+ * always populated (a root stores its own id; a nested run inherits its
+ * parent's root).
+ *
+ * The backfill is batched: a single bare UPDATE over a large pipeline table
+ * would be a long-running, locking statement. Existing rows are treated as
+ * their own root (root_pipeline_id = id); parent stays NULL since historical
+ * parentage is unknown.
+ *
+ * @param array<string, mixed> $sandbox
+ *   Batch state.
+ *
+ * @return string|null
+ *   A status message once the backfill completes.
+ */
+function flowdrop_pipeline_update_10003(array &$sandbox): ?string {
+  // Install the two fields on the first pass only. This must happen before the
+  // root_pipeline_id backfill query below, or that query hits a missing column.
+  if (!isset($sandbox['progress'])) {
+    _flowdrop_pipeline_install_base_fields(['parent_pipeline_id', 'root_pipeline_id']);
+
+    $database = \Drupal::database();
+    $sandbox['progress'] = 0;
+    $sandbox['last_id'] = 0;
+    $count = $database->query(
+      "SELECT COUNT(*) FROM {flowdrop_pipeline} WHERE root_pipeline_id IS NULL"
+    )?->fetchField();
+    $sandbox['max'] = is_numeric($count) ? (int) $count : 0;
+  }
+
+  $max = is_numeric($sandbox['max'] ?? NULL) ? (int) $sandbox['max'] : 0;
+  $progress = is_int($sandbox['progress'] ?? NULL) ? $sandbox['progress'] : 0;
+  $last_id = is_numeric($sandbox['last_id'] ?? NULL) ? (int) $sandbox['last_id'] : 0;
+
+  // Nothing to backfill (fresh install or already done).
+  if ($max === 0) {
+    $sandbox['#finished'] = 1;
+    return 'No pipelines required a root backfill.';
+  }
+
+  $database = \Drupal::database();
+  $batch_size = 500;
+
+  // Process the next window of NULL-root rows ordered by id. Backfill each to
+  // its own id (every legacy pipeline is treated as its own root).
+  $ids = $database->select('flowdrop_pipeline', 'p')
+    ->fields('p', ['id'])
+    ->isNull('p.root_pipeline_id')
+    ->condition('p.id', $last_id, '>')
+    ->orderBy('p.id', 'ASC')
+    ->range(0, $batch_size)
+    ->execute()
+    ?->fetchCol() ?? [];
+
+  foreach ($ids as $id) {
+    if (!is_numeric($id)) {
+      continue;
+    }
+    $database->update('flowdrop_pipeline')
+      ->fields(['root_pipeline_id' => (int) $id])
+      ->condition('id', (int) $id)
+      ->execute();
+    $last_id = (int) $id;
+    $progress++;
+  }
+  $sandbox['last_id'] = $last_id;
+  $sandbox['progress'] = $progress;
+
+  $sandbox['#finished'] = empty($ids) ? 1 : ($progress / $max);
+
+  if ($sandbox['#finished'] >= 1) {
+    return (string) t('Backfilled root_pipeline_id on @count pipelines.', ['@count' => $progress]);
+  }
+
+  return NULL;
+}
+
+/**
+ * Add tool_plan to pipeline.
+ *
+ * Persists each tool consumer's resolved tool set on the run, so queue
+ * workers and interrupt resumes hydrate the set the run started with instead
+ * of re-deriving it from the canvas per job. Pipelines in flight at update
+ * time have no plan; the runtime builds and stamps one on first use. Fresh
+ * installs get the field from FlowDropPipeline::baseFieldDefinitions().
+ */
+function flowdrop_pipeline_update_10004(): void {
+  _flowdrop_pipeline_install_base_fields(['tool_plan']);
+}
+
+/**
+ * Historical no-op: snapshot_id is now owned by flowdrop_runtime.
+ *
+ * Retained only to keep the update sequence stable; the storage is
+ * installed by flowdrop_runtime (flowdrop_runtime_install() /
+ * flowdrop_runtime_update_10004()).
+ */
+function flowdrop_pipeline_update_10001(): string {
+  return 'No action: snapshot_id storage is provided by flowdrop_runtime.';
+}
+
+/**
+ * Installs listed flowdrop_pipeline base fields whose storage is missing.
+ *
+ * For the entity's own base fields, declared in
+ * FlowDropPipeline::baseFieldDefinitions(). Guards on the last-installed schema
+ * repository, not EntityDefinitionUpdateManager::getFieldStorageDefinition():
+ * the latter returns the code-declared definition and so can never report
+ * whether the storage physically exists, so a wrong guard skips the install and
+ * leaves the column missing (Drush 13 / Drupal 11 no longer auto-update entity
+ * schemas). Reuses the declared definition so nothing drifts. Idempotent — each
+ * field is installed only when its storage is absent.
+ *
+ * @param string[] $names
+ *   The base field names to install if missing.
+ */
+function _flowdrop_pipeline_install_base_fields(array $names): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $installed = \Drupal::service('entity.last_installed_schema.repository')
+    ->getLastInstalledFieldStorageDefinitions('flowdrop_pipeline');
+  $definitions = \Drupal::service('entity_field.manager')
+    ->getFieldStorageDefinitions('flowdrop_pipeline');
+
+  foreach ($names as $name) {
+    if (isset($installed[$name]) || !isset($definitions[$name])) {
+      continue;
+    }
+    $manager->installFieldStorageDefinition(
+      $name,
+      'flowdrop_pipeline',
+      'flowdrop_pipeline',
+      $definitions[$name]
+    );
+  }
+}
+
+/**
+ * Index the pipeline table for the queries that run, drop three that cannot.
+ *
+ * Adds four composite indexes:
+ * - `(changed, status)` for the retention report and the sweep it sizes —
+ *   `SELECT MIN(changed)` and `status IN (terminal…) AND changed < :cutoff`.
+ *   The age column leads so both are one contiguous index range instead of a
+ *   separate range inside each status group.
+ * - `(completed, id)` for the orchestration connector's poll page,
+ *   `completed > :cursor AND status IN (terminal…) ORDER BY completed, id`,
+ *   and its straddling tail group `completed = :last AND id > :last_id
+ *   ORDER BY id`. The index is the declared sort order of both.
+ * - `(workflow_id, status)` for the trigger overlap policy,
+ *   `workflow_id = :id AND status IN (pending, running, paused)`.
+ * - `(session_id, status)` for the cron stale-session recovery — only where
+ *   flowdrop_session is installed, since it owns that column. That is
+ *   self-healing: when the module is installed later, core's
+ *   `createSharedTableSchema()` recomputes the entity schema and creates every
+ *   index touching the new column.
+ *
+ * Drops three single-column field indexes: `job_priority_strategy` and
+ * `retry_strategy` are `list_string` base fields with a cardinality of about
+ * one that no query filters on, and `workflow_id`'s index is a strict prefix
+ * of `(workflow_id, status)`. `session_id`'s is deliberately kept — an InnoDB
+ * secondary index carries the primary key, so it is physically
+ * `(session_id, id)` and is the only thing that can serve
+ * `WorkflowExecutionService`'s `session_id = :id AND status NOT IN (terminal…)
+ * ORDER BY id DESC LIMIT 1`. See FlowDropPipelineStorageSchema.
+ *
+ * The indexes are declared by a storage schema handler, and a handler named
+ * on the entity class has no effect on an existing site:
+ * `SqlContentEntityStorage::__construct()` assigns `$this->entityType =
+ * $this->entityTypeManager->getActiveDefinition($id)` — the *last-installed*
+ * definition — and `getStorageSchema()` resolves the
+ * handler from that one. Until the installed definition is re-saved the class
+ * is inert, and `EntityDefinitionUpdateManager::getChangeList()` cannot see
+ * the gap for the same reason, so `drush entity:updates` reports nothing to
+ * do. Re-saving it through `updateEntityType()` is what makes the handler
+ * active and, in the same call, applies the index changes.
+ *
+ * The definition re-saved here is the installed one from
+ * `EntityDefinitionUpdateManager::getEntityType()` with only the handler class
+ * set on it, not the live code-declared definition. That keeps the update to
+ * the one change it is about: any unrelated drift between code and installed
+ * definition stays visible on the status report instead of being silently
+ * absorbed by a schema update.
+ *
+ * Idempotent, and safe to re-run after a failure. A second run finds no schema
+ * difference and does nothing.
+ * `SqlContentEntityStorageSchema::onEntityTypeUpdate()` drops the recorded
+ * indexes, creates the new ones, and only then saves the
+ * schema data — so a crash in between leaves the entity-level indexes dropped
+ * while the stored data still describes the old set, which is exactly the
+ * state the next run diffs against. It converges; it does not need repair.
+ *
+ * Safe in either order against the module's uncache post_update,
+ * `flowdrop_pipeline_post_update_uncache_pipeline()`,
+ * which re-saves the same definition for an unrelated reason and always
+ * runs after every hook_update_N: whichever runs second finds the schema
+ * already matching.
+ *
+ * `ALTER TABLE … ADD INDEX` and `DROP INDEX` rewrite the table's secondary
+ * indexes in place: on a large table that is long-running and holds a metadata
+ * lock for its duration, so run this update in a maintenance window rather
+ * than against live traffic.
+ */
+function flowdrop_pipeline_update_10005(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type = $manager->getEntityType('flowdrop_pipeline');
+  if ($entity_type === NULL) {
+    return;
+  }
+
+  $entity_type->setHandlerClass('storage_schema', FlowDropPipelineStorageSchema::class);
+  $manager->updateEntityType($entity_type);
+
+  // Only now is the handler active, so the field schema it returns no longer
+  // carries the suppressed indexes and re-saving each definition drops them.
+  foreach (FlowDropPipelineStorageSchema::UNINDEXED_FIELDS as $field_name) {
+    $definition = $manager->getFieldStorageDefinition($field_name, 'flowdrop_pipeline');
+    if ($definition !== NULL) {
+      $manager->updateFieldStorageDefinition($definition);
+    }
+  }
+}
+
+/**
+ * Drop the bogus `published` entity key from the pipeline entity type.
+ *
+ * `status` used to be declared twice in
+ * FlowDropPipeline::baseFieldDefinitions(): first as a boolean "Enabled"
+ * flag, then as the `list_string` lifecycle field carrying
+ * PipelineStatus::allowedValues(). The second assignment won, so the column
+ * has always been the lifecycle one — but `entity_keys` still advertised
+ * `published => status`, pointing Drupal's published semantics at a field
+ * that never held a boolean. Nothing published-aware ever worked: the class
+ * does not implement EntityPublishedInterface, no caller uses
+ * isPublished()/setPublished(), and hook_user_cancel()'s
+ * `condition('status', 1)` matched no row on any site. The duplicate
+ * declaration and the key are both gone from the code; this update brings
+ * the last-installed definition in line.
+ *
+ * Metadata only: not one row and not one column is touched. Per
+ * SqlContentEntityStorageSchema::hasSharedTableStructureChange() a data
+ * migration is required only for a revisionable/translatable flip or a table
+ * rename, and the `published` index is added only for classes implementing
+ * EntityPublishedInterface — so there is no index to drop either.
+ *
+ * The key did have one physical consequence — core stamps NOT NULL onto every
+ * column named by an entity key, so `status` was created NOT NULL — but that
+ * constraint is correct for a required field and is kept:
+ * FlowDropPipelineStorageSchema declares it, so the schema the storage
+ * handler computes still says NOT NULL once the key is gone and there is no
+ * column to alter. See the docblock on its getSharedTableFieldSchema().
+ *
+ * The stored field schema data is checked rather than assumed. A site that was
+ * somehow installed without the `published` key has `status` recorded nullable,
+ * and for that site alone the field storage definition is re-saved so the
+ * record matches the declaration — one `ALTER TABLE`, on a site that needs it.
+ * On the common path the record already says NOT NULL and nothing is altered.
+ *
+ * Idempotent — a second run finds no `published` key and returns, and the
+ * guarded re-save finds the record already correct.
+ */
+function flowdrop_pipeline_update_10006(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type = $manager->getEntityType('flowdrop_pipeline');
+  if ($entity_type === NULL) {
+    return;
+  }
+
+  $keys = $entity_type->getKeys();
+  if (!isset($keys['published'])) {
+    return;
+  }
+
+  unset($keys['published']);
+  $entity_type->set('entity_keys', $keys);
+  $manager->updateEntityType($entity_type);
+
+  // Only a site whose stored schema records `status` as nullable needs the
+  // column brought in line; everywhere else the entity key already made it
+  // NOT NULL and the storage schema handler keeps it declared that way, so
+  // re-saving would cost an ALTER TABLE for no change.
+  $stored = \Drupal::keyValue('entity.storage_schema.sql')
+    ->get('flowdrop_pipeline.field_schema_data.status');
+  $recorded = is_array($stored) ? $stored : [];
+  $column = NestedArray::getValue($recorded, ['flowdrop_pipeline', 'fields', 'status']);
+  if (is_array($column) && empty($column['not null'])) {
+    $definition = $manager->getFieldStorageDefinition('status', 'flowdrop_pipeline');
+    if ($definition !== NULL) {
+      $manager->updateFieldStorageDefinition($definition);
+    }
+  }
+}
+
+/**
+ * Add the pipeline_id reference to the job table.
+ *
+ * Follow-up to #3592398. A job's pipeline was only ever recorded from the
+ * other side, as a delta on the pipeline's multi-valued `job_id` reference
+ * field, so "the jobs of this pipeline, newest first" could not be asked as a
+ * query at all: every caller had to read the whole reference list and then
+ * load what it wanted. The StateGraph loop-round restore is the caller that
+ * made that expensive — it runs on every execute and every resume over a job
+ * set that grows as `rounds x body size`.
+ *
+ * Creates the `pipeline_id` column on `flowdrop_job` and, with it, the
+ * `flowdrop_job_field__pipeline_id__target_id` index core adds for every
+ * entity_reference base field. That index is what makes the restore's
+ * `pipeline_id = :id ORDER BY id DESC LIMIT :page` a ranged seek rather than
+ * a scan of the largest table this module owns — an InnoDB secondary index
+ * carries the primary key, so it is physically `(pipeline_id, id)` and
+ * supplies the ordering too. Nothing extra is declared for it; see the note
+ * in FlowDropJobStorageSchema::getSharedTableFieldSchema().
+ *
+ * The field is declared by this module through
+ * hook_entity_base_field_info(), not by FlowDropJob, because flowdrop_pipeline
+ * depends on flowdrop_job and the reverse reference would make flowdrop_job
+ * uninstallable on its own — see
+ * \Drupal\flowdrop_pipeline\Hook\EntityHooks::entityBaseFieldInfo(). Ownership
+ * of the field is why the update lives here rather than in
+ * flowdrop_job.install.
+ *
+ * Structure only: this creates the column empty. Existing jobs are filled in
+ * by the batched post-update,
+ * flowdrop_pipeline_post_update_backfill_job_pipeline_id().
+ *
+ * Idempotent — a site that already has the storage is skipped, so the update
+ * is safe to re-run after a failure.
+ *
+ * On MySQL 8 `ADD COLUMN` is an instant metadata change and the index build
+ * runs online (INPLACE), so the lock itself is brief. The maintenance-window
+ * advice stays because the index build still reads the whole table, and
+ * other drivers are slower — SQLite rebuilds the table.
+ */
+function flowdrop_pipeline_update_10007(): void {
+  // Guard on the last-installed schema repository, not on
+  // EntityDefinitionUpdateManager::getFieldStorageDefinition(): the latter
+  // returns the code-declared definition, which this module's hook always
+  // supplies, so it can never report whether the storage physically exists.
+  $installed = \Drupal::service('entity.last_installed_schema.repository')
+    ->getLastInstalledFieldStorageDefinitions('flowdrop_job');
+  if (isset($installed['pipeline_id'])) {
+    return;
+  }
+
+  // An update hook must carry the definition as it stood when the update was
+  // written, never the live one from the entity field manager: code
+  // definitions are always the current release's, so a site jumping several
+  // releases would otherwise install the field in its final shape, and any
+  // later update that alters it would run against storage already at the end
+  // state. The hook in EntityHooks::entityBaseFieldInfo() stays the canonical
+  // declaration, and the two must match at 2.6.0 — JobPipelineIdUpdateTest
+  // pins that.
+  $definition = BaseFieldDefinition::create('entity_reference')
+    ->setLabel(t('Pipeline'))
+    ->setDescription(t('The pipeline this job belongs to. Set on creation; NULL only for jobs created before 2.6.0 that the backfill has not reached, or for in-memory runs that have no pipeline entity.'))
+    ->setSetting('target_type', 'flowdrop_pipeline')
+    ->setSetting('handler', 'default')
+    ->setDisplayConfigurable('form', FALSE)
+    ->setDisplayConfigurable('view', FALSE);
+
+  \Drupal::entityDefinitionUpdateManager()->installFieldStorageDefinition(
+    'pipeline_id',
+    'flowdrop_job',
+    'flowdrop_pipeline',
+    $definition
+  );
+}
+
+/**
+ * Index the pipeline table on parent_pipeline_id.
+ *
+ * The pipeline page now lists the runs a pipeline started through Workflow
+ * Executor nodes and links a nested run to its parent and root (#3592461).
+ * The list is `parent_pipeline_id = :id ORDER BY id LIMIT 50` plus a count,
+ * run on every view of a pipeline page; without an index each is a scan of
+ * the whole pipeline table. FlowDropPipelineStorageSchema now declares
+ * `flowdrop_pipeline__parent`.
+ *
+ * The storage schema handler is active on every site that ran
+ * flowdrop_pipeline_update_10005(), which always runs first, so re-saving the
+ * installed definition unchanged is enough:
+ * `SqlContentEntityStorageSchema::onEntityTypeUpdate()` diffs the declared
+ * indexes against the stored schema data and creates the missing one. As in
+ * 10005, the installed definition is re-saved rather than the code-declared
+ * one, so unrelated drift stays visible on the status report.
+ *
+ * Idempotent: a second run finds no schema difference and does nothing. Safe
+ * in either order against flowdrop_pipeline_post_update_uncache_pipeline(),
+ * which re-saves the same definition: whichever runs second finds the index
+ * in place.
+ *
+ * On MySQL 8 the index build runs online (INPLACE), so the lock is brief, but
+ * it reads the whole table; on a large pipeline table run it in a maintenance
+ * window. SQLite rebuilds the table.
+ */
+function flowdrop_pipeline_update_10008(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type = $manager->getEntityType('flowdrop_pipeline');
+  if ($entity_type === NULL) {
+    return;
+  }
+  // Already set by 10005; set again so this update does not depend on it.
+  $entity_type->setHandlerClass('storage_schema', FlowDropPipelineStorageSchema::class);
+  $manager->updateEntityType($entity_type);
+}
+
+/**
+ * Adds the `started_by` field: who or what started a run.
+ *
+ * A firing, a call or a simulation; the run pages and the Triggers list read
+ * it. Runs created before this update have none.
+ */
+function flowdrop_pipeline_update_10009(): void {
+  $installed = \Drupal::service('entity.last_installed_schema.repository')
+    ->getLastInstalledFieldStorageDefinitions('flowdrop_pipeline');
+  if (isset($installed['started_by'])) {
+    return;
+  }
+
+  // The definition as it stood when this update was written (see 10007).
+  $definition = BaseFieldDefinition::create('string_long')
+    ->setLabel(t('Started by'))
+    ->setDescription(t('Who or what started the run: a trigger firing, a call, or a simulation (JSON).'))
+    ->setDisplayConfigurable('view', TRUE);
+
+  \Drupal::entityDefinitionUpdateManager()
+    ->installFieldStorageDefinition('started_by', 'flowdrop_pipeline', 'flowdrop_pipeline', $definition);
+}

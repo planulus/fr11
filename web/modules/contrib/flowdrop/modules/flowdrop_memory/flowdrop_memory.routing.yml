@@ -1,0 +1,7 @@
+flowdrop_memory.settings:
+  path: '/admin/flowdrop/memory/settings'
+  defaults:
+    _form: '\Drupal\flowdrop_memory\Form\MemorySettingsForm'
+    _title: 'Memory Settings'
+  requirements:
+    _permission: 'administer flowdrop'

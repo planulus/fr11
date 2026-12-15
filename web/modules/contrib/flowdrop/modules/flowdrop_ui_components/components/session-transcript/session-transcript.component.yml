@@ -1,0 +1,141 @@
+name: Session Transcript
+status: stable
+description: 'The turns of a session: a header per turn (number, time, failed), the user message with its inputs, the runs the turn started with the tools they called, the folded run log, notices, errors and replies as escape-first Markdown. Every value is printed escaped; the page prepares plain text, flags and strings only.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - turns
+  properties:
+    turns:
+      type: array
+      title: Turns
+      description: 'The turns in display order, oldest first'
+      items:
+        type: object
+        required:
+          - heading
+          - failed
+        properties:
+          heading:
+            type: string
+            description: 'For example "Turn 3" or "Before the first turn"'
+          time:
+            type: string
+            description: 'The time of the user message; one per turn, never per message'
+          failed:
+            type: boolean
+            description: 'Whether the turn failed'
+          partial:
+            type: boolean
+            description: 'Whether older messages of this turn were left out'
+          user:
+            type: object
+            description: 'The user message. Leave out for the group before the first turn.'
+            required:
+              - content
+              - inputs_json
+            properties:
+              content:
+                type: string
+                description: 'Plain text'
+              inputs_json:
+                type: string
+                description: 'The turn inputs, pretty-printed JSON'
+          runs:
+            type: array
+            description: 'The runs the turn started'
+            items:
+              type: object
+              required:
+                - card
+              properties:
+                card:
+                  type: object
+                  description: 'Props for the run-card component'
+                tools:
+                  type: array
+                  description: 'The tools the run called'
+                  items:
+                    type: object
+                    required:
+                      - label
+                    properties:
+                      label:
+                        type: string
+                      duration:
+                        type: string
+                      url:
+                        type: string
+                        description: 'Leave out when the viewer may not open the job'
+          no_run:
+            type: boolean
+            description: 'Shows the dashed "No run is recorded for this turn" row'
+          log:
+            type: object
+            description: 'The folded run log. Leave out when the turn has no log lines.'
+            required:
+              - count_label
+              - lines
+            properties:
+              count_label:
+                type: string
+                description: 'For example "25 steps"'
+              lines:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - label
+                    - duration
+                  properties:
+                    label:
+                      type: string
+                    node_id:
+                      type: string
+                    duration:
+                      type: string
+                      description: 'The step duration, or an empty string; never message text'
+                    failed:
+                      type: boolean
+                      description: 'Prints the fixed label "Failed" in the error colour instead of the duration'
+          notices:
+            type: array
+            items:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+          errors:
+            type: array
+            items:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                error_type:
+                  type: string
+          replies:
+            type: array
+            items:
+              type: object
+              required:
+                - content
+              properties:
+                content:
+                  type: string
+                  description: 'Markdown source; shown as escaped text until the script renders it'
+                node_id:
+                  type: string
+
+libraryOverrides:
+  dependencies:
+    - flowdrop_ui_components/theme-layer
+    - flowdrop_ui_components/markdown
+    - core/once
+    - core/drupal

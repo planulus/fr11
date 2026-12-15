@@ -1,0 +1,8 @@
+# FlowDrop UI Components menu links.
+
+flowdrop_ui_components.settings:
+  title: 'UI Settings'
+  description: 'Configure default FlowDrop UI settings and which categories are exposed in the playground/editor settings modal.'
+  route_name: flowdrop_ui_components.settings
+  parent: flowdrop.config
+  weight: 40

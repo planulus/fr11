@@ -1,0 +1,57 @@
+description: >
+  The effective-default chain (E['default'] ?? P['default'] ?? NULL) with
+  its `??` semantics: a falsy-but-set entity default (0, false, '') is a
+  real value and beats the schema default; an entity default of null is
+  indistinguishable from absent, so the schema default re-emerges — config
+  cannot override a schema default back to "no default".
+
+covers:
+  - "parameter-resolution-truth-table: D4 (effective default, entity-wins chain)"
+  - "spec-registry: CFG-3 (effective default = entity ?? schema ?? NULL)"
+
+node_types:
+  probe:
+    parameter_schema:
+      count:
+        type: integer
+        default: 10
+      flag:
+        type: boolean
+        default: true
+      label:
+        type: string
+        default: schema_label
+    parameters:
+      count:
+        connectable: true
+        configurable: true
+        default: 0
+      flag:
+        connectable: true
+        configurable: true
+        default: false
+      label:
+        connectable: true
+        configurable: true
+        default: null
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: entity_default_overrides_schema
+  nodes:
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges: []
+
+expect:
+  status: completed
+  executed: [consumer]
+  resolution:
+    consumer:
+      count: { value: 0, source: default }
+      flag: { value: false, source: default }
+      label: { value: schema_label, source: default }

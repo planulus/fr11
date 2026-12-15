@@ -1,0 +1,10 @@
+# Schema for FlowDrop StateGraph configuration.
+
+flowdrop_stategraph.settings:
+  type: config_object
+  label: 'FlowDrop StateGraph settings'
+  mapping:
+    max_iterations:
+      type: integer
+      label: 'Maximum iterations'
+      description: 'Maximum number of loop iterations before throwing exception.'

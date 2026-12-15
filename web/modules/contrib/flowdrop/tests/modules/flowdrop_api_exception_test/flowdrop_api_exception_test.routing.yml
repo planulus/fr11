@@ -1,0 +1,60 @@
+# Routes standing in for the real /api/flowdrop/* surface. They deliberately
+# declare no `_format`, exactly like the production API routes, so the request
+# format is `html` and core's JSON exception path does not fire.
+
+# Denied by a permission nobody in the test holds. The router turns the
+# permission access result into a CacheableAccessDeniedHttpException, so this
+# route also carries the access cacheability the subscriber must preserve.
+flowdrop_api_exception_test.denied:
+  path: '/api/flowdrop/exception-test/denied'
+  defaults:
+    _controller: '\Drupal\flowdrop_api_exception_test\Controller\ApiExceptionTestController::ok'
+    _title: 'Denied API endpoint'
+  requirements:
+    _permission: 'administer flowdrop'
+
+# A controller-thrown 404 on the API surface.
+flowdrop_api_exception_test.throws_not_found:
+  path: '/api/flowdrop/exception-test/throws-not-found'
+  defaults:
+    _controller: '\Drupal\flowdrop_api_exception_test\Controller\ApiExceptionTestController::throwNotFound'
+    _title: 'Throwing API endpoint'
+  requirements:
+    _access: 'TRUE'
+
+# A controller that RETURNS its own JSON 404 rather than throwing: the
+# subscriber must leave it completely alone.
+flowdrop_api_exception_test.returns_json_not_found:
+  path: '/api/flowdrop/exception-test/returns-json-not-found'
+  defaults:
+    _controller: '\Drupal\flowdrop_api_exception_test\Controller\ApiExceptionTestController::returnJsonNotFound'
+    _title: 'Self-answering API endpoint'
+  requirements:
+    _access: 'TRUE'
+
+# Not on the API surface: its 403 must keep Drupal's normal behaviour.
+flowdrop_api_exception_test.non_api_denied:
+  path: '/flowdrop-exception-test/denied'
+  defaults:
+    _controller: '\Drupal\flowdrop_api_exception_test\Controller\ApiExceptionTestController::ok'
+    _title: 'Denied non-API page'
+  requirements:
+    _permission: 'administer flowdrop'
+
+# A controller-thrown 400 that names no reason: JSON, but no `error_code`.
+flowdrop_api_exception_test.throws_bare_bad_request:
+  path: '/api/flowdrop/exception-test/throws-bare-bad-request'
+  defaults:
+    _controller: '\Drupal\flowdrop_api_exception_test\Controller\ApiExceptionTestController::throwBareBadRequest'
+    _title: 'Uncoded 400 endpoint'
+  requirements:
+    _access: 'TRUE'
+
+# A controller-thrown 400 carrying its API-8 code.
+flowdrop_api_exception_test.throws_coded_bad_request:
+  path: '/api/flowdrop/exception-test/throws-coded-bad-request'
+  defaults:
+    _controller: '\Drupal\flowdrop_api_exception_test\Controller\ApiExceptionTestController::throwCodedBadRequest'
+    _title: 'Coded 400 endpoint'
+  requirements:
+    _access: 'TRUE'

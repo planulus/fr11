@@ -1,0 +1,51 @@
+# FlowDrop Main Module Libraries
+
+toolbar:
+  version: VERSION
+  header: true
+  css:
+    theme:
+      css/toolbar.css: {}
+  dependencies:
+    - core/drupal
+
+# Material Design Icons webfont - Required for icon picker preview
+# The icon picker uses MDI webfont classes to display icon previews
+# @see https://materialdesignicons.com/
+mdi-webfont:
+  css:
+    component:
+      https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css: { type: external, minified: true }
+
+# Vanilla Icon Picker theme - Bootstrap 5 theme for input-style picker with preview
+# Installed via composer: d34dman/vanilla-icon-picker
+# @see https://github.com/AppoloDev/vanilla-icon-picker
+vanilla-icon-picker-theme:
+  css:
+    component:
+      /libraries/vanilla-icon-picker/dist/themes/bootstrap-5.min.css: { minified: true }
+
+# Vanilla Icon Picker - Core library for icon selection
+# Installed via composer: d34dman/vanilla-icon-picker
+# @see https://github.com/AppoloDev/vanilla-icon-picker
+vanilla-icon-picker:
+  dependencies:
+    - flowdrop/vanilla-icon-picker-theme
+    - flowdrop/mdi-webfont
+  js:
+    /libraries/vanilla-icon-picker/dist/icon-picker.min.js: { minified: true }
+
+# Icon picker behavior - Enhances icon textfields with Vanilla Icon Picker
+# Uses the Bootstrap 5 theme for built-in icon preview functionality
+icon-picker-behavior:
+  version: 1.4.2
+  js:
+    js/icon-picker.js: {}
+  css:
+    theme:
+      css/icon-picker.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once
+    - flowdrop/vanilla-icon-picker

@@ -1,0 +1,95 @@
+description: >
+  Dynamic input ports — instance-defined names NOT present in the plugin
+  schema — are forwarded straight from runtime inputs at the end of
+  resolve(), skipping the exposure gate AND schema validation entirely.
+  Three things are pinned here:
+  (1) `first_name` is wired individually and arrives verbatim;
+  (2) the collision guard is actually exercised — `static_param` is BOTH a
+  schema property and a declared dynamic name, and a value for it IS
+  delivered (through the reserved unified `input` port, where a declared
+  dynamic name bypasses the connectable filter), yet the statically resolved
+  value still wins because the dynamic loop skips names already in the bag;
+  (3) `age` declares `type: integer` and is fed a string, which lands
+  unvalidated — a dynamic entry's declared type is DECLARATIVE only.
+
+covers:
+  - "parameter-resolution-truth-table: Carve-outs (dynamic ports)"
+  - "spec-registry: CFG-15 (dynamic inputs forwarded verbatim, unvalidated; static wins collision)"
+  - "spec-registry: DYN-5 (static name beats dynamic)"
+  - "spec-registry: DYN-6 (dynamic ports bypass exposure gate)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      dynamicInputs:
+        type: array
+      static_param:
+        type: string
+        default: static_default
+    parameters:
+      dynamicInputs:
+        configurable: true
+      static_param:
+        connectable: false
+        configurable: false
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: dynamic_passthrough
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: bundle_source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          dynamicInputs:
+            - name: first_name
+              type: string
+            - name: age
+              type: integer
+            - name: static_param
+              type: string
+  edges:
+    - source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-first_name
+    - source: bundle_source
+      target: consumer
+      sourceHandle: bundle_source-output-result
+      targetHandle: consumer-input-input
+
+runtime:
+  node_outputs:
+    source: { result: ada }
+    bundle_source:
+      result:
+        # Both are declared dynamic names, so both survive the unified-input
+        # connectable filter even though neither is a connectable schema key.
+        static_param: smuggled_must_lose
+        age: "not-a-number"
+
+expect:
+  status: completed
+  executed: [source, bundle_source, consumer]
+  resolution:
+    consumer:
+      first_name: { value: ada, source: runtime }
+      # A value IS delivered for this name, yet the schema property's own
+      # cascade wins: the dynamic loop skips names already in the bag.
+      static_param: { value: static_default, source: default }
+      # Declared `type: integer`, fed a string — forwarded unvalidated.
+      age: { value: "not-a-number", source: runtime }

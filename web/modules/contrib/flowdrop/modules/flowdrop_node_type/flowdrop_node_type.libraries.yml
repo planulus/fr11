@@ -1,0 +1,12 @@
+admin:
+  version: 1.0
+  css:
+    theme:
+      css/admin.css: {}
+
+plugin_selection_autosubmit:
+  version: 1.0
+  js:
+    js/plugin-selection-autosubmit.js: {}
+  dependencies:
+    - core/drupal

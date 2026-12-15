@@ -1,0 +1,88 @@
+description: >
+  The full value-precedence chain pinned by peeling one layer at a time,
+  with every lower source still present and offering a value:
+  runtime input > workflow node config > flowdrop_node_type (entity)
+  default > plugin schema (static) default. `all_four` has all four on
+  offer and must take the runtime value; `no_runtime` drops only the wire
+  and must take config; `no_config` drops config too and must take the
+  entity default; `schema_only` declares no entity default and must fall
+  to the schema default. Because the losing sources are PRESENT in each
+  case, this pins precedence decisions, not absence fallbacks.
+
+covers:
+  - "parameter-resolution-truth-table: Layer 2 cascade (priority order)"
+  - "parameter-resolution-truth-table: D4 (effective default, entity-wins chain)"
+  - "spec-registry: CFG-6 (full precedence chain, losing sources present)"
+  - "spec-registry: CFG-3 (entity default beats schema default)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      all_four:
+        type: string
+        default: schema_default_loses
+      no_runtime:
+        type: string
+        default: schema_default_loses
+      no_config:
+        type: string
+        default: schema_default_loses
+      schema_only:
+        type: string
+        default: schema_default_wins
+    parameters:
+      all_four:
+        connectable: true
+        configurable: true
+        default: entity_default_loses
+      no_runtime:
+        connectable: true
+        configurable: true
+        default: entity_default_loses
+      no_config:
+        connectable: true
+        configurable: true
+        default: entity_default_wins
+      schema_only:
+        connectable: true
+        configurable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: precedence_full_chain
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          all_four: config_loses
+          no_runtime: config_wins
+  edges:
+    - source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-all_four
+
+runtime:
+  node_outputs:
+    source: { result: runtime_wins }
+
+expect:
+  status: completed
+  executed: [source, consumer]
+  resolution:
+    consumer:
+      all_four: { value: runtime_wins, source: runtime }
+      no_runtime: { value: config_wins, source: config }
+      no_config: { value: entity_default_wins, source: default }
+      schema_only: { value: schema_default_wins, source: default }

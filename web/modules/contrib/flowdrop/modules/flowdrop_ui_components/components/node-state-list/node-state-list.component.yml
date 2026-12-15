@@ -1,0 +1,76 @@
+name: Node State List
+status: stable
+description: 'The node states a workflow snapshot stored, in execution order and grouped by loop iteration: order number, status dot, label, state key, chips for injected and stopped-here states, the error text and a link to the job. It draws no bars, because a snapshot records no durations. Every value is printed escaped.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - groups
+  properties:
+    groups:
+      type: array
+      title: Groups
+      description: 'The groups in display order. A snapshot without a loop has one group with no title.'
+      items:
+        type: object
+        required:
+          - rows
+        properties:
+          title:
+            type: string
+            description: 'The group name, for example "Iteration 2 of 3". Leave it out for a single unnamed group: it then has no header.'
+          count_label:
+            type: string
+            description: 'The size of the group as text, for example "5 nodes"'
+          rows:
+            type: array
+            items:
+              type: object
+              required:
+                - label
+                - key
+                - status_label
+                - dot
+              properties:
+                order:
+                  type: string
+                  description: 'The execution order as text; leave it out for a state with none'
+                label:
+                  type: string
+                  description: 'The node name, from the linked run or else the node ID'
+                key:
+                  type: string
+                  description: 'The state key, for example conversation_buffer.1:2'
+                status_label:
+                  type: string
+                  description: 'The status as readable text, for assistive technology'
+                dot:
+                  type: string
+                  description: 'The colour of the status dot'
+                  enum:
+                    - success
+                    - warning
+                    - error
+                    - info
+                    - neutral
+                injected:
+                  type: boolean
+                  description: 'Whether the state was injected rather than run'
+                current:
+                  type: boolean
+                  description: 'Whether the snapshot stopped at this state'
+                error:
+                  type: string
+                  description: 'The stored error text'
+                job_label:
+                  type: string
+                  description: 'The recorded job, for example "Job 35602". Leave it out when no job is recorded.'
+                job_url:
+                  type: string
+                  description: 'Makes the job a link; leave out when the viewer may not open it'
+
+libraryOverrides:
+  dependencies:
+    - flowdrop_ui_components/theme-layer
+    - flowdrop_ui_components/run-rows

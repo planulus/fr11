@@ -1,0 +1,50 @@
+description: >
+  The resolved bag the processor receives is shaped by the plugin schema,
+  not by what the author typed: it contains exactly the schema's property
+  keys (plus dynamic forwards, pinned separately by
+  ports-dynamic-passthrough). `configured` shows a known key carrying its
+  config value. `unresolved` has no wire, no config value, and no default
+  anywhere — it is still PRESENT in the bag, as NULL, because the Priority 3
+  fallback is unconditional. `stray` exists only in the instance config and
+  in no schema — it must be ABSENT from the bag; unknown config keys never
+  reach the processor.
+
+covers:
+  - "spec-registry: CFG-13 (bag = schema keys only; unknown config absent)"
+  - "spec-registry: CFG-14 (schema property present as NULL when unresolved)"
+
+node_types:
+  probe:
+    parameter_schema:
+      configured:
+        type: string
+      unresolved:
+        type: string
+    parameters:
+      configured:
+        configurable: true
+      unresolved:
+        connectable: true
+        configurable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: resolved_bag_shape
+  nodes:
+    - id: consumer
+      type: probe
+      data:
+        config:
+          configured: config_value
+          stray: smuggled_never_arrives
+
+expect:
+  status: completed
+  executed: [consumer]
+  resolution:
+    consumer:
+      configured: { value: config_value, source: config }
+      unresolved: { value: null, source: default }
+      stray: { absent: true }

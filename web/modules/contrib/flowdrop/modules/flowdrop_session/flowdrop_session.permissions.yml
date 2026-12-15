@@ -1,0 +1,48 @@
+# Session administration
+administer flowdrop_session:
+  title: 'Administer FlowDrop Sessions'
+  description: 'Perform administration tasks for FlowDrop Sessions.'
+  restrict access: true
+
+# Session CRUD permissions
+create flowdrop_session:
+  title: 'Create sessions'
+  description: 'Create new sessions for workflow execution.'
+
+view own flowdrop_session:
+  title: 'View own sessions'
+  description: 'View sessions created by the current user.'
+
+view any flowdrop_session:
+  title: 'View any session'
+  description: 'View any session regardless of ownership.'
+
+edit own flowdrop_session:
+  title: 'Edit own sessions'
+  description: 'Edit sessions created by the current user.'
+
+edit any flowdrop_session:
+  title: 'Edit any session'
+  description: 'Edit any session regardless of ownership.'
+
+delete own flowdrop_session:
+  title: 'Delete own sessions'
+  description: 'Delete sessions created by the current user.'
+
+delete any flowdrop_session:
+  title: 'Delete any session'
+  description: 'Delete any session regardless of ownership.'
+
+# Message permissions
+view own flowdrop_session_message:
+  title: 'View own session messages'
+  description: 'View messages in sessions owned by the current user.'
+
+view any flowdrop_session_message:
+  title: 'View any session message'
+  description: 'View messages in any session.'
+
+# Execution permissions
+execute session workflow:
+  title: 'Execute session workflow'
+  description: 'Execute workflows through sessions.'

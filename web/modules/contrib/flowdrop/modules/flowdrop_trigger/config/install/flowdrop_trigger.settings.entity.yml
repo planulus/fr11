@@ -1,0 +1,22 @@
+# Entity Events trigger settings for FlowDrop Trigger module.
+# Configure which entity types and bundles can trigger workflows.
+
+# Enable/disable all entity event triggers.
+# Must be explicitly set to true to enable entity triggers.
+enabled: false
+
+# Allowed entity event types.
+# If empty, all entity event types are allowed.
+# Example: ['entity.insert', 'entity.update']
+allowed_event_types: []
+
+# Allowed entity types for entity-related events.
+# If empty, all entity types are allowed.
+# Example: ['node', 'media', 'user']
+allowed_entity_types: []
+
+# Allowed bundles for entity-related events.
+# If empty, all bundles are allowed.
+# Format: entity_type:bundle (e.g., node:article, media:image)
+# Example: ['node:article', 'node:page', 'media:image']
+allowed_bundles: []

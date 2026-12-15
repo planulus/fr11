@@ -1,0 +1,53 @@
+# Default settings for FlowDrop Chat module.
+
+# LLM provider ID for chat completions.
+# Leave empty to use the default chat model from AI provider.
+llm_provider: ''
+
+# System prompt template with placeholder syntax.
+# Available placeholders: {{AVAILABLE_NODE_TYPES}}, {{WORKFLOW_STATE}},
+# {{CHAT_HISTORY}}, {{USER_MESSAGE}}
+# Leave empty to use the built-in DSL system prompt.
+system_prompt_template: ''
+
+# Maximum number of messages to retain in chat history.
+max_history_length: 50
+
+# Memory backend for persisting chat history.
+# Uses FlowDrop Memory module backends.
+memory_backend: 'entity'
+
+# Whether to use the built-in PHP pipeline (builtin) or delegate to a
+# FlowDrop workflow (workflow) for chat message processing. Applies to the
+# legacy text mode only.
+processing_mode: builtin
+
+# The FlowDrop workflow ID to use when processing_mode is set to workflow.
+processing_workflow: ''
+
+# Node-type catalogue size above which the system prompt carries a compact
+# index (id, name, category, summary) instead of every type's ports and config
+# schema. The assistant is told to `describe <type>` before using a type.
+node_type_index_threshold: 30
+
+# How the editor's AI Assistant works.
+# - tools: tool-calling turns — the assistant calls the editor's tools
+#   (describe_type, batch, save, run, …) in a loop inside one message; the
+#   editor asks the user before applying a change.
+# - dsl: the legacy text mode (one reply with a ```flowdrop block). Deprecated.
+chat_mode: 'tools'
+
+# Maximum reasoning rounds (tool call → result → reason again) per user
+# message in tools mode. On the bound the assistant answers in text.
+max_tool_rounds: 8
+
+# System prompt of a tools-mode turn. Placeholder: {{WORKFLOW_SUMMARY}}.
+# Leave empty to use the built-in prompt.
+agent_prompt_template: ''
+
+# Whether the assistant may read test runs of a workflow (the site_get_run and
+# site_get_node_run tools): a run's inputs, outputs and errors are sent to the
+# model provider. Only a run the user attached to the message is named to the
+# model, and the tools check that user's own access to it. Set to false to keep
+# run data away from the provider.
+run_tools: true

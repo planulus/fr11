@@ -1,0 +1,92 @@
+services:
+  # Main service for executing workflows programmatically.
+  flowdrop_workflow_executor.service:
+    class: Drupal\flowdrop_workflow_executor\Service\WorkflowExecutionService
+    arguments:
+      - "@entity_type.manager"
+      - '@Drupal\flowdrop_session\Room\RoomWriterInterface'
+      - "@flowdrop.entity_serializer"
+      - "@flowdrop_session.execution_service"
+      - "@state"
+      - "@queue"
+      - "@logger.factory"
+      - "@?flowdrop_interrupt.manager"
+      - "@?flowdrop_interrupt.message_bus"
+      - "@flowdrop_workflow_executor.tool_binding_authorizer"
+      - "@flowdrop.payload_sealer"
+      - '@Drupal\flowdrop_session\Room\RoomRepositoryInterface'
+
+  logger.channel.flowdrop_workflow_executor:
+    parent: logger.channel_base
+    arguments: ["flowdrop_workflow_executor"]
+
+  # Message handler for the sub-workflow completion sentinel. Auto-collected
+  # by flowdrop_interrupt.message_bus via the shared service tag.
+  flowdrop_workflow_executor.message_handler.pipeline_completion_sentinel:
+    class: Drupal\flowdrop_workflow_executor\Handler\PipelineCompletionSentinelMessageHandler
+    arguments: ["@flowdrop_interrupt.factory"]
+    tags:
+      - { name: flowdrop_interrupt.message_handler }
+
+  # Phase 6: resolves the PipelineCompletion sentinel when a sub-pipeline
+  # completes. The parent's WorkflowExecution interrupt is cascaded via
+  # the generic LinkedInterruptResolvedSubscriber once this sentinel
+  # resolves, replacing the per-type lookup the retired
+  # WorkflowExecutionInterruptSubscriber used to perform.
+  flowdrop_workflow_executor.pipeline_completion_subscriber:
+    class: Drupal\flowdrop_workflow_executor\EventSubscriber\PipelineCompletionSubscriber
+    arguments:
+      - "@flowdrop_interrupt.manager"
+      - "@flowdrop_workflow_executor.service"
+      - "@logger.channel.flowdrop_workflow_executor"
+    tags:
+      - { name: event_subscriber }
+
+  # Runs sync-orchestrator pipelines after the HTTP response is flushed
+  # (DestructableInterface + needs_destruction). Lazy-loaded — no overhead
+  # unless a launch actually schedules a pipeline through it.
+  flowdrop_workflow_executor.deferred_pipeline_processor:
+    class: Drupal\flowdrop_workflow_executor\Service\DeferredPipelineProcessor
+    arguments:
+      - "@entity_type.manager"
+      - "@service_container"
+      - "@logger.channel.flowdrop_workflow_executor"
+    tags:
+      - { name: needs_destruction }
+
+  # Public launcher service. The interface (WorkflowLauncherInterface) is
+  # the BC commitment; implementation may change. Anyone launching a
+  # workflow from another module should type-hint the interface.
+  flowdrop_workflow_executor.launcher:
+    class: Drupal\flowdrop_workflow_executor\Service\WorkflowLauncher
+    arguments:
+      - "@flowdrop_workflow.schema_resolver"
+      - "@flowdrop_pipeline.job_generation"
+      - "@flowdrop_orchestration.helper"
+      - "@flowdrop_runtime.pipeline_storage_registry"
+      - "@flowdrop_workflow_executor.deferred_pipeline_processor"
+      - "@queue"
+      - "@flowdrop_workflow.validator"
+      - "@logger.channel.flowdrop_workflow_executor"
+      - "@flowdrop_runtime.tool_plan_builder"
+      - "@?flowdrop_node_type.metadata_resolver"
+      - "@flowdrop_workflow_executor.tool_binding_authorizer"
+      - "@flowdrop_pipeline.failure_recorder"
+      - "@current_user"
+  Drupal\flowdrop_workflow_executor\Service\WorkflowLauncherInterface:
+    alias: flowdrop_workflow_executor.launcher
+  # The fire door: internal, for the trigger subsystem only.
+  flowdrop_workflow_executor.fired_run_launcher:
+    alias: flowdrop_workflow_executor.launcher
+
+  # Decides, once and for both execution doors, whether a caller may bind the
+  # tools it binds: a parent run's claim is verified against the parent's own
+  # plan; everyone else needs the permission and view access to the workflows
+  # its references point into.
+  flowdrop_workflow_executor.tool_binding_authorizer:
+    class: Drupal\flowdrop_workflow_executor\Service\ToolBindingAuthorizer
+    arguments:
+      - "@entity_type.manager"
+      - "@current_user"
+  Drupal\flowdrop_workflow_executor\Service\ToolBindingAuthorizerInterface:
+    alias: flowdrop_workflow_executor.tool_binding_authorizer

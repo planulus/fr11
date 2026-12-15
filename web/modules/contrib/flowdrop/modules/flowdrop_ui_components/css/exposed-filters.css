@@ -1,0 +1,57 @@
+/**
+ * @file
+ * Layout for FlowDrop admin listing filter forms.
+ *
+ * Claro styles exposed filters in css/components/views-exposed-form.css, but
+ * attaches it as claro/views via libraries-extend on views/views.module. The
+ * FlowDrop listings are plain controllers, not views, so that library never
+ * loads on them and the views-exposed-form markup would be unstyled: the form
+ * would not lay out inline, would sit flush against the table below it, and the
+ * buttons would align with the filter labels instead of the filter widgets.
+ *
+ * These rules restate only the layout Claro would supply. They are duplicated
+ * rather than pulled in via claro/views so the listings do not depend on a
+ * specific admin theme being installed.
+ */
+
+/**
+ * Bottom-aligning the row is what keeps the widgets and the buttons on a common
+ * line. Claro instead offsets the actions by a hard-coded label height, which
+ * assumes every item carries a one-line label and that each item keeps its top
+ * margin. Neither holds here: Gin zeroes the first item's margin-block-start
+ * through an ID-specificity selector (#block-gin-content > form >
+ * .form-item:first-of-type) that no class selector can outrank. Aligning to the
+ * bottom edge sidesteps the top margins altogether, so it survives that rule
+ * without an !important arms race.
+ */
+.views-exposed-form.flowdrop-exposed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-block: var(--space-l, 24px);
+}
+
+.flowdrop-exposed-filters .views-exposed-form__item {
+  max-width: 100%;
+  margin-block: var(--space-s, 12px) 0;
+  margin-inline: 0 var(--space-xs, 8px);
+}
+
+.flowdrop-exposed-filters .views-exposed-form__item--preceding-actions {
+  margin-inline-end: var(--space-m, 16px);
+}
+
+/* The actions have no label to clear, so they need no top margin: align-items
+   above already puts them on the widgets' line. */
+.flowdrop-exposed-filters .views-exposed-form__item--actions {
+  display: flex;
+  margin-block-start: 0;
+}
+
+.flowdrop-exposed-filters .views-exposed-form__item--actions .button {
+  margin-block: 0;
+}
+
+.flowdrop-exposed-filters .views-exposed-form__item--actions .button:last-child {
+  margin-inline-end: 0;
+}

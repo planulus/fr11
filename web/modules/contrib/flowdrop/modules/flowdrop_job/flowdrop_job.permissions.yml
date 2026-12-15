@@ -1,0 +1,32 @@
+administer flowdrop_job types:
+  title: 'Administer flowdrop job types'
+  description: 'Maintain the types of flowdrop job entity.'
+  restrict access: true
+
+create flowdrop_job:
+  title: 'Create flowdrop job'
+  description: 'Create new flowdrop job entities.'
+
+view own flowdrop_job:
+  title: 'View own flowdrop jobs'
+  description: 'View flowdrop jobs created by the current user.'
+
+view any flowdrop_job:
+  title: 'View any flowdrop job'
+  description: 'View any flowdrop job regardless of ownership.'
+
+edit own flowdrop_job:
+  title: 'Edit own flowdrop jobs'
+  description: 'Edit flowdrop jobs created by the current user.'
+
+edit any flowdrop_job:
+  title: 'Edit any flowdrop job'
+  description: 'Edit any flowdrop job regardless of ownership.'
+
+delete own flowdrop_job:
+  title: 'Delete own flowdrop jobs'
+  description: 'Delete flowdrop jobs created by the current user.'
+
+delete any flowdrop_job:
+  title: 'Delete any flowdrop job'
+  description: 'Delete any flowdrop job regardless of ownership.'

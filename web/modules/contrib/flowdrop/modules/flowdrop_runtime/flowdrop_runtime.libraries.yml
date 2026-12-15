@@ -1,0 +1,22 @@
+# FlowDrop Runtime JavaScript Libraries
+
+# Pipeline monitoring with auto-refresh functionality
+pipeline-monitor:
+  version: 1.x
+  js:
+    js/pipeline-monitor.js: {}
+  dependencies:
+    - core/once
+    - core/drupal
+    - core/drupalSettings
+
+# Layout of the snapshot page.
+snapshot_page:
+  version: VERSION
+  css:
+    component:
+      css/flowdrop-snapshot.css: {}
+  dependencies:
+    - flowdrop_ui_components/theme-layer
+    - flowdrop_ui_components/detail-section
+    - flowdrop_ui_components/record-details

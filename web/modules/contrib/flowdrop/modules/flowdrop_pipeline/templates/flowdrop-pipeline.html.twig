@@ -1,0 +1,127 @@
+{#
+/**
+ * @file
+ * Theme implementation to present a flowdrop pipeline entity.
+ *
+ * The page is read-only: it has no action buttons, and its links are
+ * navigation only.
+ *
+ * Available variables:
+ * - content: A list of content items. Use 'content' to print all content, or
+ *   print a subset such as 'content.label'.
+ * - attributes: HTML attributes for the container element.
+ * - pipeline: The pipeline entity (if passed from preprocess)
+ * - lineage_crumbs: The lineage trail as {kind, label, url?, note?, via_label?,
+ *   via_url?}: the root and parent runs of a nested run, the workflow and this
+ *   run. url is left out when the viewer may not open it.
+ * - run_title: The workflow label, else "Pipeline <id>"
+ * - run_status: The status badge props {label, variant, dot}
+ * - run_chips: "Nested run" and the session or trigger chip, as {label, url?}
+ * - run_subline: The stored label, a UTC timestamp stamped on purpose
+ * - fact_items: The fact strip: duration, jobs, started, run settings, run by,
+ *   and the snapshot when the run has one
+ * - run_settings: Max concurrent jobs, priority and retry strategy, one line
+ * - run_timeline: The run-timeline component's props: groups, orchestration,
+*   ticks, split and timezone, built from the jobs in preprocess
+* - jobs_data: Array of job data, kept for templates that override this one
+ * - sub_pipelines: The runs this one started, in the run-card props shape
+ * - sub_pipeline_total: How many runs this one started
+ * - sub_pipeline_limit: How many of them are listed at most
+ * - inspector_tabs, inspector_default_tab, inspector_hints, inspector_timezone:
+ *   The data inspector's props, prepared in preprocess
+ *
+ * Variables kept for templates that override this one, and no longer read
+ * here: pipeline_label, workflow_label, workflow_url, job_counts,
+ * parent_pipeline, root_pipeline (label already escaped, url NULL when the
+ * viewer may not open that run), author_name, author_url, created_date,
+ * changed_date, started_date, completed_date and duration. They stay through
+ * 2.x.
+ *
+ * @see template_preprocess_flowdrop_pipeline()
+ */
+#}
+
+<article{{ attributes.addClass('fd-pipeline-detail') }}>
+  {% if view_mode != 'full' %}
+    {{ title_prefix }}
+    {{ title_suffix }}
+  {% endif %}
+
+  {# Check if we have the enhanced data, otherwise fall back to default #}
+  {% if pipeline is defined and pipeline and run_title is defined %}
+    <div class="fd-pipeline-detail__header">
+      {% include 'flowdrop_ui_components:lineage-trail' with {
+        crumbs: lineage_crumbs
+      } only %}
+
+      {# Stored labels are stamped with gmdate() on purpose, so say so. #}
+      {# No title: the page title above already shows it. #}
+      {% include 'flowdrop_ui_components:run-header' with {
+        status: run_status,
+        chips: run_chips,
+        subline: run_subline,
+        subline_note: '(UTC)'|t
+      } only %}
+
+      {% include 'flowdrop_ui_components:fact-strip' with {
+        facts: fact_items
+      } only %}
+    </div>
+
+    {# ===== TIMELINE SECTION ===== #}
+    {% if run_timeline is defined and jobs_data is defined and jobs_data|length > 0 %}
+      {# The id is RunTimelineBuilder::TIMELINE_FRAGMENT; links jump to it. #}
+      <section class="fd-detail-section" id="timeline">
+        <div class="fd-detail-section__header fd-detail-section__header--static">
+          <h2 class="fd-detail-section__title">{{ 'Timeline'|t }}</h2>
+        </div>
+        <div class="fd-detail-section__content">
+          {% include 'flowdrop_ui_components:run-timeline' with run_timeline only %}
+        </div>
+      </section>
+    {% endif %}
+
+    {# ===== SUB-PIPELINES SECTION ===== #}
+    {# The runs this one started through Workflow Executor nodes. #}
+    {% if sub_pipeline_total is defined and sub_pipeline_total > 0 %}
+      <section class="fd-detail-section">
+        <div class="fd-detail-section__header fd-detail-section__header--static">
+          <h2 class="fd-detail-section__title">Sub-pipelines ({{ sub_pipelines|length }})</h2>
+        </div>
+        <div class="fd-detail-section__content">
+          {% if sub_pipelines|length > 0 %}
+            <div class="fd-pipeline-detail__sub-pipelines">
+              {% for sub_pipeline in sub_pipelines %}
+                {% include 'flowdrop_ui_components:run-card' with sub_pipeline only %}
+              {% endfor %}
+            </div>
+          {% else %}
+            <p>{{ 'This run started sub-pipelines you do not have access to.'|t }}</p>
+          {% endif %}
+          {% if sub_pipeline_total > sub_pipeline_limit %}
+            <p>{{ 'Showing the first @limit sub-pipelines.'|t({'@limit': sub_pipeline_limit}) }}</p>
+          {% endif %}
+        </div>
+      </section>
+    {% endif %}
+
+    {# ===== INSPECTOR ===== #}
+    {# The hints prop is left out when empty: the schema wants an object. #}
+    {% set inspector_props = {
+      label: 'Run data'|t,
+      tabs: inspector_tabs,
+      default_tab: inspector_default_tab,
+      timezone: inspector_timezone
+    } %}
+    {% if inspector_hints %}
+      {% set inspector_props = inspector_props|merge({ hints: inspector_hints }) %}
+    {% endif %}
+    {% include 'flowdrop_ui_components:data-inspector' with inspector_props only %}
+
+  {% else %}
+    {# Fallback to original content display #}
+    {% if content %}
+      {{- content -}}
+    {% endif %}
+  {% endif %}
+</article>

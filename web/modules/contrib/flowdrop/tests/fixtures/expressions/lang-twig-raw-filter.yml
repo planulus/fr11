@@ -1,0 +1,15 @@
+description: >
+  The |raw filter is the escape hatch from twig's HTML autoescaping: the
+  same markup that lang-twig-autoescape.yml shows entity-escaped passes
+  through verbatim when piped through |raw.
+
+covers:
+  - "spec-registry: LANG-7 (|raw bypasses the HTML escaping)"
+
+context:
+  html: '<b>x</b>'
+
+engines:
+  twig:
+    expression: '{{ html|raw }}'
+    result: '<b>x</b>'

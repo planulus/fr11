@@ -1,0 +1,9 @@
+# FlowDrop Playground Menu Links
+
+# Playground settings under Configuration section
+flowdrop_playground.settings:
+  title: 'Playground'
+  description: 'Configure playground auto-run and behavior settings'
+  route_name: flowdrop_playground.settings
+  parent: flowdrop.config
+  weight: 50

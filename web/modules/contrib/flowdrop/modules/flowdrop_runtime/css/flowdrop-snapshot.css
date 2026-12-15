@@ -1,0 +1,73 @@
+/**
+ * @file
+ * FlowDrop Snapshot Page Styles
+ *
+ * Layout of the snapshot page: the header stack, the run and the node-state
+ * panel. The pieces themselves are components.
+ */
+
+.fd-snapshot {
+  display: flex;
+  flex-direction: column;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--fd-space-6);
+  gap: var(--fd-space-5);
+}
+
+.fd-snapshot__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-4);
+}
+
+.fd-snapshot__age-note {
+  margin: 0;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-sm);
+}
+
+.fd-snapshot__run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fd-space-3);
+}
+
+.fd-snapshot__run-kicker {
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-sm);
+}
+
+.fd-snapshot__callout {
+  display: grid;
+  padding: var(--fd-space-3) var(--fd-space-4);
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-lg);
+  background-color: var(--fd-card);
+  font-size: var(--fd-text-sm);
+  gap: var(--fd-space-1);
+}
+
+.fd-snapshot__callout p {
+  margin: 0;
+}
+
+.fd-snapshot__thread {
+  overflow-wrap: anywhere;
+  font-family: var(--fd-font-family-mono);
+  font-size: var(--fd-text-xs);
+  font-variant-ligatures: none;
+}
+
+.fd-snapshot__nodes-note {
+  margin: 0 0 var(--fd-space-3);
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}
+
+@media (max-width: 768px) {
+  .fd-snapshot {
+    padding: var(--fd-space-4);
+  }
+}

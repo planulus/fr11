@@ -1,0 +1,88 @@
+description: >
+  The inverse half of trigger priority: when a node has BOTH a trigger edge
+  and a data edge, a COMPLETED data source must not substitute for the
+  trigger. The gateway does not activate the branch feeding the trigger,
+  so the node must be SKIPPED even though its data port has a value ready.
+  A node leaking into execution off a satisfied data edge is the bug class
+  this fixture pins shut. Complement of
+  topology-trigger-priority-over-data.yml (trigger fired, data absent).
+
+covers:
+  - "execution-dependency-rules: Rule 4 (trigger controls execution timing)"
+  - "spec-registry: CMP-7 (data never substitutes an unsatisfied trigger)"
+  - "spec-registry: EDGE-3 (-input-trigger handle classifies trigger edge)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  gateway:
+    parameter_schema:
+      value:
+        type: string
+    parameters:
+      value:
+        connectable: true
+    outputs:
+      go:
+        exposed: true
+      halt:
+        exposed: true
+  probe:
+    parameter_schema:
+      content:
+        type: string
+    parameters:
+      content:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: data_does_not_substitute_trigger
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: branch_gateway
+      type: gateway
+      data:
+        config: {}
+    - id: data_source
+      type: emitter
+      data:
+        config: {}
+    - id: gated
+      type: probe
+      data:
+        config: {}
+  edges:
+    - source: source
+      target: branch_gateway
+      sourceHandle: source-output-result
+      targetHandle: branch_gateway-input-value
+    # Trigger path: NOT taken (gateway activates "halt", not "go").
+    - source: branch_gateway
+      target: gated
+      sourceHandle: branch_gateway-output-go
+      targetHandle: gated-input-trigger
+    # Data path: source completes and its value is sitting on the port.
+    - source: data_source
+      target: gated
+      sourceHandle: data_source-output-result
+      targetHandle: gated-input-content
+
+runtime:
+  node_outputs:
+    source: { result: click }
+    data_source: { result: ready_and_waiting }
+  active_outputs:
+    branch_gateway: halt
+
+expect:
+  status: completed
+  executed: [source, branch_gateway, data_source]
+  skipped: [gated]

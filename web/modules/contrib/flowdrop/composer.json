@@ -1,0 +1,94 @@
+{
+    "name": "drupal/flowdrop",
+    "type": "drupal-module",
+    "description": "A visual workflow editor for Drupal",
+    "keywords": [
+        "Drupal"
+    ],
+    "license": "GPL-2.0-or-later",
+    "homepage": "https://www.drupal.org/project/flowdrop",
+    "support": {
+        "issues": "https://www.drupal.org/project/issues/flowdrop",
+        "source": "https://git.drupalcode.org/project/flowdrop"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "type": "composer",
+            "url": "https://packages.drupal.org/8"
+        }
+    ],
+    "require": {
+        "php": ">=8.3",
+        "drupal/core": "^11.3",
+        "symfony/expression-language": "^7.0 || ^8.0",
+        "symfony/property-access": "^7.0 || ^8.0",
+        "d34dman/vanilla-icon-picker": "^1.4",
+        "loilo/jsonpath": "^0.3.1",
+        "dragonmantank/cron-expression": "^3.3",
+        "league/html-to-markdown": "^5.1"
+    },
+    "suggest": {
+        "league/commonmark": "^2.4 -- Enables spec-compliant markdown-to-HTML conversion in the Markdown to HTML node. Without it, a regex-based fallback is used.",
+        "drupal/key": "^1.18 -- Enables ${{ secrets.NAME }} references in node configuration, so credentials are never stored in workflow config or job records. Without it, references are left as written."
+    },
+    "require-dev": {
+        "drush/drush": "^13.0",
+        "drupal/coffee": "^2.0",
+        "drupal/key": "^1.18",
+        "drupal/orchestration": "^1.0",
+        "nikic/php-parser": "^5.0",
+        "phpdocumentor/reflection-docblock": "^5.0",
+        "jangregor/phpstan-prophecy": "^2.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Drupal\\flowdrop\\": "src/",
+            "Drupal\\flowdrop_interrupt\\": "modules/flowdrop_interrupt/src/",
+            "Drupal\\flowdrop_job\\": "modules/flowdrop_job/src/",
+            "Drupal\\flowdrop_memory\\": "modules/flowdrop_memory/src/",
+            "Drupal\\flowdrop_node_category\\": "modules/flowdrop_node_category/src/",
+            "Drupal\\flowdrop_node_processor\\": "modules/flowdrop_node_processor/src/",
+            "Drupal\\flowdrop_node_type\\": "modules/flowdrop_node_type/src/",
+            "Drupal\\flowdrop_orchestration\\": "modules/flowdrop_orchestration/src/",
+            "Drupal\\flowdrop_orchestration_connector\\": "modules/flowdrop_orchestration_connector/src/",
+            "Drupal\\flowdrop_pipeline\\": "modules/flowdrop_pipeline/src/",
+            "Drupal\\flowdrop_playground\\": "modules/flowdrop_playground/src/",
+            "Drupal\\flowdrop_runtime\\": "modules/flowdrop_runtime/src/",
+            "Drupal\\flowdrop_session\\": "modules/flowdrop_session/src/",
+            "Drupal\\flowdrop_stategraph\\": "modules/flowdrop_stategraph/src/",
+            "Drupal\\flowdrop_chat\\": "modules/flowdrop_chat/src/",
+            "Drupal\\flowdrop_trigger\\": "modules/flowdrop_trigger/src/",
+            "Drupal\\flowdrop_ui_components\\": "modules/flowdrop_ui_components/src/",
+            "Drupal\\flowdrop_workflow\\": "modules/flowdrop_workflow/src/",
+            "Drupal\\flowdrop_workflow_executor\\": "modules/flowdrop_workflow_executor/src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Drupal\\Tests\\flowdrop\\": "tests/src/",
+            "Drupal\\Tests\\flowdrop_chat\\": "modules/flowdrop_chat/tests/src/",
+            "Drupal\\Tests\\flowdrop_interrupt\\": "modules/flowdrop_interrupt/tests/src/",
+            "Drupal\\Tests\\flowdrop_memory\\": "modules/flowdrop_memory/tests/src/",
+            "Drupal\\Tests\\flowdrop_node_processor\\": "modules/flowdrop_node_processor/tests/src/",
+            "Drupal\\Tests\\flowdrop_node_type\\": "modules/flowdrop_node_type/tests/src/",
+            "Drupal\\Tests\\flowdrop_orchestration\\": "modules/flowdrop_orchestration/tests/src/",
+            "Drupal\\Tests\\flowdrop_orchestration_connector\\": "modules/flowdrop_orchestration_connector/tests/src/",
+            "Drupal\\Tests\\flowdrop_pipeline\\": "modules/flowdrop_pipeline/tests/src/",
+            "Drupal\\Tests\\flowdrop_playground\\": "modules/flowdrop_playground/tests/src/",
+            "Drupal\\Tests\\flowdrop_runtime\\": "modules/flowdrop_runtime/tests/src/",
+            "Drupal\\Tests\\flowdrop_session\\": "modules/flowdrop_session/tests/src/",
+            "Drupal\\Tests\\flowdrop_stategraph\\": "modules/flowdrop_stategraph/tests/src/",
+            "Drupal\\Tests\\flowdrop_trigger\\": "modules/flowdrop_trigger/tests/src/",
+            "Drupal\\Tests\\flowdrop_workflow\\": "modules/flowdrop_workflow/tests/src/",
+            "Drupal\\Tests\\flowdrop_workflow_executor\\": "modules/flowdrop_workflow_executor/tests/src/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "drupal/core-composer-scaffold": true,
+            "php-http/discovery": true
+        }
+    }
+}

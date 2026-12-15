@@ -1,0 +1,5 @@
+# Playground-specific permissions
+administer flowdrop_playground:
+  title: 'Administer FlowDrop Playground'
+  description: 'Edit the Playground settings (auto-run, job logs, notices). Also bypasses the ownership checks of the Playground session API.'
+  restrict access: true

@@ -1,0 +1,151 @@
+/**
+ * @file
+ * FlowDrop Node State List Component Styles
+ *
+ * The row and group look is shared with the run timeline (run-rows.css). This
+ * file sets the three columns (order, name, end) and what is specific to a
+ * snapshot: the dot colours, the chips and the error text. On narrow screens
+ * the end column moves under the name.
+ */
+
+.fd-node-state-list {
+  --fd-run-rows-columns: 2rem minmax(0, 1fr) auto;
+
+  min-width: 0;
+  color: var(--fd-foreground);
+}
+
+.fd-node-state-list__ghead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--fd-space-3);
+}
+
+.fd-node-state-list__count {
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-node-state-list__row--current,
+.fd-node-state-list__row--current:hover {
+  background-color: var(--fd-primary-muted);
+}
+
+.fd-node-state-list__order {
+  text-align: end;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-node-state-list__name {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.fd-node-state-list__label {
+  max-width: 100%;
+  font-weight: var(--fd-font-weight-semibold);
+}
+
+/* A row with no run label is named by its state key. */
+.fd-node-state-list__label--key {
+  font-family: var(--fd-font-family-mono);
+  font-size: 0.9em;
+}
+
+.fd-node-state-list__dot--success {
+  background-color: var(--fd-success);
+}
+
+.fd-node-state-list__dot--warning {
+  background-color: var(--fd-warning);
+}
+
+.fd-node-state-list__dot--error {
+  background-color: var(--fd-error);
+}
+
+.fd-node-state-list__dot--info {
+  background-color: var(--fd-info);
+}
+
+.fd-node-state-list__dot--neutral {
+  background-color: var(--fd-border-strong);
+}
+
+.fd-node-state-list__status {
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-node-state-list__status--error {
+  color: var(--fd-error);
+}
+
+.fd-node-state-list__chip {
+  padding: 0 var(--fd-space-2);
+  white-space: nowrap;
+  color: var(--fd-muted-foreground);
+  border-radius: var(--fd-radius-sm);
+  background-color: var(--fd-subtle);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-node-state-list__chip--current {
+  color: var(--fd-primary);
+  font-weight: var(--fd-font-weight-medium);
+}
+
+.fd-node-state-list__end {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+  gap: var(--fd-space-3);
+}
+
+.fd-node-state-list__error {
+  min-width: 0;
+  color: var(--fd-error);
+  overflow-wrap: anywhere;
+}
+
+.fd-node-state-list__job {
+  white-space: nowrap;
+  text-decoration: none;
+  font-weight: var(--fd-font-weight-medium);
+}
+
+a.fd-node-state-list__job {
+  color: var(--fd-primary);
+}
+
+a.fd-node-state-list__job:hover,
+a.fd-node-state-list__job:focus-visible {
+  text-decoration: underline;
+}
+
+.fd-node-state-list__none {
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+.fd-node-state-list__caption {
+  margin: var(--fd-space-3) 0 0;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}
+
+/* Narrow screens: the end column moves under the name. */
+@media (max-width: 560px) {
+  .fd-node-state-list {
+    --fd-run-rows-columns: 2rem minmax(0, 1fr);
+  }
+
+  .fd-node-state-list__end {
+    flex-wrap: wrap;
+    grid-column: 2;
+  }
+}

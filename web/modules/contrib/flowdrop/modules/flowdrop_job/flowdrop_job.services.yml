@@ -1,0 +1,24 @@
+services:
+  # The single owner of the job API payload shape, consumed by both the job
+  # and the pipeline API controllers.
+  Drupal\flowdrop_job\Service\JobPayloadFormatter:
+    class: Drupal\flowdrop_job\Service\JobPayloadFormatter
+    arguments:
+      - '@logger.factory'
+
+  Drupal\flowdrop_job\Hook\UserHooks:
+    arguments:
+      - '@entity_type.manager'
+    tags:
+      - { name: drupal.hook }
+
+  Drupal\flowdrop_job\Hook\ThemeHooks:
+    tags:
+      - { name: drupal.hook }
+
+  # Makes access-checked list queries honour "view own".
+  Drupal\flowdrop_job\Hook\QueryHooks:
+    arguments:
+      - '@Drupal\flowdrop\Access\OwnerQueryAccess'
+    tags:
+      - { name: drupal.hook }

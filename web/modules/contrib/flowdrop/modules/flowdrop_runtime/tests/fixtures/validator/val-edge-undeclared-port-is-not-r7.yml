@@ -1,0 +1,61 @@
+description: >
+  A port the node type does not declare at all is dynamic or user-defined, so
+  it has no exposure default for R7 to enforce, and an edge into it is
+  accepted. The fixture LAUNCHES: if R7 started refusing undeclared ports the
+  launch would be refused and this would fail, which is the only way to pin a
+  rule whose claim is that it stays out of the way. `first_name` is not a
+  parameter of `probe`; the edge to it is neither refused by R7 nor by any
+  other rule.
+
+covers:
+  - "spec-registry: R7.d (a port absent from node-type metadata is out of R7's scope)"
+  - "spec-registry: VAL-LAUNCH (the validator re-runs at launch)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      message:
+        type: string
+    parameters:
+      message:
+        connectable: true
+        configurable: true
+        exposed_by_default: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: val_edge_undeclared_port
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config: {}
+  edges:
+    - id: declared
+      source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-message
+    - id: undeclared
+      source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-first_name
+
+runtime:
+  node_outputs:
+    source: { result: ada }
+
+expect:
+  status: completed
+  executed: [source, consumer]

@@ -1,0 +1,241 @@
+# Routes for FlowDrop Interrupt API endpoints.
+
+# Get interrupt details by UUID.
+flowdrop_interrupt.api.get:
+  path: '/api/flowdrop/interrupts/{interrupt_id}'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\InterruptApiController::getInterrupt'
+  requirements:
+    _permission: 'view own flowdrop interrupts+view any flowdrop interrupts+administer flowdrop interrupts+administer flowdrop'
+  options:
+    no_cache: TRUE
+
+# Resolve an interrupt with user input.
+flowdrop_interrupt.api.resolve:
+  path: '/api/flowdrop/interrupts/{interrupt_id}'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\InterruptApiController::resolveInterrupt'
+  requirements:
+    _permission: 'resolve own flowdrop interrupts+resolve any flowdrop interrupts+administer flowdrop interrupts+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    no_cache: TRUE
+
+# Resolve an interrupt from a machine caller (outbound call-and-wait).
+# No CSRF token: that requirement protects cookie-authenticated browsers, and
+# `_auth` admits basic_auth only, so no browser session reaches this route.
+# Authorisation is the dedicated callback permission plus the unguessable
+# interrupt UUID.
+flowdrop_interrupt.api.callback:
+  path: '/api/flowdrop/interrupts/{interrupt_id}/callback'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\InterruptApiController::callbackResolveInterrupt'
+  requirements:
+    _permission: 'resolve flowdrop interrupts via callback'
+  options:
+    _auth: ['basic_auth']
+    no_cache: TRUE
+
+# Cancel an interrupt.
+flowdrop_interrupt.api.cancel:
+  path: '/api/flowdrop/interrupts/{interrupt_id}/cancel'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\InterruptApiController::cancelInterrupt'
+  requirements:
+    _permission: 'cancel own flowdrop interrupts+cancel any flowdrop interrupts+administer flowdrop interrupts+administer flowdrop'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    no_cache: TRUE
+
+# List pending interrupts for a session (by UUID), on the session surface's
+# prefix. Each interrupt in the answer is filtered by its own `view` access.
+flowdrop_interrupt.api.sessions.list:
+  path: '/api/flowdrop/sessions/{session_id}/interrupts'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\InterruptApiController::listSessionInterrupts'
+  requirements:
+    _permission: 'view own flowdrop interrupts+view any flowdrop interrupts+administer flowdrop interrupts+administer flowdrop'
+  options:
+    no_cache: TRUE
+
+# DEPRECATED alias, removed in 3.0: the same list under the Playground's
+# prefix. Same controller, access and response; responses carry the
+# `Deprecation` header and a successor `Link` (#3592465).
+flowdrop_interrupt.api.session.list:
+  path: '/api/flowdrop/playground/sessions/{session_id}/interrupts'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\InterruptApiController::listSessionInterrupts'
+  requirements:
+    _permission: 'view own flowdrop interrupts+view any flowdrop interrupts+administer flowdrop interrupts+administer flowdrop'
+  options:
+    _flowdrop_successor_route: 'flowdrop_interrupt.api.sessions.list'
+    _flowdrop_deprecated_at: 1791331200
+    no_cache: TRUE
+
+# List pending interrupts for a pipeline.
+flowdrop_interrupt.api.pipeline.list:
+  path: '/api/flowdrop/pipelines/{pipeline_id}/interrupts'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\InterruptApiController::listPipelineInterrupts'
+  requirements:
+    _permission: 'view own flowdrop interrupts+view any flowdrop interrupts+administer flowdrop interrupts+administer flowdrop'
+  options:
+    no_cache: TRUE
+
+# List all pending interrupts for the current user.
+flowdrop_interrupt.api.user.list:
+  path: '/api/flowdrop/interrupts'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\InterruptApiController::listUserInterrupts'
+  requirements:
+    _permission: 'view own flowdrop interrupts+view any flowdrop interrupts+administer flowdrop interrupts+administer flowdrop'
+  options:
+    no_cache: TRUE
+
+# Interrupt inbox page.
+flowdrop_interrupt.inbox:
+  path: '/admin/flowdrop/interrupts'
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\InterruptInboxController::page'
+    _title: 'My pending interrupts'
+  requirements:
+    _permission: 'view own flowdrop interrupts+view any flowdrop interrupts+administer flowdrop interrupts+administer flowdrop'
+  options:
+    no_cache: TRUE
+
+# Confirm bulk dismissal of interrupts queued from the inbox.
+# Declared before the {interrupt_id} detail route so the static segment wins.
+flowdrop_interrupt.bulk_dismiss:
+  path: '/admin/flowdrop/interrupts/bulk/dismiss'
+  defaults:
+    _form: '\Drupal\flowdrop_interrupt\Form\DismissInterruptsConfirmForm'
+    _title: 'Dismiss interrupts'
+  requirements:
+    _permission: 'cancel own flowdrop interrupts+cancel any flowdrop interrupts+administer flowdrop interrupts+administer flowdrop'
+  options:
+    no_cache: TRUE
+
+# Respond to a single interrupt.
+flowdrop_interrupt.detail:
+  path: '/admin/flowdrop/interrupts/{interrupt_id}'
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\InterruptDetailController::page'
+    _title: 'Respond to Interrupt'
+  requirements:
+    _custom_access: '\Drupal\flowdrop_interrupt\Controller\InterruptDetailController::access'
+  options:
+    no_cache: TRUE
+
+# Phase 3 — pipeline-oriented signal endpoints (Cancel / Pause / Resume).
+# Authorization is owner-of-pipeline OR the matching workflow permission.
+# Access is enforced via PipelineSignalController::access{Cancel,Pause,Resume}()
+# so all access logic lives at the routing layer (the controller actions
+# never re-check).
+#
+# Served under /api/flowdrop/pipeline/{pipeline_id}/… beside the rest of the
+# pipeline API, so FlowDropApiExceptionSubscriber renders a refusal thrown
+# before the controller runs (the access callback's 403) as JSON with an
+# `error_code` (API-8, #3592420).
+
+flowdrop_interrupt.api.pipeline.cancel:
+  path: '/api/flowdrop/pipeline/{pipeline_id}/cancel'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::cancel'
+  requirements:
+    _custom_access: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::accessCancel'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    no_cache: TRUE
+
+flowdrop_interrupt.api.pipeline.pause:
+  path: '/api/flowdrop/pipeline/{pipeline_id}/pause'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::pause'
+  requirements:
+    _custom_access: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::accessPause'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    no_cache: TRUE
+
+flowdrop_interrupt.api.pipeline.resume:
+  path: '/api/flowdrop/pipeline/{pipeline_id}/resume'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::resume'
+  requirements:
+    _custom_access: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::accessResume'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    no_cache: TRUE
+
+# DEPRECATED in 2.x, removed in 3.0: the signal routes' former paths under
+# /flowdrop/api/pipelines/…, kept as `.legacy` aliases because they shipped in
+# released versions and external callers may use them. Same controller,
+# access, CSRF requirement and methods as the routes above. They sit outside
+# the /api/flowdrop/ prefix, so a refusal thrown before the controller runs is
+# NOT rendered by FlowDropApiExceptionSubscriber: it keeps Drupal's default
+# exception response, with no `error_code`. Use the paths above. Each names
+# its replacement in `_flowdrop_successor_route`, so every response from it
+# carries a `Deprecation` header and a `Link: <…>; rel="successor-version"`
+# and the call is logged (flowdrop's DeprecatedApiRouteSubscriber).
+# Change record: https://www.drupal.org/node/3628486
+
+flowdrop_interrupt.api.pipeline.cancel.legacy:
+  path: '/flowdrop/api/pipelines/{pipeline_id}/cancel'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::cancel'
+  requirements:
+    _custom_access: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::accessCancel'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    _flowdrop_successor_route: 'flowdrop_interrupt.api.pipeline.cancel'
+    _flowdrop_deprecated_at: 1791072000
+    no_cache: TRUE
+
+flowdrop_interrupt.api.pipeline.pause.legacy:
+  path: '/flowdrop/api/pipelines/{pipeline_id}/pause'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::pause'
+  requirements:
+    _custom_access: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::accessPause'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    _flowdrop_successor_route: 'flowdrop_interrupt.api.pipeline.pause'
+    _flowdrop_deprecated_at: 1791072000
+    no_cache: TRUE
+
+flowdrop_interrupt.api.pipeline.resume.legacy:
+  path: '/flowdrop/api/pipelines/{pipeline_id}/resume'
+  methods: [POST]
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::resume'
+  requirements:
+    _custom_access: '\Drupal\flowdrop_interrupt\Controller\PipelineSignalController::accessResume'
+    _csrf_request_header_token: 'TRUE'
+  options:
+    _flowdrop_successor_route: 'flowdrop_interrupt.api.pipeline.resume'
+    _flowdrop_deprecated_at: 1791072000
+    no_cache: TRUE
+
+# Cancel a pending interrupt.
+flowdrop_interrupt.cancel_confirm:
+  path: '/admin/flowdrop/interrupts/{interrupt_id}/cancel'
+  defaults:
+    _controller: '\Drupal\flowdrop_interrupt\Controller\InterruptDetailController::cancelPage'
+    _title: 'Cancel Interrupt'
+  requirements:
+    _custom_access: '\Drupal\flowdrop_interrupt\Controller\InterruptDetailController::cancelAccess'
+  options:
+    no_cache: TRUE

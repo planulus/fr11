@@ -1,0 +1,89 @@
+<?php
+
+/**
+ * @file
+ * Install, update, and uninstall functions for FlowDrop StateGraph module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\flowdrop_stategraph\Entity\FlowDropStateCheckpointStorageSchema;
+
+/**
+ * Implements hook_install().
+ */
+function flowdrop_stategraph_install(): void {
+  // Set default configuration on install.
+  \Drupal::messenger()->addStatus(
+    t("FlowDrop StateGraph module has been installed. Configure settings at /admin/flowdrop/settings.")
+  );
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function flowdrop_stategraph_uninstall(): void {
+  $storage = \Drupal::entityTypeManager()->getStorage('state_checkpoint');
+  while ($ids = $storage->getQuery()->accessCheck(FALSE)->range(0, 50)->execute()) {
+    $storage->delete($storage->loadMultiple($ids));
+  }
+}
+
+/**
+ * Add the checkpoint lookup indexes to the state checkpoint table.
+ *
+ * The table shipped with no index on either column the checkpointer queries.
+ * Adds `(checkpoint_id)` for the `loadByProperties(['checkpoint_id' => …])`
+ * lookup that every `EntityCheckpointer` entry point performs — `get()`,
+ * `put()` and `delete()` — and `(thread_id, created, id)` for
+ * `EntityCheckpointer::list()` / `getLatest()`,
+ * `thread_id = :id ORDER BY created DESC, id DESC`. See
+ * FlowDropStateCheckpointStorageSchema.
+ *
+ * The indexes are declared by a storage schema handler, and a handler named
+ * on the entity class has no effect on an existing site:
+ * `SqlContentEntityStorage::__construct()` assigns `$this->entityType =
+ * $this->entityTypeManager->getActiveDefinition($id)` — the *last-installed*
+ * definition — and `getStorageSchema()` resolves the
+ * handler from that one. Until the installed definition is re-saved the class
+ * is inert, and `EntityDefinitionUpdateManager::getChangeList()` cannot see
+ * the gap for the same reason, so `drush entity:updates` reports nothing to
+ * do. Re-saving it through `updateEntityType()` is what makes the handler
+ * active and, in the same call, applies the index changes.
+ *
+ * The definition re-saved here is the installed one from
+ * `EntityDefinitionUpdateManager::getEntityType()` with only the handler class
+ * set on it, not the live code-declared definition. That keeps the update to
+ * the one change it is about: any unrelated drift between code and installed
+ * definition stays visible on the status report instead of being silently
+ * absorbed by a schema update.
+ *
+ * Idempotent, and safe to re-run after a failure. A second run finds no schema
+ * difference and does nothing.
+ * `SqlContentEntityStorageSchema::onEntityTypeUpdate()` drops the recorded
+ * indexes, creates the new ones, and only then saves the
+ * schema data — so a crash in between leaves the entity-level indexes dropped
+ * while the stored data still describes the old set, which is exactly the
+ * state the next run diffs against. It converges; it does not need repair.
+ *
+ * Safe in either order against the module's uncache post_update,
+ * `flowdrop_stategraph_post_update_uncache_checkpoint()`,
+ * which re-saves the same definition for an unrelated reason and always
+ * runs after every hook_update_N: whichever runs second finds the schema
+ * already matching.
+ *
+ * `ALTER TABLE … ADD INDEX` and `DROP INDEX` rewrite the table's secondary
+ * indexes in place: on a large table that is long-running and holds a metadata
+ * lock for its duration, so run this update in a maintenance window rather
+ * than against live traffic.
+ */
+function flowdrop_stategraph_update_10001(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type = $manager->getEntityType('state_checkpoint');
+  if ($entity_type === NULL) {
+    return;
+  }
+
+  $entity_type->setHandlerClass('storage_schema', FlowDropStateCheckpointStorageSchema::class);
+  $manager->updateEntityType($entity_type);
+}

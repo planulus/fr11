@@ -1,0 +1,58 @@
+{
+  "theme": {
+    "preference": "light"
+  },
+  "editor": {
+    "showGrid": true,
+    "snapToGrid": true,
+    "gridSize": 20,
+    "layoutGapX": 120,
+    "layoutGapY": 40,
+    "showMinimap": true,
+    "defaultZoom": 1,
+    "fitViewOnLoad": true,
+    "proximityConnect": false,
+    "proximityConnectDistance": 150,
+    "showNodeDescriptions": false,
+    "zoomTiers": {
+      "full": 0.75,
+      "outline": 0.45,
+      "glyph": 0.25,
+      "map": 0
+    }
+  },
+  "ui": {
+    "sidebarWidth": 280,
+    "sidebarWidths": {
+      "nodes": 280,
+      "assistant": 380
+    },
+    "sheetWidths": {
+      "workflow": 420
+    },
+    "sidebarCollapsed": false,
+    "compactMode": false,
+    "theme": "graphite",
+    "consoleOpen": false,
+    "consoleHeight": 220,
+    "bottomPanelTab": "console",
+    "configPlacement": "sidebar",
+    "consolePlacement": "below"
+  },
+  "behavior": {
+    "autoSave": false,
+    "autoSaveInterval": 30000,
+    "storeDraftsInBrowser": true,
+    "undoHistoryLimit": 50,
+    "confirmDelete": false,
+    "chatMode": "tools",
+    "chatAutoRetry": true,
+    "chatAllowLayoutChanges": true
+  },
+  "api": {
+    "timeout": 30000,
+    "retryEnabled": true,
+    "retryAttempts": 3,
+    "cacheEnabled": false
+  }
+}

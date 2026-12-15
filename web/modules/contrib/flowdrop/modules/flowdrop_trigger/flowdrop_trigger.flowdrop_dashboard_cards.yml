@@ -1,0 +1,19 @@
+flowdrop_trigger.triggers:
+  class: Drupal\flowdrop\Plugin\DashboardCard\EntityCollectionCard
+  sections:
+    - flowdrop.stats
+    - flowdrop.manage
+  entity_type: flowdrop_trigger_config
+  title: 'Triggers'
+  description: 'Configure event-based workflow triggers'
+  icon: trigger
+  weight: 60
+
+flowdrop_trigger.settings:
+  sections:
+    - flowdrop.configure
+  title: 'Trigger Settings'
+  description: 'Configure entity, form, and user event triggers'
+  route_name: flowdrop.config.triggers
+  icon: trigger
+  weight: 30

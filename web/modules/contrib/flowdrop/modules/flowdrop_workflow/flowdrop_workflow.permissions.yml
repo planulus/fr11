@@ -1,0 +1,41 @@
+administer flowdrop_workflow:
+  title: 'Administer flowdrop workflow'
+  description: 'Full workflow management: create, edit, duplicate and delete. Superset of the individual create/edit/delete permissions. Workflows can invoke LLMs, tools and arbitrary node processors, so workflow authorship is equivalent to broad site access.'
+  restrict access: true
+
+create flowdrop_workflow:
+  title: 'Create FlowDrop workflows'
+  description: 'Create new workflows. Workflow authorship is equivalent to broad site access — grant to trusted roles only.'
+  restrict access: true
+
+edit flowdrop_workflow:
+  title: 'Edit FlowDrop workflows'
+  description: 'Edit any workflow, including in the visual editor (also grants the read access the editor needs to load workflows). Editing a workflow is authoring what it executes — grant to trusted roles only.'
+  restrict access: true
+
+delete flowdrop_workflow:
+  title: 'Delete FlowDrop workflows'
+  description: 'Delete any workflow.'
+  restrict access: true
+
+view flowdrop_workflow:
+  title: 'View FlowDrop workflows'
+  description: 'View the list of FlowDrop workflows and their details.'
+
+access workflow schemas:
+  title: 'Access workflow schemas'
+  description: 'Read a workflow''s declared parameter and output schemas via the schema API. Grant to API consumer roles without granting full workflow administration.'
+
+execute flowdrop_workflow:
+  title: 'Execute FlowDrop workflows'
+  description: 'Launch runs of FlowDrop workflows (creates a pipeline). Distinct from ''view'' (read-only) and ''administer'' (full management) — grant to API consumer roles that should trigger workflow execution.'
+
+import flowdrop_workflow:
+  title: 'Import FlowDrop workflow bundles'
+  description: 'Import a workflow from a bundle, generating node types for installed processors. Importing brings in executable capability — grant only to trusted roles. Distinct from editing: importing applies a foreign flow and mints config.'
+  restrict access: true
+
+import untrusted flowdrop_workflow:
+  title: 'Import untrusted FlowDrop workflow bundles'
+  description: 'Override the trusted-publisher requirement and import bundles that are unsigned or signed by a publisher this site does not trust. High risk — the bundle''s author is unverified. Grant only to administrators who understand the consequence.'
+  restrict access: true

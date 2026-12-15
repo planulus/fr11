@@ -1,0 +1,115 @@
+/**
+ * @file
+ * FlowDrop Session Page Styles
+ *
+ * Layout of the session page: the header stack, the callouts, the
+ * conversation panel with its pager, and the inspector. The pieces themselves
+ * are components; the folded record details are
+ * flowdrop_ui_components/record-details.
+ */
+
+.fd-session {
+  display: flex;
+  flex-direction: column;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--fd-space-6);
+  gap: var(--fd-space-5);
+}
+
+.fd-session__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-4);
+}
+
+.fd-session__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fd-space-2);
+}
+
+.fd-session__callout {
+  display: grid;
+  padding: var(--fd-space-3) var(--fd-space-4);
+  border: var(--fd-border-width) solid var(--fd-border);
+  border-radius: var(--fd-radius-lg);
+  background-color: var(--fd-card);
+  font-size: var(--fd-text-sm);
+  gap: var(--fd-space-1);
+}
+
+.fd-session__callout p {
+  margin: 0;
+}
+
+.fd-session__callout--error {
+  border-color: var(--fd-error);
+  background-color: var(--fd-error-muted);
+}
+
+.fd-session__callout--error b {
+  color: var(--fd-error);
+}
+
+.fd-session__interrupt-facts {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  gap: var(--fd-space-1) var(--fd-space-5);
+}
+
+.fd-session__interrupt-facts dt {
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-session__interrupt-facts dd {
+  margin: 0;
+}
+
+.fd-session__interrupt-facts code {
+  font-family: var(--fd-font-family-mono);
+  font-size: var(--fd-text-xs);
+  font-variant-ligatures: none;
+}
+
+.fd-session__interrupt-message {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.fd-detail-section__content.fd-session__conversation {
+  padding: 0;
+}
+
+.fd-session__note,
+.fd-session__omitted {
+  margin: 0;
+  padding: var(--fd-space-3) var(--fd-space-4) 0;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-session__pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--fd-space-2) var(--fd-space-4);
+  color: var(--fd-muted-foreground);
+  border-bottom: var(--fd-border-width) solid var(--fd-border);
+  font-size: var(--fd-text-sm);
+  gap: var(--fd-space-1) var(--fd-space-4);
+}
+
+.fd-session__pager-links {
+  display: flex;
+  gap: var(--fd-space-3);
+}
+
+@media (max-width: 768px) {
+  .fd-session {
+    padding: var(--fd-space-4);
+  }
+}

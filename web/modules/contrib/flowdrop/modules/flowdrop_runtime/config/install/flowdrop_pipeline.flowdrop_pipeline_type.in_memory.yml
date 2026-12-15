@@ -1,0 +1,13 @@
+status: true
+dependencies:
+  module:
+    - flowdrop_pipeline
+    - flowdrop_runtime
+  enforced:
+    module:
+      - flowdrop_runtime
+id: in_memory
+label: In-Memory
+description: 'Synchronous in-memory execution. No DB persistence.'
+execution_timeout: 300
+memory_limit: 256

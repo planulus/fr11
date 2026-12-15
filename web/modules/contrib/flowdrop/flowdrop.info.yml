@@ -1,0 +1,15 @@
+name: 'FlowDrop'
+type: module
+description: 'A powerful visual workflow editor for Drupal with AI integration, data processing, and automation capabilities. Provides drag-and-drop interface for building complex workflows with 25+ node types including AI models, data processing, HTTP operations, and more.'
+package: FlowDrop
+configure: flowdrop.settings
+core_version_requirement: ^11.3
+lifecycle: stable
+
+dependencies:
+  - flowdrop:flowdrop_ui_components
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

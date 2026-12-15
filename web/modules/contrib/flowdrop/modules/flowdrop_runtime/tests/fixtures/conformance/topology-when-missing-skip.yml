@@ -1,0 +1,103 @@
+description: >
+  A required parameter whose node type marks it `when_missing: skip` skips its
+  node, instead of failing it, when nothing resolves. Two nodes of the same
+  gated type start the workflow: `fired` gets its `event` through the
+  launch (a declared input), `unfired` gets nothing. `unfired` is skipped,
+  not failed; the node reading from it never becomes ready and is swept as
+  skipped; `fired`, its reader and a node with no inputs run; the run
+  completes. This is the shape of a workflow with several trigger nodes, of
+  which one fired.
+
+covers:
+  - "spec-registry: CFG-20 (when_missing read from the node type)"
+  - "spec-registry: CFG-21 (required + skip + nothing resolved -> skipped, run completes)"
+  - "spec-registry: DATA-4 (a skipped source never satisfies a port)"
+  - "spec-registry: BR-7 (end-of-run sweep collects the unexecuted reader)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  gated:
+    parameter_schema:
+      event:
+        type: object
+    parameters:
+      event:
+        connectable: true
+        required: true
+        when_missing: skip
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      value:
+        type: string
+    parameters:
+      value:
+        connectable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: when_missing_skip
+  input_ports:
+    - name: payload
+      node_id: fired
+      port: event
+  nodes:
+    - id: fired
+      type: gated
+      data:
+        config: {}
+    - id: unfired
+      type: gated
+      data:
+        config: {}
+    - id: after_fired
+      type: probe
+      data:
+        config: {}
+    - id: after_unfired
+      type: probe
+      data:
+        config: {}
+    - id: standalone
+      type: emitter
+      data:
+        config: {}
+  edges:
+    - source: fired
+      target: after_fired
+      sourceHandle: fired-output-result
+      targetHandle: after_fired-input-value
+    - source: unfired
+      target: after_unfired
+      sourceHandle: unfired-output-result
+      targetHandle: after_unfired-input-value
+
+runtime:
+  initial_data:
+    payload: { ref: node/42 }
+  node_outputs:
+    fired: { result: fired_ran }
+    unfired: { result: must_not_run }
+    standalone: { result: standalone_ran }
+
+expect:
+  status: completed
+  executed: [fired, after_fired, standalone]
+  skipped: [unfired, after_unfired]
+  skipped_with:
+    # The skipped node records its finer cause on the job; the swept reader
+    # is an ordinary BR-7 skip and records none.
+    unfired: { cause: input_missing, parameter: event }
+    after_unfired: {}
+  resolution:
+    fired:
+      event: { value: { ref: node/42 }, source: runtime }
+    after_fired:
+      value: { value: fired_ran, source: runtime }

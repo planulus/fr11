@@ -1,0 +1,19 @@
+flowdrop_pipeline.pipelines:
+  class: Drupal\flowdrop\Plugin\DashboardCard\EntityCollectionCard
+  sections:
+    - flowdrop.stats
+    - flowdrop.manage
+  entity_type: flowdrop_pipeline
+  title: 'Pipelines'
+  description: 'View and manage pipeline instances'
+  icon: pipeline
+  weight: 30
+
+flowdrop_pipeline.pipeline_types:
+  sections:
+    - flowdrop.structure
+  title: 'Pipeline types'
+  description: 'Manage pipeline type bundles'
+  route_name: entity.flowdrop_pipeline_type.collection
+  icon: pipeline
+  weight: 10

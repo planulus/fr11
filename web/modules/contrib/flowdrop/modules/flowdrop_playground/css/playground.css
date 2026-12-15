@@ -1,0 +1,46 @@
+/**
+ * @file
+ * Additional playground styles for Drupal integration.
+ */
+
+/* Fullscreen playground container - used with custom HTML template */
+.flowdrop-playground-fullscreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+
+.flowdrop-playground-fullscreen main {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+/* Reset body styles when using fullscreen template */
+body:has(.flowdrop-playground-fullscreen) {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+
+/* Legacy: Page wrapper for playground (non-fullscreen mode) */
+.page-flowdrop-workflow-playground {
+  overflow: hidden;
+  height: 100vh;
+}
+
+.page-flowdrop-workflow-playground .layout-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.page-flowdrop-workflow-playground main {
+  overflow: hidden;
+  flex: 1;
+}

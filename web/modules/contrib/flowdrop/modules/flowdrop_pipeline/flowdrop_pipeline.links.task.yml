@@ -1,0 +1,23 @@
+# FlowDrop Pipeline Local Tasks
+
+# Per-workflow pipelines: the runs of the current workflow, as a tab of the
+# workflow's Drupal pages. Self-registers only when the pipeline module is
+# enabled. The editor's own task set (its navbar Save menu) drops it where the
+# editor has a Runs list in Test mode (Hook\LocalTaskHooks).
+flowdrop.workflow.pipelines.tab:
+  route_name: flowdrop.workflow.pipelines
+  title: 'Pipelines'
+  base_route: flowdrop.workflow.editor
+  weight: 60
+
+# Pipeline list tabs
+flowdrop.pipelines.list:
+  route_name: entity.flowdrop_pipeline.collection
+  title: 'List'
+  base_route: entity.flowdrop_pipeline.collection
+
+# Pipeline type tabs
+flowdrop.structure.pipeline_types.list:
+  route_name: entity.flowdrop_pipeline_type.collection
+  title: 'List'
+  base_route: entity.flowdrop_pipeline_type.collection

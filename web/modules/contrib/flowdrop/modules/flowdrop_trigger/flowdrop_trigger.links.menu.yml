@@ -1,0 +1,45 @@
+# FlowDrop Trigger Menu Links
+
+flowdrop.triggers:
+  title: 'Triggers'
+  description: 'View and manage workflow trigger configurations'
+  route_name: entity.flowdrop_trigger_config.collection
+  parent: flowdrop.dashboard
+  weight: 40
+
+# Trigger settings under the config section.
+flowdrop.config.triggers:
+  title: 'Trigger Settings'
+  description: 'Configure entity, form, and user event triggers'
+  route_name: flowdrop.config.triggers
+  parent: flowdrop.config
+  weight: 30
+
+# Trigger settings sub-navigation links.
+flowdrop.config.triggers.general:
+  title: 'General'
+  description: 'General trigger settings including orchestrator and logging'
+  route_name: flowdrop.config.triggers
+  parent: flowdrop.config.triggers
+  weight: 0
+
+flowdrop.config.triggers.entity:
+  title: 'Entity Events'
+  description: 'Configure entity event triggers (insert, update, delete, presave)'
+  route_name: flowdrop.config.triggers.entity
+  parent: flowdrop.config.triggers
+  weight: 10
+
+flowdrop.config.triggers.form:
+  title: 'Form Events'
+  description: 'Configure form event triggers (submit, validate)'
+  route_name: flowdrop.config.triggers.form
+  parent: flowdrop.config.triggers
+  weight: 20
+
+flowdrop.config.triggers.user:
+  title: 'User Events'
+  description: 'Configure user event triggers (login, logout)'
+  route_name: flowdrop.config.triggers.user
+  parent: flowdrop.config.triggers
+  weight: 30

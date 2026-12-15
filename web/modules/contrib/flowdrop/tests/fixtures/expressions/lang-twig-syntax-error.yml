@@ -1,0 +1,22 @@
+description: >
+  Twig is lenient about MISSING DATA, not about broken syntax. An unclosed
+  print tag cannot compile, so createTemplate() raises a Twig SyntaxError and
+  the evaluator re-wraps it as \RuntimeException with the "Twig syntax error:"
+  prefix — the same loud failure expression_language gives. This is the
+  counterweight to the "twig silently blanks" fixtures: exactly two arms
+  throw (SyntaxError, RuntimeError); nothing else is caught. validate() is
+  compile-only, so it rejects the same expression up front.
+
+covers:
+  - "spec-registry: LANG-7 (twig SyntaxError becomes 'Twig syntax error')"
+  - "spec-registry: LANG-13 (compile-only validate() rejects it too)"
+
+context:
+  n: 5
+
+engines:
+  twig:
+    expression: '{{ unclosed '
+    validate: false
+    throws:
+      message_contains: 'Twig syntax error'

@@ -1,0 +1,20 @@
+name: 'FlowDrop Session'
+type: module
+description: 'Session and message management for FlowDrop workflow execution. Provides entities and services for managing interactive workflow sessions.'
+package: FlowDrop
+core_version_requirement: ^11.3
+lifecycle: stable
+
+dependencies:
+  - flowdrop:flowdrop_workflow
+  - flowdrop:flowdrop_pipeline
+  - flowdrop:flowdrop_job
+  - flowdrop:flowdrop_orchestration
+  - flowdrop:flowdrop_runtime
+  - drupal:user
+  - drupal:views
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

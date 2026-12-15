@@ -1,0 +1,18 @@
+# Schema definitions for FlowDrop Interrupt module configuration.
+
+flowdrop_interrupt.settings:
+  type: config_object
+  label: 'FlowDrop Interrupt settings'
+  mapping:
+    cleanup_enabled:
+      type: boolean
+      label: 'Enable automatic cleanup'
+    cleanup_max_age:
+      type: integer
+      label: 'Maximum age for cleanup'
+    timer_max_delay:
+      type: integer
+      label: 'Maximum delay for Delay/Schedule nodes'
+    gate_expiry:
+      type: integer
+      label: 'TTL for confirmation gate interrupts'

@@ -1,0 +1,6 @@
+flowdrop_interrupt.inbox:
+  title: 'My pending interrupts'
+  description: 'View and respond to pending Human-in-the-Loop interrupts'
+  route_name: flowdrop_interrupt.inbox
+  parent: flowdrop.dashboard
+  weight: 45

@@ -1,0 +1,13 @@
+name: 'FlowDrop UI Components'
+type: module
+description: 'Provides reusable Single Directory Components (SDC) for the FlowDrop dashboard and administrative interfaces. Delivers a consistent visual language matching the FlowDrop workflow editor.'
+package: FlowDrop
+core_version_requirement: ^11.3
+lifecycle: stable
+
+# No dependencies - this is a foundational UI module that can be used by any FlowDrop module
+
+# Information added by Drupal.org packaging script on 2026-11-09
+version: '2.7.3'
+project: 'flowdrop'
+datestamp: 1794226627

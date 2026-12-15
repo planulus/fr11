@@ -1,0 +1,8 @@
+# FlowDrop Node Category Menu Links
+
+entity.flowdrop_node_category.collection:
+  title: 'Node categories'
+  description: 'Organize node types into categories'
+  route_name: entity.flowdrop_node_category.collection
+  parent: flowdrop.config
+  weight: 20

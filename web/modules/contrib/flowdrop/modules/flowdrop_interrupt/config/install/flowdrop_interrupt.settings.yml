@@ -1,0 +1,18 @@
+# Default settings for FlowDrop Interrupt module.
+
+# Enable automatic cleanup of expired interrupts via cron.
+cleanup_enabled: true
+
+# Maximum age (in seconds) of resolved/cancelled interrupts before cleanup.
+# Default: 7 days (604800 seconds).
+cleanup_max_age: 604800
+
+# Maximum delay accepted by Delay/Schedule nodes (in seconds).
+# Set to 0 for no limit. Default: 1 year (31536000 seconds).
+timer_max_delay: 31536000
+
+# TTL (in seconds) stamped on confirmation gate interrupts. When it lapses,
+# the cron sweeper expires the interrupt and the run it was holding open is
+# cancelled. Deliberately below cleanup_max_age so the cancellation is
+# processed before cleanup could delete the row. Default: 72 hours.
+gate_expiry: 259200

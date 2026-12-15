@@ -1,0 +1,71 @@
+description: >
+  Presence is `array_key_exists`, not truthiness — at BOTH priorities.
+  `config_null` is saved in instance config as an explicit NULL: the config
+  key is present, so Priority 2 takes the NULL and the schema default loses.
+  `runtime_null` is wired to an upstream output that emits NULL: edge
+  transport collects wire values with `array_key_exists` (never `isset()`),
+  so the key survives to the resolver and Priority 1 delivers the wire NULL
+  — beating both the author's config value and the schema default. Both
+  parameters are non-required (a required NULL would throw, CFG-9) and NULL
+  skips schema validation (CFG-10), so both NULLs reach the bag intact.
+
+covers:
+  - "spec-registry: CFG-7 (explicit NULL wins at every priority: wire NULL beats config, config NULL beats default)"
+  - "parameter-resolution-truth-table: Layer 2 cascade (presence = key exists)"
+
+node_types:
+  emitter:
+    outputs:
+      result:
+        exposed: true
+  probe:
+    parameter_schema:
+      runtime_null:
+        type: string
+        default: default_loses
+      config_null:
+        type: string
+        default: default_loses
+    parameters:
+      runtime_null:
+        connectable: true
+        configurable: true
+      config_null:
+        configurable: true
+    outputs:
+      result:
+        exposed: true
+
+workflow:
+  id: explicit_null_wins
+  nodes:
+    - id: source
+      type: emitter
+      data:
+        config: {}
+    - id: consumer
+      type: probe
+      data:
+        config:
+          runtime_null: config_loses_to_wire_null
+          config_null: null
+  edges:
+    - source: source
+      target: consumer
+      sourceHandle: source-output-result
+      targetHandle: consumer-input-runtime_null
+
+runtime:
+  node_outputs:
+    source: { result: null }
+
+expect:
+  status: completed
+  executed: [source, consumer]
+  resolution:
+    consumer:
+      # The wire delivered an explicit NULL; transport keeps the key, so the
+      # resolver takes the runtime NULL over the author's config value.
+      runtime_null: { value: null, source: runtime }
+      # Explicit NULL present in config beats the schema default.
+      config_null: { value: null, source: config }

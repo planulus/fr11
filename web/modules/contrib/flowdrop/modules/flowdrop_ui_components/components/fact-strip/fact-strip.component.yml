@@ -1,0 +1,42 @@
+name: Fact Strip
+status: stable
+description: 'A row of labelled facts, such as duration, start time and attempt, that wraps on narrow screens. Every value is printed escaped.'
+group: FlowDrop
+
+props:
+  type: object
+  required:
+    - facts
+  properties:
+    facts:
+      type: array
+      title: Facts
+      description: 'One entry per fact, in display order'
+      items:
+        type: object
+        required:
+          - label
+          - value
+        properties:
+          label:
+            type: string
+            description: 'The fact name'
+          value:
+            type: string
+            description: 'The fact value, plain text'
+          suffix:
+            type: string
+            description: 'A quiet trailing text, for example "of 4"'
+          url:
+            type: string
+            description: 'Makes the value a link'
+          quiet:
+            type: boolean
+            description: 'Set a secondary fact in regular weight and muted colour'
+          mono:
+            type: boolean
+            description: 'Set the value in the monospace face, for an id'
+
+libraryOverrides:
+  dependencies:
+    - flowdrop_ui_components/theme-layer

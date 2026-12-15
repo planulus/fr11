@@ -1,0 +1,33 @@
+description: >
+  The four engines deliberately disagree about a missing key — this is the
+  central divergence of the expression layer (slated for unification by
+  LANG-29, unimplemented). expression_language throws (a missing variable
+  is a SyntaxError to Symfony EL, so it carries the "Expression syntax
+  error" prefix); twig silently renders the empty string; property_path
+  returns NULL, indistinguishable from a legitimately-NULL value; jsonpath
+  finds no match and returns the default (NULL through the evaluator).
+
+covers:
+  - "spec-registry: LANG-6 (EL throws on a missing variable)"
+  - "spec-registry: LANG-7 (twig blanks a missing variable to '')"
+  - "spec-registry: LANG-8 (property_path NULLs an unreadable path)"
+  - "spec-registry: LANG-9 (jsonpath no-match yields the NULL default)"
+
+context:
+  user:
+    name: Ada
+
+engines:
+  expression_language:
+    expression: nickname
+    throws:
+      message_contains: 'Expression syntax error'
+  twig:
+    expression: '{{ user.nickname }}'
+    result: ''
+  property_path:
+    expression: user.nickname
+    result: null
+  jsonpath:
+    expression: $.user.nickname
+    result: null

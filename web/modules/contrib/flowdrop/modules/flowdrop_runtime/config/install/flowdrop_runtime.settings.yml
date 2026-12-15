@@ -1,0 +1,24 @@
+# Default settings for FlowDrop Runtime module.
+#
+# Controls snapshot cleanup behavior during cron runs.
+
+snapshot_cleanup:
+  # Enable automatic cleanup of old workflow snapshots via cron.
+  enabled: true
+  # Maximum age of snapshots in seconds before cleanup.
+  # Default: 7 days (604800 seconds).
+  max_age: 604800
+  # Only clean up snapshots with these statuses.
+  # Common statuses: completed, failed, running, pending.
+  statuses:
+    - completed
+    - failed
+  # Maximum number of snapshots to delete per cron run.
+  batch_size: 100
+
+# Secret references in node config (`${{ secrets.NAME }}`).
+secrets:
+  # Key module key ids FlowDrop is allowed to resolve. Empty means none:
+  # a reference lets a workflow author *use* a credential they cannot *read*,
+  # so an administrator opts each one in explicitly.
+  allowed_keys: {  }

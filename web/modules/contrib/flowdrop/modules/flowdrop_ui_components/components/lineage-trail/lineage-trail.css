@@ -1,0 +1,128 @@
+/**
+ * @file
+ * FlowDrop Lineage Trail Component Styles
+ *
+ * One quiet line: names and "#id"s joined by chevrons. The kind captions are
+ * kept for screen readers only, and a long name gives up its length (with the
+ * full text in its title) before the trail wraps.
+ */
+
+.fd-lineage {
+  min-width: 0;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-sm);
+  line-height: 1.5;
+}
+
+.fd-lineage__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin: 0;
+  padding: 0;
+  gap: var(--fd-space-1) 0;
+  list-style: none;
+}
+
+.fd-lineage__crumb {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: var(--fd-space-2);
+}
+
+.fd-lineage__crumb + .fd-lineage__crumb::before {
+  padding: 0 var(--fd-space-2);
+  content: "\203A";
+  color: var(--fd-border-strong);
+}
+
+.fd-lineage__kind {
+  position: absolute;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  white-space: nowrap;
+  border: 0;
+}
+
+.fd-lineage__label {
+  overflow: hidden;
+  min-width: 0;
+  max-width: 22rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.fd-lineage__label[data-fd-id] {
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-lineage__label[data-fd-id]::before {
+  content: "#";
+  opacity: 0.6;
+}
+
+a.fd-lineage__label {
+  text-decoration: none;
+  color: var(--fd-primary);
+}
+
+a.fd-lineage__label:hover,
+a.fd-lineage__label:focus-visible {
+  text-decoration: underline;
+}
+
+.fd-lineage__crumb--current .fd-lineage__label {
+  color: var(--fd-foreground);
+}
+
+/* "via job 35507" follows the crumb it qualifies, smaller and muted. */
+.fd-lineage__via {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--fd-space-1);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-lineage__via .fd-lineage__kind {
+  position: static;
+  overflow: visible;
+  clip: auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+
+.fd-lineage__via .fd-lineage__label {
+  font-weight: 400;
+}
+
+.fd-lineage__note {
+  white-space: nowrap;
+  color: var(--fd-muted-foreground);
+  font-size: var(--fd-text-xs);
+}
+
+.fd-lineage__note::before {
+  content: "\00B7\00A0";
+}
+
+/* On a narrow screen the crumbs in the middle give up their length first, so
+   the start of the trail and the current page stay readable. */
+@media (max-width: 600px) {
+  .fd-lineage__crumb:not(:first-child, :last-child) .fd-lineage__label {
+    max-width: 8rem;
+  }
+
+  .fd-lineage__note {
+    display: none;
+  }
+}

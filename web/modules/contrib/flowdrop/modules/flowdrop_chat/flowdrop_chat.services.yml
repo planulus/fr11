@@ -1,0 +1,75 @@
+services:
+  logger.channel.flowdrop_chat:
+    parent: logger.channel_base
+    arguments: ['flowdrop_chat']
+
+  flowdrop_chat.llm_client:
+    class: Drupal\flowdrop_chat\Service\ChatLlmClient
+    arguments:
+      - '@flowdrop_ai_provider.model_service'
+      - '@ai.provider'
+      - '@config.factory'
+
+  Drupal\flowdrop_chat\Service\ChatLlmClientInterface:
+    alias: flowdrop_chat.llm_client
+
+  flowdrop_chat.system_prompt_builder:
+    class: Drupal\flowdrop_chat\Service\SystemPromptBuilder
+    arguments:
+      - '@flowdrop_node_type.manager'
+      - '@config.factory'
+      - '@flowdrop_node_type.metadata_resolver'
+
+  Drupal\flowdrop_chat\Service\SystemPromptBuilderInterface:
+    alias: flowdrop_chat.system_prompt_builder
+
+  flowdrop_chat.chat_service:
+    class: Drupal\flowdrop_chat\Service\ChatService
+    arguments:
+      - '@flowdrop_chat.llm_client'
+      - '@flowdrop_chat.system_prompt_builder'
+      - '@flowdrop_memory.manager'
+      - '@current_user'
+      - '@config.factory'
+      - '@flowdrop_workflow_executor.service'
+      - '@entity_type.manager'
+      - '@logger.channel.flowdrop_chat'
+      - '@flowdrop.chat_reasoner'
+      - '@flowdrop_chat.server_tools'
+      - '@datetime.time'
+
+  Drupal\flowdrop_chat\Service\ChatServiceInterface:
+    alias: flowdrop_chat.chat_service
+
+  # Server-side chat tools (chat tool-loop plan, D10): services tagged
+  # `flowdrop_chat.server_tool` implementing ServerToolInterface are executed
+  # inside a turn on the server; the panel never sees them run. The run tools
+  # below are the first; `run_tools: false` in flowdrop_chat.settings turns them off.
+  flowdrop_chat.server_tools:
+    class: Drupal\flowdrop_chat\Turn\ServerToolRegistry
+    arguments:
+      - !tagged_iterator flowdrop_chat.server_tool
+
+  Drupal\flowdrop_chat\Turn\ServerToolRegistryInterface:
+    alias: flowdrop_chat.server_tools
+
+  # The Assistant's run tools (`site_get_run`, `site_get_node_run`): read a
+  # test run of this workflow, with the viewer's own `view` access on the
+  # pipeline. Switched by `run_tools` in flowdrop_chat.settings.
+  flowdrop_chat.server_tool.get_run:
+    class: Drupal\flowdrop_chat\Turn\Tool\GetRunTool
+    arguments:
+      - '@config.factory'
+      - '@entity_type.manager'
+      - '@Drupal\flowdrop_session\Run\SessionRunReaderInterface'
+    tags:
+      - { name: flowdrop_chat.server_tool }
+
+  flowdrop_chat.server_tool.get_node_run:
+    class: Drupal\flowdrop_chat\Turn\Tool\GetNodeRunTool
+    arguments:
+      - '@config.factory'
+      - '@entity_type.manager'
+      - '@Drupal\flowdrop_session\Run\SessionRunReaderInterface'
+    tags:
+      - { name: flowdrop_chat.server_tool }

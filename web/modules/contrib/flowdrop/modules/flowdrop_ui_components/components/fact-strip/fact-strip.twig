@@ -1,0 +1,22 @@
+{#
+/**
+ * @file
+ * FlowDrop Fact Strip Component
+ *
+ * Available variables:
+ * - facts: Array of {label, value, suffix?, url?, quiet?, mono?}.
+ *
+ * Everything is printed with autoescape; never use |raw here.
+ */
+#}
+<dl class="fd-fact-strip">
+  {% for fact in facts %}
+    <div class="fd-fact-strip__fact{{ fact.quiet ? ' fd-fact-strip__fact--quiet' : '' }}{{ fact.mono ? ' fd-fact-strip__fact--mono' : '' }}">
+      <dt class="fd-fact-strip__label">{{ fact.label }}</dt>
+      <dd class="fd-fact-strip__value">
+        {% if fact.url %}<a href="{{ fact.url }}">{{ fact.value }}</a>{% else %}{{ fact.value }}{% endif %}
+        {% if fact.suffix %}<small class="fd-fact-strip__suffix">{{ fact.suffix }}</small>{% endif %}
+      </dd>
+    </div>
+  {% endfor %}
+</dl>

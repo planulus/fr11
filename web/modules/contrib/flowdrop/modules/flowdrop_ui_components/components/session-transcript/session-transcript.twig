@@ -1,0 +1,132 @@
+{#
+/**
+ * @file
+ * FlowDrop Session Transcript Component
+ *
+ * The turns of a session. There is one time per turn and none per message:
+ * message timestamps are the request time.
+ *
+ * Available variables:
+ * - turns: Array of {heading, time?, failed, partial?, user?, runs?, no_run?,
+ *   log?, notices?, errors?, replies?}. See the component definition.
+ *
+ * Everything is printed with autoescape; never use |raw on data here. A reply
+ * is plain text until the script renders it as escape-first Markdown.
+ */
+#}
+<div class="fd-transcript">
+  {% for turn in turns %}
+    <div class="fd-transcript__turn">
+      <header class="fd-transcript__head">
+        <h3 class="fd-transcript__title">{{ turn.heading }}</h3>
+        {% if turn.time %}<span>{{ turn.time }}</span>{% endif %}
+        {% if turn.failed %}<span class="fd-transcript__failed">{{ 'FAILED'|t }}</span>{% endif %}
+        {% if turn.partial %}<span class="fd-transcript__partial">{{ 'Older messages of this turn may not be shown.'|t }}</span>{% endif %}
+      </header>
+
+      {% if turn.user %}
+        <div class="fd-transcript__msg">
+          <span class="fd-transcript__role">{{ 'User'|t }}</span>
+          <div class="fd-transcript__body">
+            <div class="fd-transcript__bubble fd-transcript__bubble--user">{{ turn.user.content }}</div>
+            <details class="fd-transcript__inputs">
+              <summary class="fd-transcript__inputs-summary">
+                <span class="fd-disclosure fd-disclosure--sm" aria-hidden="true"></span>
+                <span class="fd-transcript__inputs-show">{{ 'Show inputs'|t }}</span>
+                <span class="fd-transcript__inputs-hide">{{ 'Hide inputs'|t }}</span>
+              </summary>
+              {% include 'flowdrop_ui_components:data-inspector' with {
+                label: 'Turn inputs'|t,
+                tabs: [{
+                  id: 'inputs',
+                  label: 'Inputs'|t,
+                  json: turn.user.inputs_json,
+                  empty_text: 'This turn sent no inputs.'|t
+                }]
+              } only %}
+            </details>
+          </div>
+        </div>
+      {% endif %}
+
+      {% if turn.runs or turn.no_run or turn.log or turn.notices or turn.errors %}
+        <div class="fd-transcript__msg">
+          <span class="fd-transcript__role">{{ 'Run'|t }}</span>
+          <div class="fd-transcript__body">
+            {% for run in turn.runs %}
+              <div class="fd-transcript__run">
+                {% include 'flowdrop_ui_components:run-card' with run.card only %}
+                {% if run.tools %}
+                  <p class="fd-transcript__tools">
+                    <span class="fd-transcript__tools-label">{{ 'Tools called'|t }}</span>
+                    {% for tool in run.tools %}
+                      <span class="fd-transcript__tool">
+                        {% if tool.url %}<a href="{{ tool.url }}">{{ tool.label }}</a>{% else %}{{ tool.label }}{% endif %}
+                        {% if tool.duration %}<span class="fd-transcript__tool-duration">{{ tool.duration }}</span>{% endif %}
+                      </span>
+                    {% endfor %}
+                  </p>
+                {% endif %}
+              </div>
+            {% endfor %}
+            {% if turn.no_run %}
+              <div class="fd-transcript__norun">{{ 'No run is recorded for this turn.'|t }}</div>
+            {% endif %}
+
+            {% if turn.log %}
+              <details class="fd-transcript__log">
+                <summary class="fd-transcript__log-summary">
+                  <span class="fd-disclosure" aria-hidden="true"></span>
+                  <span>{{ 'Run log'|t }} · {{ turn.log.count_label }}</span>
+                  <span class="fd-transcript__caption">{{ "the run's timeline shows the same steps"|t }}</span>
+                </summary>
+                <ol class="fd-transcript__loglist">
+                  {% for line in turn.log.lines %}
+                    <li class="fd-transcript__logline">
+                      <span class="fd-transcript__logname">
+                        <b>{{ line.label }}</b>
+                        {% if line.node_id %}<code class="fd-transcript__nid">{{ line.node_id }}</code>{% endif %}
+                      </span>
+                      {% if line.failed %}
+                        <span class="fd-transcript__logdur fd-transcript__logdur--failed">{{ 'Failed'|t }}</span>
+                      {% else %}
+                        <span class="fd-transcript__logdur">{{ line.duration }}</span>
+                      {% endif %}
+                    </li>
+                  {% endfor %}
+                </ol>
+              </details>
+            {% endif %}
+
+            {% for notice in turn.notices %}
+              <p class="fd-transcript__notice">{{ notice.text }}</p>
+            {% endfor %}
+            {% for error in turn.errors %}
+              <p class="fd-transcript__notice fd-transcript__notice--error">
+                <b>{{ error.text }}</b>
+                {% if error.error_type %}<code class="fd-transcript__nid">{{ error.error_type }}</code>{% endif %}
+              </p>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% for reply in turn.replies %}
+        <div class="fd-transcript__msg">
+          <span class="fd-transcript__role">{{ 'Reply'|t }}</span>
+          <div class="fd-transcript__body" data-fd-reply>
+            <div class="fd-transcript__bubble fd-transcript__bubble--reply" data-fd-bubble>
+              <div class="fd-transcript__md" data-fd-md>{{ reply.content }}</div>
+            </div>
+            <div class="fd-transcript__actions">
+              <button type="button" class="fd-transcript__btn" data-fd-more aria-expanded="false" hidden>{{ 'Show all'|t }}</button>
+              <button type="button" class="fd-transcript__btn" data-fd-copy-text hidden>{{ 'Copy text'|t }}</button>
+              <span class="fd-transcript__status" role="status" aria-live="polite" data-fd-status></span>
+              {% if reply.node_id %}<code class="fd-transcript__nid">{{ reply.node_id }}</code>{% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+</div>

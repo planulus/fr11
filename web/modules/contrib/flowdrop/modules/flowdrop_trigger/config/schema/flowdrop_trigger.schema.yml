@@ -1,0 +1,364 @@
+# Schema definitions for FlowDrop Trigger module.
+
+# Trigger Configuration entity schema.
+flowdrop_trigger.trigger_config.*:
+  type: config_entity
+  label: 'FlowDrop Trigger Configuration'
+  mapping:
+    id:
+      type: string
+      label: 'Machine name'
+      constraints:
+        Regex:
+          pattern: '/^[a-z0-9_]+__[a-z0-9_]+$/'
+          message: 'ID must be in format: {workflow_id}__{node_id}'
+    label:
+      type: label
+      label: 'Label'
+    description:
+      type: text
+      label: 'Description'
+    workflow_id:
+      type: string
+      label: 'Target workflow ID'
+    node_id:
+      type: string
+      label: 'Node ID in workflow'
+    event_type:
+      type: string
+      label: 'Event type plugin ID'
+    conditions:
+      type: flowdrop_trigger.conditions
+      label: 'Trigger conditions'
+    orchestrator_settings:
+      type: flowdrop_trigger.orchestrator_settings
+      label: 'Orchestrator settings'
+    initial_data_mapping:
+      type: ignore
+      label: 'Initial data mapping'
+    status:
+      type: boolean
+      label: 'Enabled'
+    weight:
+      type: integer
+      label: 'Weight'
+
+# Trigger conditions schema.
+flowdrop_trigger.conditions:
+  type: mapping
+  label: 'Trigger Conditions'
+  mapping:
+    entity_types:
+      type: sequence
+      label: 'Entity types'
+      sequence:
+        type: string
+    bundles:
+      type: sequence
+      label: 'Bundles'
+      sequence:
+        type: string
+    roles:
+      type: sequence
+      label: 'User roles'
+      sequence:
+        type: string
+    form_ids:
+      type: sequence
+      label: 'Form IDs'
+      sequence:
+        type: string
+    cron_schedule:
+      type: flowdrop_trigger.cron_schedule
+      label: 'Cron schedule configuration'
+    custom:
+      type: ignore
+      label: 'Custom conditions (event-type specific)'
+
+# Cron schedule configuration schema.
+# Used for per-trigger scheduling settings for cron-based triggers.
+flowdrop_trigger.cron_schedule:
+  type: mapping
+  label: 'Cron Schedule Configuration'
+  mapping:
+    mode:
+      type: string
+      label: 'Schedule mode'
+      description: 'Either "simple" for interval-based or "advanced" for cron expression.'
+    schedule_type:
+      type: string
+      label: 'Schedule type'
+      description: 'Either "recurring" for repeated execution or "one_shot" for single execution.'
+    # Simple mode settings.
+    interval:
+      type: string
+      label: 'Interval'
+      description: 'Interval between runs (preset key or seconds).'
+    custom_interval:
+      type: integer
+      label: 'Custom interval (seconds)'
+      description: 'Custom interval in seconds when interval is set to "custom".'
+    time_window_start:
+      type: string
+      label: 'Time window start'
+      description: 'Start time for allowed execution window (HH:MM format).'
+    time_window_end:
+      type: string
+      label: 'Time window end'
+      description: 'End time for allowed execution window (HH:MM format).'
+    days_of_week:
+      type: sequence
+      label: 'Days of week'
+      description: 'Allowed days (0=Sunday through 6=Saturday). Empty for all days.'
+      sequence:
+        type: integer
+    # Advanced mode settings.
+    cron_expression:
+      type: string
+      label: 'Cron expression'
+      description: 'Standard cron expression (e.g., "0 */2 * * *").'
+    # Common settings.
+    max_executions:
+      type: integer
+      label: 'Maximum executions'
+      description: 'Maximum number of times to execute (0 = unlimited).'
+    timezone:
+      type: string
+      label: 'Timezone'
+      description: 'Timezone for schedule calculations (e.g., "America/New_York").'
+
+# Orchestrator settings schema.
+# This schema is flexible to accommodate different orchestrator plugins.
+# Each orchestrator type may have its own specific settings structure.
+# The 'type' field identifies which orchestrator plugin is used, and the
+# remaining fields are orchestrator-specific.
+flowdrop_trigger.orchestrator_settings:
+  type: mapping
+  label: 'Orchestrator Settings'
+  mapping:
+    # Required: The orchestrator plugin ID (e.g., "default",
+    # "flowdrop_runtime:synchronous", "flowdrop_runtime:asynchronous",
+    # "flowdrop_runtime:synchronous_pipeline", "flowdrop_stategraph:stategraph").
+    type:
+      type: string
+      label: 'Orchestrator type'
+    # Common settings shared by most orchestrators.
+    priority:
+      type: string
+      label: 'Execution priority'
+    timeout:
+      type: integer
+      label: 'Timeout in seconds'
+    # Pipeline-based orchestrator settings.
+    pipeline_mode:
+      type: string
+      label: 'Pipeline mode'
+    pipeline_id:
+      type: string
+      label: 'Pipeline ID for reuse mode'
+    max_concurrent_jobs:
+      type: integer
+      label: 'Maximum concurrent jobs'
+    job_priority_strategy:
+      type: string
+      label: 'Job priority strategy'
+    # Retry settings (for pipeline and async orchestrators).
+    retry:
+      type: flowdrop_trigger.retry_settings
+      label: 'Retry configuration'
+    # StateGraph-specific settings.
+    stategraph:
+      type: flowdrop_trigger.stategraph_settings
+      label: 'StateGraph configuration'
+    # Asynchronous orchestrator settings.
+    queue_name:
+      type: string
+      label: 'Queue name'
+    batch_size:
+      type: integer
+      label: 'Batch size'
+
+# Retry settings schema (used by pipeline-based orchestrators).
+flowdrop_trigger.retry_settings:
+  type: mapping
+  label: 'Retry Settings'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enable retry'
+    max_attempts:
+      type: integer
+      label: 'Max attempts'
+    delay:
+      type: integer
+      label: 'Delay between retries (seconds)'
+    backoff:
+      type: string
+      label: 'Backoff strategy'
+
+# StateGraph-specific settings schema.
+flowdrop_trigger.stategraph_settings:
+  type: mapping
+  label: 'StateGraph Settings'
+  mapping:
+    checkpointer_type:
+      type: string
+      label: 'Checkpointer type'
+      description: 'Type of checkpointer to use (memory or entity).'
+    max_iterations:
+      type: integer
+      label: 'Maximum iterations'
+      description: 'Maximum loop iterations before stopping.'
+    create_checkpoints:
+      type: boolean
+      label: 'Create checkpoints'
+      description: 'Whether to create checkpoints during execution.'
+    debug_mode:
+      type: boolean
+      label: 'Debug mode'
+      description: 'Enable verbose logging.'
+    thread_id:
+      type: string
+      label: 'Thread ID'
+      description: 'Optional thread ID for conversation continuity.'
+      nullable: true
+    resume_from_checkpoint:
+      type: string
+      label: 'Resume from checkpoint'
+      description: 'Optional checkpoint ID to resume from.'
+      nullable: true
+
+# =============================================================================
+# MODULE SETTINGS
+# =============================================================================
+
+# General module settings.
+flowdrop_trigger.settings:
+  type: config_object
+  label: 'FlowDrop Trigger General Settings'
+  mapping:
+    default_orchestrator:
+      type: string
+      label: 'Default Orchestrator'
+    log_level:
+      type: string
+      label: 'Log Level'
+
+# =============================================================================
+# CATEGORY-SPECIFIC SETTINGS
+# =============================================================================
+
+# Entity Events settings.
+flowdrop_trigger.settings.entity:
+  type: config_object
+  label: 'FlowDrop Trigger Entity Events Settings'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enable entity event triggers'
+    allowed_event_types:
+      type: sequence
+      label: 'Allowed Entity Event Types'
+      description: 'List of entity event types to allow. If empty, all entity event types are allowed.'
+      sequence:
+        type: string
+    allowed_entity_types:
+      type: sequence
+      label: 'Allowed Entity Types'
+      description: 'List of entity types to process. If empty, all entity types are allowed.'
+      sequence:
+        type: string
+    allowed_bundles:
+      type: sequence
+      label: 'Allowed Bundles'
+      description: 'List of entity_type:bundle combinations. If empty, all bundles are allowed.'
+      sequence:
+        type: string
+
+# Form Events settings.
+flowdrop_trigger.settings.form:
+  type: config_object
+  label: 'FlowDrop Trigger Form Events Settings'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enable form event triggers'
+    allowed_event_types:
+      type: sequence
+      label: 'Allowed Form Event Types'
+      description: 'List of form event types to allow. If empty, all form event types are allowed.'
+      sequence:
+        type: string
+    allowed_form_ids:
+      type: sequence
+      label: 'Allowed Form IDs'
+      description: 'List of form IDs that can trigger workflows. Supports wildcards.'
+      sequence:
+        type: string
+    excluded_form_ids:
+      type: sequence
+      label: 'Excluded Form IDs'
+      description: 'List of form IDs to exclude. Takes precedence over allowed_form_ids.'
+      sequence:
+        type: string
+
+# User Events settings.
+flowdrop_trigger.settings.user:
+  type: config_object
+  label: 'FlowDrop Trigger User Events Settings'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enable user event triggers'
+    allowed_event_types:
+      type: sequence
+      label: 'Allowed User Event Types'
+      description: 'List of user event types to allow. If empty, all user event types are allowed.'
+      sequence:
+        type: string
+    allowed_roles:
+      type: sequence
+      label: 'Allowed Roles'
+      description: 'Only trigger for users with these roles. If empty, triggers for all users.'
+      sequence:
+        type: string
+    excluded_roles:
+      type: sequence
+      label: 'Excluded Roles'
+      description: 'Roles to exclude from triggering. Takes precedence over allowed_roles.'
+      sequence:
+        type: string
+
+# Integration Events settings.
+flowdrop_trigger.settings.integration:
+  type: config_object
+  label: 'FlowDrop Trigger Integration Events Settings'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enable integration event triggers'
+    allowed_event_types:
+      type: sequence
+      label: 'Allowed Integration Event Types'
+      description: 'List of integration event types to allow. If empty, all integration event types are allowed.'
+      sequence:
+        type: string
+
+# Cron Events settings.
+flowdrop_trigger.settings.cron:
+  type: config_object
+  label: 'FlowDrop Trigger Cron Events Settings'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enable cron event triggers'
+    allowed_event_types:
+      type: sequence
+      label: 'Allowed Cron Event Types'
+      description: 'List of cron event types to allow. If empty, all cron event types are allowed.'
+      sequence:
+        type: string
+    max_workflows_per_run:
+      type: integer
+      label: 'Max Workflows Per Run'
+      description: 'Maximum workflows to trigger per cron run. 0 for unlimited.'
