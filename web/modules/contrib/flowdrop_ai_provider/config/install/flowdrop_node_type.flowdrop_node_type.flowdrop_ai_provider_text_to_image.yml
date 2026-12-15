@@ -1,0 +1,51 @@
+id: flowdrop_ai_provider_text_to_image
+label: 'Text to Image'
+description: 'Generate images from text descriptions using AI models'
+category: ai
+icon: 'mdi:image-plus'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  prompt:
+    configurable: false
+    connectable: true
+    required: true
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+  width:
+    configurable: true
+    connectable: false
+    required: false
+    default: 512
+  height:
+    configurable: true
+    connectable: false
+    required: false
+    default: 512
+  num_images:
+    configurable: true
+    connectable: false
+    required: false
+    default: 1
+outputs:
+  images:
+    exposed: true
+  prompt:
+    exposed: false
+  width:
+    exposed: false
+  height:
+    exposed: false
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - image
+  - generation
+executor_plugin: 'flowdrop_ai_provider:text_to_image'

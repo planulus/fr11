@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f65611c80070fa48881d4e8ac348f52d",
+    "content-hash": "c2d691cac33f648bad069ceb2ebf2c53",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -2387,6 +2387,65 @@
             }
         },
         {
+            "name": "drupal/bpmn_io",
+            "version": "3.0.6",
+            "source": {
+                "type": "git",
+                "url": "https://git.drupalcode.org/project/bpmn_io.git",
+                "reference": "3.0.6"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://ftp.drupal.org/files/projects/bpmn_io-3.0.6.zip",
+                "reference": "3.0.6",
+                "shasum": "dd80e7d7129796f8f23f383236e17326e919f7c3"
+            },
+            "require": {
+                "drupal/core": "^11.2 || ^12",
+                "drupal/modeler_api": "^1.0",
+                "ext-dom": "*",
+                "mtownsend/xml-to-array": "^2.0",
+                "php": ">=8.3"
+            },
+            "require-dev": {
+                "drupal/eca": "^3.0"
+            },
+            "type": "drupal-module",
+            "extra": {
+                "drupal": {
+                    "version": "3.0.6",
+                    "datestamp": "1783080701",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "boromino",
+                    "homepage": "https://www.drupal.org/user/859722"
+                },
+                {
+                    "name": "jurgenhaas",
+                    "homepage": "https://www.drupal.org/user/168924"
+                }
+            ],
+            "description": "BPMN modeler, integrated into Drupal's admin UI.",
+            "homepage": "https://www.drupal.org/project/bpmn_io",
+            "keywords": [
+                "Actively maintained"
+            ],
+            "support": {
+                "source": "https://drupal.org/project/bpmn_io",
+                "issues": "https://drupal.org/project/issues/bpmn_io"
+            }
+        },
+        {
             "name": "drupal/core",
             "version": "11.5.0",
             "source": {
@@ -3816,6 +3875,466 @@
             }
         },
         {
+            "name": "drupal/flowdrop_ai_provider",
+            "version": "2.1.2",
+            "source": {
+                "type": "git",
+                "url": "https://git.drupalcode.org/project/flowdrop_ai_provider.git",
+                "reference": "2.1.2"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://ftp.drupal.org/files/projects/flowdrop_ai_provider-2.1.2.zip",
+                "reference": "2.1.2",
+                "shasum": "ad0c2ffcd8a04075a8ea9d9472d8743d7cb0a802"
+            },
+            "require": {
+                "drupal/ai": "^1.5",
+                "drupal/ai_agents": "^1.3.2",
+                "drupal/core": "^11.3",
+                "drupal/flowdrop": "^2.7",
+                "drupal/flowdrop_interrupt": "*",
+                "drupal/flowdrop_node_type": "*",
+                "drupal/flowdrop_session": "*",
+                "php": ">=8.2"
+            },
+            "require-dev": {
+                "drupal/ai_metering": "^1.1",
+                "drush/drush": "^13.0"
+            },
+            "suggest": {
+                "drupal/ai_metering": "Estimated cost per AI node with the flowdrop_ai_provider_metering submodule"
+            },
+            "type": "drupal-module",
+            "extra": {
+                "drupal": {
+                    "version": "2.1.2",
+                    "datestamp": "1796034944",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Drupal\\flowdrop_ai_provider\\": "src/"
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "David Galeano",
+                    "homepage": "https://www.drupal.org/u/gxleano"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                }
+            ],
+            "description": "FlowDrop Integration with Drupal AI",
+            "homepage": "https://www.drupal.org/project/flowdrop_ai_provider",
+            "keywords": [
+                "Actively maintained",
+                "Artificial Intelligence (AI)"
+            ],
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop_ai_provider",
+                "issues": "https://www.drupal.org/project/issues/flowdrop_ai_provider"
+            }
+        },
+        {
+            "name": "drupal/flowdrop_interrupt",
+            "version": "2.7.3",
+            "require": {
+                "drupal/core": "^11.3",
+                "drupal/flowdrop": "*",
+                "drupal/flowdrop_job": "*",
+                "drupal/flowdrop_orchestration": "*",
+                "drupal/flowdrop_pipeline": "*",
+                "drupal/flowdrop_runtime": "*",
+                "drupal/flowdrop_session": "*"
+            },
+            "type": "metapackage",
+            "extra": {
+                "drupal": {
+                    "version": "2.7.3",
+                    "datestamp": "1794226614",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "d34dman",
+                    "homepage": "https://www.drupal.org/user/751698"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                },
+                {
+                    "name": "muschpusch",
+                    "homepage": "https://www.drupal.org/user/257634"
+                },
+                {
+                    "name": "stmh",
+                    "homepage": "https://www.drupal.org/user/35538"
+                }
+            ],
+            "description": "Human-in-the-loop interrupt system for FlowDrop workflows. Enables workflows to pause and request user input via confirmations, choices, text, or JSON schema forms.",
+            "homepage": "https://www.drupal.org/project/flowdrop",
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop"
+            }
+        },
+        {
+            "name": "drupal/flowdrop_job",
+            "version": "2.7.3",
+            "require": {
+                "drupal/core": "^11.3",
+                "drupal/flowdrop": "^2",
+                "drupal/flowdrop_node_type": "*"
+            },
+            "type": "metapackage",
+            "extra": {
+                "drupal": {
+                    "version": "2.7.3",
+                    "datestamp": "1794226614",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "d34dman",
+                    "homepage": "https://www.drupal.org/user/751698"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                },
+                {
+                    "name": "muschpusch",
+                    "homepage": "https://www.drupal.org/user/257634"
+                },
+                {
+                    "name": "stmh",
+                    "homepage": "https://www.drupal.org/user/35538"
+                }
+            ],
+            "description": "Job entity representing a single workflow node execution unit, tracking its status, input, and output.",
+            "homepage": "https://www.drupal.org/project/flowdrop",
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop"
+            }
+        },
+        {
+            "name": "drupal/flowdrop_node_category",
+            "version": "2.7.3",
+            "require": {
+                "drupal/core": "^11.3",
+                "drupal/flowdrop": "*"
+            },
+            "type": "metapackage",
+            "extra": {
+                "drupal": {
+                    "version": "2.7.3",
+                    "datestamp": "1794226614",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "d34dman",
+                    "homepage": "https://www.drupal.org/user/751698"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                },
+                {
+                    "name": "muschpusch",
+                    "homepage": "https://www.drupal.org/user/257634"
+                },
+                {
+                    "name": "stmh",
+                    "homepage": "https://www.drupal.org/user/35538"
+                }
+            ],
+            "description": "Node category entity for grouping workflow node types into logical sections in the editor palette.",
+            "homepage": "https://www.drupal.org/project/flowdrop",
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop"
+            }
+        },
+        {
+            "name": "drupal/flowdrop_node_type",
+            "version": "2.7.3",
+            "require": {
+                "drupal/core": "^11.3",
+                "drupal/flowdrop": "*",
+                "drupal/flowdrop_node_category": "*"
+            },
+            "type": "metapackage",
+            "extra": {
+                "drupal": {
+                    "version": "2.7.3",
+                    "datestamp": "1794226614",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "d34dman",
+                    "homepage": "https://www.drupal.org/user/751698"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                },
+                {
+                    "name": "muschpusch",
+                    "homepage": "https://www.drupal.org/user/257634"
+                },
+                {
+                    "name": "stmh",
+                    "homepage": "https://www.drupal.org/user/35538"
+                }
+            ],
+            "description": "Node type entity for defining and configuring the available workflow node plugins.",
+            "homepage": "https://www.drupal.org/project/flowdrop",
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop"
+            }
+        },
+        {
+            "name": "drupal/flowdrop_orchestration",
+            "version": "2.7.3",
+            "require": {
+                "drupal/core": "^11.3",
+                "drupal/flowdrop": "*"
+            },
+            "type": "metapackage",
+            "extra": {
+                "drupal": {
+                    "version": "2.7.3",
+                    "datestamp": "1794226614",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "d34dman",
+                    "homepage": "https://www.drupal.org/user/751698"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                },
+                {
+                    "name": "muschpusch",
+                    "homepage": "https://www.drupal.org/user/257634"
+                },
+                {
+                    "name": "stmh",
+                    "homepage": "https://www.drupal.org/user/35538"
+                }
+            ],
+            "description": "Orchestration plugin system, contracts, and helper services powering FlowDrop workflow execution.",
+            "homepage": "https://www.drupal.org/project/flowdrop",
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop"
+            }
+        },
+        {
+            "name": "drupal/flowdrop_pipeline",
+            "version": "2.7.3",
+            "require": {
+                "drupal/core": "^11.3",
+                "drupal/flowdrop": "^2",
+                "drupal/flowdrop_job": "*",
+                "drupal/flowdrop_node_type": "*",
+                "drupal/flowdrop_workflow": "*"
+            },
+            "type": "metapackage",
+            "extra": {
+                "drupal": {
+                    "version": "2.7.3",
+                    "datestamp": "1794226614",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "d34dman",
+                    "homepage": "https://www.drupal.org/user/751698"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                },
+                {
+                    "name": "muschpusch",
+                    "homepage": "https://www.drupal.org/user/257634"
+                },
+                {
+                    "name": "stmh",
+                    "homepage": "https://www.drupal.org/user/35538"
+                }
+            ],
+            "description": "Pipeline entity tracking the execution state of a complete workflow run and grouping its constituent jobs.",
+            "homepage": "https://www.drupal.org/project/flowdrop",
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop"
+            }
+        },
+        {
+            "name": "drupal/flowdrop_runtime",
+            "version": "2.7.3",
+            "require": {
+                "drupal/core": "^11.3",
+                "drupal/flowdrop": "*",
+                "drupal/flowdrop_job": "*",
+                "drupal/flowdrop_node_type": "*",
+                "drupal/flowdrop_orchestration": "*",
+                "drupal/flowdrop_pipeline": "*",
+                "drupal/flowdrop_workflow": "*"
+            },
+            "type": "metapackage",
+            "extra": {
+                "drupal": {
+                    "version": "2.7.3",
+                    "datestamp": "1794226614",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "d34dman",
+                    "homepage": "https://www.drupal.org/user/751698"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                },
+                {
+                    "name": "muschpusch",
+                    "homepage": "https://www.drupal.org/user/257634"
+                },
+                {
+                    "name": "stmh",
+                    "homepage": "https://www.drupal.org/user/35538"
+                }
+            ],
+            "description": "Runtime execution engine for FlowDrop workflows, providing queue-based processing and real-time execution monitoring.",
+            "homepage": "https://www.drupal.org/project/flowdrop",
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop"
+            }
+        },
+        {
+            "name": "drupal/flowdrop_session",
+            "version": "2.7.3",
+            "require": {
+                "drupal/core": "^11.3",
+                "drupal/flowdrop": "^2",
+                "drupal/flowdrop_job": "*",
+                "drupal/flowdrop_orchestration": "*",
+                "drupal/flowdrop_pipeline": "*",
+                "drupal/flowdrop_runtime": "*",
+                "drupal/flowdrop_workflow": "*"
+            },
+            "type": "metapackage",
+            "extra": {
+                "drupal": {
+                    "version": "2.7.3",
+                    "datestamp": "1794226614",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "d34dman",
+                    "homepage": "https://www.drupal.org/user/751698"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                },
+                {
+                    "name": "muschpusch",
+                    "homepage": "https://www.drupal.org/user/257634"
+                },
+                {
+                    "name": "stmh",
+                    "homepage": "https://www.drupal.org/user/35538"
+                }
+            ],
+            "description": "Session and message management for FlowDrop workflow execution. Provides entities and services for managing interactive workflow sessions.",
+            "homepage": "https://www.drupal.org/project/flowdrop",
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop"
+            }
+        },
+        {
             "name": "drupal/flowdrop_ui_components",
             "version": "2.7.3",
             "require": {
@@ -3856,6 +4375,54 @@
                 }
             ],
             "description": "Provides reusable Single Directory Components (SDC) for the FlowDrop dashboard and administrative interfaces. Delivers a consistent visual language matching the FlowDrop workflow editor.",
+            "homepage": "https://www.drupal.org/project/flowdrop",
+            "support": {
+                "source": "https://git.drupalcode.org/project/flowdrop"
+            }
+        },
+        {
+            "name": "drupal/flowdrop_workflow",
+            "version": "2.7.3",
+            "require": {
+                "drupal/core": "^11.3",
+                "drupal/flowdrop": "*",
+                "drupal/flowdrop_node_category": "*",
+                "drupal/flowdrop_node_type": "*"
+            },
+            "type": "metapackage",
+            "extra": {
+                "drupal": {
+                    "version": "2.7.3",
+                    "datestamp": "1794226614",
+                    "security-coverage": {
+                        "status": "covered",
+                        "message": "Covered by Drupal's security advisory policy"
+                    }
+                }
+            },
+            "notification-url": "https://packages.drupal.org/8/downloads",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "d34dman",
+                    "homepage": "https://www.drupal.org/user/751698"
+                },
+                {
+                    "name": "gxleano",
+                    "homepage": "https://www.drupal.org/user/3591999"
+                },
+                {
+                    "name": "muschpusch",
+                    "homepage": "https://www.drupal.org/user/257634"
+                },
+                {
+                    "name": "stmh",
+                    "homepage": "https://www.drupal.org/user/35538"
+                }
+            ],
+            "description": "Workflow entity type for storing, versioning, and managing workflow definitions.",
             "homepage": "https://www.drupal.org/project/flowdrop",
             "support": {
                 "source": "https://git.drupalcode.org/project/flowdrop"
@@ -6836,6 +7403,60 @@
                 "source": "https://github.com/jmespath/jmespath.php/tree/2.11.0"
             },
             "time": "2026-11-29T17:35:02+00:00"
+        },
+        {
+            "name": "mtownsend/xml-to-array",
+            "version": "2.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/mtownsend5512/xml-to-array.git",
+                "reference": "8e4b08ae0f56f1e2a77b4b88a0e17bce0200350e"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/mtownsend5512/xml-to-array/zipball/8e4b08ae0f56f1e2a77b4b88a0e17bce0200350e",
+                "reference": "8e4b08ae0f56f1e2a77b4b88a0e17bce0200350e",
+                "shasum": ""
+            },
+            "require": {
+                "ext-dom": "*",
+                "php": "~7.0|~8.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^6.4"
+            },
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "src/helpers.php"
+                ],
+                "psr-4": {
+                    "Mtownsend\\XmlToArray\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Mark Townsend",
+                    "email": "mtownsend5512@gmail.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Easily convert valid xml to a php array.",
+            "keywords": [
+                "array",
+                "convert",
+                "laravel",
+                "xml"
+            ],
+            "support": {
+                "issues": "https://github.com/mtownsend5512/xml-to-array/issues",
+                "source": "https://github.com/mtownsend5512/xml-to-array/tree/2.0.1"
+            },
+            "time": "2026-09-15T13:43:01+00:00"
         },
         {
             "name": "nette/schema",

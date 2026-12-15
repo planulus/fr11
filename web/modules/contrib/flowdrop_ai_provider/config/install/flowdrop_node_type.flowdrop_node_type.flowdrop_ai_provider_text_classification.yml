@@ -1,0 +1,38 @@
+id: flowdrop_ai_provider_text_classification
+label: 'Text Classification'
+description: 'Classify text into labels using AI models'
+category: ai
+icon: 'mdi:tag-text'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  text:
+    configurable: false
+    connectable: true
+    required: true
+  labels:
+    configurable: true
+    connectable: true
+    required: false
+    default: []
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+outputs:
+  classifications:
+    exposed: true
+  top_label:
+    exposed: true
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - text
+  - classification
+  - nlp
+executor_plugin: 'flowdrop_ai_provider:text_classification'

@@ -1,0 +1,156 @@
+<?php
+
+/**
+ * @file
+ * PHPStan stubs for flowdrop_interrupt module classes.
+ */
+
+namespace Drupal\flowdrop_interrupt\Service {
+
+  /**
+   * Stub for InterruptManagerInterface.
+   */
+  interface InterruptManagerInterface {
+
+    /**
+     * Gets an interrupt by ID.
+     *
+     * @param string $id
+     *   The interrupt ID.
+     *
+     * @return \Drupal\flowdrop_interrupt\Entity\FlowDropInterruptInterface|null
+     *   The interrupt, or NULL.
+     */
+    public function getInterrupt(string $id): ?\Drupal\flowdrop_interrupt\Entity\FlowDropInterruptInterface;
+
+    /**
+     * Creates an interrupt.
+     *
+     * @param \Drupal\flowdrop_interrupt\Enum\InterruptType $type
+     *   The interrupt type.
+     * @param string $workflow_id
+     *   The workflow ID.
+     * @param string $node_id
+     *   The node ID.
+     * @param string $message
+     *   The message.
+     * @param array<string, mixed> $schema
+     *   The schema.
+     * @param array<mixed> $options
+     *   The options.
+     * @param array<string, mixed> $context
+     *   The execution context.
+     * @param mixed $default_value
+     *   Default value.
+     * @param string|null $pipeline_id
+     *   Pipeline ID.
+     * @param int|null $session_id
+     *   Session ID.
+     *
+     * @return \Drupal\flowdrop_interrupt\Entity\FlowDropInterruptInterface
+     *   The created interrupt.
+     */
+    public function createInterrupt(
+      \Drupal\flowdrop_interrupt\Enum\InterruptType $type,
+      string $workflow_id,
+      string $node_id,
+      string $message,
+      array $schema = [],
+      array $options = [],
+      array $context = [],
+      mixed $default_value = NULL,
+      ?string $pipeline_id = NULL,
+      ?int $session_id = NULL,
+    ): \Drupal\flowdrop_interrupt\Entity\FlowDropInterruptInterface;
+
+    /**
+     * Resolves an interrupt with a user response.
+     *
+     * @param string $interrupt_id
+     *   The interrupt ID.
+     * @param mixed $response_value
+     *   The response value.
+     */
+    public function resolveInterrupt(string $interrupt_id, mixed $response_value): void;
+
+  }
+
+}
+
+namespace Drupal\flowdrop_interrupt\Entity {
+
+  /**
+   * Stub for FlowDropInterruptInterface.
+   */
+  interface FlowDropInterruptInterface {
+
+    /**
+     * Checks if resolved.
+     *
+     * @return bool
+     *   TRUE if resolved.
+     */
+    public function isResolved(): bool;
+
+    /**
+     * Checks if pending.
+     *
+     * @return bool
+     *   TRUE if pending.
+     */
+    public function isPending(): bool;
+
+    /**
+     * Gets response data.
+     *
+     * @return mixed
+     *   The response data.
+     */
+    public function getResponseData(): mixed;
+
+  }
+
+}
+
+namespace Drupal\flowdrop_interrupt\Exception {
+
+  /**
+   * Stub for InterruptRequiredException.
+   */
+  class InterruptRequiredException extends \RuntimeException {
+
+    /**
+     * Constructs an InterruptRequiredException.
+     *
+     * @param \Drupal\flowdrop_interrupt\Entity\FlowDropInterruptInterface $interrupt
+     *   The interrupt entity.
+     * @param array<string, mixed> $context
+     *   Execution context.
+     * @param string $message
+     *   The message.
+     */
+    public function __construct(
+      \Drupal\flowdrop_interrupt\Entity\FlowDropInterruptInterface $interrupt,
+      array $context = [],
+      string $message = '',
+    ) {
+      parent::__construct($message);
+    }
+
+  }
+
+}
+
+namespace Drupal\flowdrop_interrupt\Enum {
+
+  /**
+   * Stub for InterruptType.
+   */
+  enum InterruptType: string {
+    case Text = 'text';
+    case Confirmation = 'confirmation';
+    case Choice = 'choice';
+    case JsonSchema = 'json_schema';
+  }
+
+}

@@ -1,0 +1,4 @@
+ai-prompt-field:
+  version: VERSION
+  js:
+    lib/build/ai-prompt-field.js: { attributes: { type: module }, preprocess: false, minified: true }

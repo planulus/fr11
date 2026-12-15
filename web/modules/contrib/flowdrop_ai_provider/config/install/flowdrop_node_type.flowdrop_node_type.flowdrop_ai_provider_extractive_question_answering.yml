@@ -1,0 +1,37 @@
+id: flowdrop_ai_provider_extractive_question_answering
+label: 'Extractive Question Answering'
+description: 'Extract the answer to a question from a context passage using AI models'
+category: ai
+icon: 'mdi:text-search'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  question:
+    configurable: true
+    connectable: true
+    required: true
+  context:
+    configurable: false
+    connectable: true
+    required: true
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+outputs:
+  answers:
+    exposed: true
+  answer:
+    exposed: true
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - text
+  - question-answering
+  - nlp
+executor_plugin: 'flowdrop_ai_provider:extractive_question_answering'

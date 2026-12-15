@@ -1,0 +1,35 @@
+id: flowdrop_ai_provider_image_to_video
+label: 'Image to Video'
+description: 'AI image to video transformation'
+category: ai
+icon: 'mdi:video-image'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  image:
+    configurable: false
+    connectable: true
+    required: false
+  image_file:
+    configurable: false
+    connectable: true
+    required: false
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+outputs:
+  video_files:
+    exposed: true
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - image
+  - video
+  - generation
+executor_plugin: 'flowdrop_ai_provider:image_to_video'

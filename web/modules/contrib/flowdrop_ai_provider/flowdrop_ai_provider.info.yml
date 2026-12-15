@@ -1,0 +1,17 @@
+name: "FlowDrop AI Provider"
+type: module
+description: "FlowDrop Integration with Drupal AI"
+package: FlowDrop
+core_version_requirement: ^11 || ^12
+dependencies:
+  - ai:ai (>=1.5.0)
+  - ai_agents:ai_agents
+  - flowdrop:flowdrop
+  - flowdrop:flowdrop_node_type
+  - flowdrop:flowdrop_session
+  - flowdrop:flowdrop_interrupt
+
+# Information added by Drupal.org packaging script on 2026-11-30
+version: '2.1.2'
+project: 'flowdrop_ai_provider'
+datestamp: 1796034946

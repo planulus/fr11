@@ -1,0 +1,37 @@
+id: flowdrop_ai_provider_guardrails
+label: 'AI Guardrails'
+description: 'Apply AI guardrail checks to validate or filter text content in workflows'
+category: ai
+icon: 'mdi:shield-check-outline'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  text:
+    configurable: false
+    connectable: true
+    required: true
+  guardrail_set:
+    configurable: true
+    connectable: false
+    required: true
+  mode:
+    configurable: true
+    connectable: false
+    required: false
+    default: input
+outputs:
+  passed:
+    exposed: true
+  text:
+    exposed: true
+  stop_score:
+    exposed: true
+  violation_message:
+    exposed: true
+  results:
+    exposed: false
+tags:
+  - ai
+  - safety
+  - guardrails
+executor_plugin: 'flowdrop_ai_provider:guardrails'

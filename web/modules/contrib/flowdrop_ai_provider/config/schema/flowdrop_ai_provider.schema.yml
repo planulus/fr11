@@ -1,0 +1,12 @@
+ai_chat_processor.configuration.flowdrop_workflow:
+  type: ai_chat_processor.configuration_base
+  mapping:
+    workflow_id:
+      type: string
+      label: FlowDrop Workflow
+      constraints:
+        ConfigExists:
+          prefix: flowdrop_workflow.flowdrop_workflow.
+    remember_conversation:
+      type: boolean
+      label: Remember conversation

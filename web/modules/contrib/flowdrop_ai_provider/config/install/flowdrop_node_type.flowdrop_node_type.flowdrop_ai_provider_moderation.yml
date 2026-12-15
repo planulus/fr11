@@ -1,0 +1,34 @@
+id: flowdrop_ai_provider_moderation
+label: 'Content Moderation'
+description: 'Moderate content for inappropriate or harmful material using AI'
+category: ai
+icon: 'mdi:shield-check'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  text:
+    configurable: false
+    connectable: true
+    required: true
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+outputs:
+  flagged:
+    exposed: true
+  information:
+    exposed: true
+  message:
+    exposed: true
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - moderation
+  - safety
+executor_plugin: 'flowdrop_ai_provider:moderation'

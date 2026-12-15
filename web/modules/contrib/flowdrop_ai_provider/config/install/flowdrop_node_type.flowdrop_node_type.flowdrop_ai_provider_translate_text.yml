@@ -1,0 +1,44 @@
+id: flowdrop_ai_provider_translate_text
+label: 'Translate Text'
+description: 'Translate text between languages using AI models'
+category: ai
+icon: 'mdi:translate'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  text:
+    configurable: false
+    connectable: true
+    required: true
+  target_language:
+    configurable: true
+    connectable: false
+    required: true
+    default: 'en'
+  source_language:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+outputs:
+  translated_text:
+    exposed: true
+  source_language:
+    exposed: true
+  target_language:
+    exposed: true
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - translation
+  - language
+executor_plugin: 'flowdrop_ai_provider:translate_text'

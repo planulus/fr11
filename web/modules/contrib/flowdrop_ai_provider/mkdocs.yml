@@ -1,0 +1,51 @@
+site_name: FlowDrop AI Provider
+site_url: https://project.pages.drupalcode.org/flowdrop_ai_provider
+repo_url: https://git.drupalcode.org/project/flowdrop_ai_provider
+repo_name: drupal/flowdrop_ai_provider
+edit_uri: -/tree/2.x/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.suggest
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.blocks.caption
+  # Mermaid diagrams render from ```mermaid fences. Material bundles
+  # mermaid.js, so no extra package or script is needed.
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+plugins:
+  - search
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Configuration: configuration.md
+  - Usage:
+      - Overview: usage/index.md
+      - Text nodes: usage/text-nodes.md
+      - Media nodes: usage/media-nodes.md
+      - Prompts and guardrails: usage/prompts-and-guardrails.md
+      - Chatbot integration: usage/chatbot.md
+      - Usage and cost: usage/usage-and-cost.md
+  - For Developers:
+      - Overview: developers/index.md
+      - Services: developers/services.md
+      - Writing an AI node processor: developers/node-processors.md
+      - API endpoints: developers/api.md
+  - Security: security.md

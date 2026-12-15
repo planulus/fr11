@@ -1,0 +1,1518 @@
+<?php
+
+/**
+ * @file
+ * PHPStan stubs for ai module classes.
+ */
+
+namespace Drupal\ai\Attribute {
+
+  use Drupal\Core\StringTranslation\TranslatableMarkup;
+
+  /**
+   * Stub for ChatProcessor attribute.
+   */
+  #[\Attribute(\Attribute::TARGET_CLASS)]
+  class ChatProcessor {
+
+    /**
+     * Constructs a ChatProcessor attribute.
+     *
+     * @param string $id
+     *   The plugin ID.
+     * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
+     *   The human-readable name of the plugin.
+     * @param \Drupal\Core\StringTranslation\TranslatableMarkup $description
+     *   A brief description of the plugin.
+     */
+    public function __construct(
+      public readonly string $id,
+      public readonly TranslatableMarkup $label,
+      public readonly TranslatableMarkup $description,
+    ) {}
+
+  }
+
+}
+
+namespace Drupal\ai\Plugin\ChatProcessor {
+
+  use Drupal\Core\Form\FormStateInterface;
+  use Drupal\ai\OperationType\Chat\ChatInput;
+  use Drupal\ai\OperationType\Chat\ChatOutput;
+
+  /**
+   * Stub for ChatProcessorInterface (AI 1.4.x).
+   */
+  interface ChatProcessorInterface {
+
+    public function setInput(ChatInput $input): void;
+
+    public function getInput(): ?ChatInput;
+
+    public function setOutput(ChatOutput $output): void;
+
+    public function getOutput(): ?ChatOutput;
+
+    public function doExecute(): ChatOutput;
+
+    public function execute(): ChatOutput;
+
+    public function setThreadId(string $threadId): void;
+
+    public function getThreadId(): ?string;
+
+    public function setFinished(bool $finished): void;
+
+    public function getFinished(): bool;
+
+    /**
+     * @param array<mixed> $files
+     */
+    public function setInputFiles(array $files): void;
+
+    /**
+     * @return array<mixed>
+     */
+    public function getInputFiles(): array;
+
+    /**
+     * @return array<string>
+     */
+    public function allowedFileExtensions(): array;
+
+    public function allowsImages(): bool;
+
+    public function defaultConfiguration(): array;
+
+    public function buildConfigurationForm(array $form, FormStateInterface $form_state): array;
+
+    public function submitConfigurationForm(array &$form, FormStateInterface $form_state): void;
+
+  }
+
+}
+
+namespace Drupal\ai\Base {
+
+  use Drupal\Component\Plugin\PluginBase;
+  use Drupal\Core\Form\FormStateInterface;
+  use Drupal\ai\OperationType\Chat\ChatInput;
+  use Drupal\ai\OperationType\Chat\ChatOutput;
+  use Drupal\ai\Plugin\ChatProcessor\ChatProcessorInterface;
+
+  /**
+   * Stub for ChatProcessorBase (AI 1.4.x).
+   */
+  abstract class ChatProcessorBase extends PluginBase implements ChatProcessorInterface {
+
+    protected ?ChatInput $input = NULL;
+
+    protected ?ChatOutput $output = NULL;
+
+    protected ?string $threadId = NULL;
+
+    protected bool $finished = TRUE;
+
+    /** @var array<mixed> */
+    protected array $inputFiles = [];
+
+    public function setInput(ChatInput $input): void {
+      $this->input = $input;
+    }
+
+    public function getInput(): ?ChatInput {
+      return $this->input;
+    }
+
+    public function setOutput(ChatOutput $output): void {
+      $this->output = $output;
+    }
+
+    public function getOutput(): ?ChatOutput {
+      return $this->output;
+    }
+
+    public function setThreadId(string $threadId): void {
+      $this->threadId = $threadId;
+    }
+
+    public function getThreadId(): ?string {
+      return $this->threadId;
+    }
+
+    public function setFinished(bool $finished): void {
+      $this->finished = $finished;
+    }
+
+    public function getFinished(): bool {
+      return $this->finished;
+    }
+
+    public function setInputFiles(array $files): void {
+      $this->inputFiles = $files;
+    }
+
+    public function getInputFiles(): array {
+      return $this->inputFiles;
+    }
+
+    public function allowedFileExtensions(): array {
+      return [];
+    }
+
+    public function allowsImages(): bool {
+      return TRUE;
+    }
+
+    public function execute(): ChatOutput {
+      $output = $this->doExecute();
+      $this->setOutput($output);
+      return $output;
+    }
+
+    abstract public function doExecute(): ChatOutput;
+
+    public function getConfiguration(): mixed {
+      return $this->configuration;
+    }
+
+    public function setConfiguration(array $configuration): void {
+      $this->configuration = $configuration;
+    }
+
+    public function defaultConfiguration(): array {
+      return [];
+    }
+
+    public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
+      return $form;
+    }
+
+    public function validateConfigurationForm(array &$form, FormStateInterface $form_state): void {}
+
+    public function submitConfigurationForm(array &$form, FormStateInterface $form_state): void {}
+
+  }
+
+}
+
+namespace Drupal\ai\OperationType\Chat {
+
+  /**
+   * Stub for ChatMessage.
+   */
+  class ChatMessage {
+
+    /**
+     * Constructs a ChatMessage.
+     *
+     * @param string $role
+     *   The message role.
+     * @param string $text
+     *   The message text.
+     * @param array<mixed> $images
+     *   The files/images.
+     */
+    public function __construct(string $role = '', string $text = '', array $images = []) {}
+
+    /**
+     * Gets the role.
+     *
+     * @return string
+     *   The role.
+     */
+    public function getRole(): string {
+      return '';
+    }
+
+    /**
+     * Gets the text.
+     *
+     * @return string
+     *   The text.
+     */
+    public function getText(): string {
+      return '';
+    }
+
+    /**
+     * Converts to array.
+     *
+     * @return array<string, string>
+     *   The message array.
+     */
+    public function toArray(): array {
+      return [];
+    }
+
+    /**
+     * Gets the requested tool calls.
+     *
+     * @return array<\Drupal\ai\OperationType\Chat\Tools\ToolsFunctionOutput>
+     *   The tool calls.
+     */
+    public function getTools(): array {
+      return [];
+    }
+
+    /**
+     * Sets the requested tool calls.
+     *
+     * @param array<\Drupal\ai\OperationType\Chat\Tools\ToolsFunctionOutput> $tools
+     *   The tool calls.
+     */
+    public function setTools(array $tools): void {}
+
+    /**
+     * Sets the tool-call id this (tool-result) message answers.
+     *
+     * @param string $tool_id
+     *   The tool call id.
+     */
+    public function setToolsId(string $tool_id): void {}
+
+  }
+
+  /**
+   * Stub for ChatInput.
+   */
+  class ChatInput implements \Drupal\ai\OperationType\InputInterface {
+
+    /**
+     * Constructs a ChatInput.
+     *
+     * @param array<\Drupal\ai\OperationType\Chat\ChatMessage> $messages
+     *   The messages.
+     */
+    public function __construct(array $messages) {}
+
+    /**
+     * Gets the messages.
+     *
+     * @return array<\Drupal\ai\OperationType\Chat\ChatMessage>
+     *   The messages.
+     */
+    public function getMessages(): array {
+      return [];
+    }
+
+    /**
+     * Sets the tools the model may call.
+     *
+     * @param \Drupal\ai\OperationType\Chat\Tools\ToolsInput $tools
+     *   The tools input.
+     */
+    public function setChatTools(\Drupal\ai\OperationType\Chat\Tools\ToolsInput $tools): void {}
+
+    /**
+     * Sets the hostname filter settings for the response.
+     *
+     * @param \Drupal\ai\Dto\HostnameFilterDto $hostnameFilter
+     *   The hostname filter settings.
+     */
+    public function setHostnameFilter(\Drupal\ai\Dto\HostnameFilterDto $hostnameFilter): void {}
+
+    /**
+     * Gets the hostname filter settings for the response.
+     *
+     * @return \Drupal\ai\Dto\HostnameFilterDto|null
+     *   The hostname filter settings, if set.
+     */
+    public function getHostnameFilter(): ?\Drupal\ai\Dto\HostnameFilterDto {
+      return NULL;
+    }
+
+  }
+
+  /**
+   * Stub for ChatOutput.
+   */
+  class ChatOutput implements \Drupal\ai\OperationType\OutputInterface {
+
+    /**
+     * Constructs a ChatOutput.
+     *
+     * @param \Drupal\ai\OperationType\Chat\ChatMessage $normalized
+     *   The chat message.
+     * @param mixed $rawOutput
+     *   The raw output.
+     * @param mixed $metadata
+     *   The metadata.
+     * @param mixed $tokenUsage
+     *   The token usage.
+     */
+    public function __construct(ChatMessage $normalized, mixed $rawOutput, mixed $metadata, mixed $tokenUsage = NULL) {}
+
+    /**
+     * Gets the normalized message.
+     *
+     * @return \Drupal\ai\OperationType\Chat\ChatMessage
+     *   The message.
+     */
+    public function getNormalized(): ChatMessage {
+      return new ChatMessage();
+    }
+
+    /**
+     * Gets the token usage.
+     *
+     * @return \Drupal\ai\Dto\TokenUsageDto
+     *   The token usage.
+     */
+    public function getTokenUsage(): \Drupal\ai\Dto\TokenUsageDto {
+      return new \Drupal\ai\Dto\TokenUsageDto();
+    }
+
+  }
+
+  /**
+   * Stub for ChatInterface.
+   */
+  interface ChatInterface {
+
+    /**
+     * Performs a chat request.
+     *
+     * @param \Drupal\ai\OperationType\Chat\ChatInput $input
+     *   The chat input.
+     * @param string $model_id
+     *   The model ID.
+     * @param array<string> $tags
+     *   Tags.
+     *
+     * @return \Drupal\ai\OperationType\Chat\ChatOutput
+     *   The chat output.
+     */
+    public function chat(ChatInput $input, string $model_id, array $tags = []): ChatOutput;
+
+  }
+
+}
+
+namespace Drupal\ai\OperationType\Chat\Tools {
+
+  /**
+   * Stub for ToolsInput.
+   */
+  class ToolsInput {
+
+    /**
+     * Constructs a ToolsInput.
+     *
+     * @param array<\Drupal\ai\OperationType\Chat\Tools\ToolsFunctionInput> $functions
+     *   The tool functions.
+     */
+    public function __construct(array $functions) {}
+
+  }
+
+  /**
+   * Stub for ToolsFunctionInput.
+   */
+  class ToolsFunctionInput {
+
+    /**
+     * Constructs a ToolsFunctionInput.
+     *
+     * @param string $name
+     *   The function name.
+     */
+    public function __construct(string $name) {}
+
+    /**
+     * Sets the description.
+     *
+     * @param string $description
+     *   The description.
+     */
+    public function setDescription(string $description): void {}
+
+    /**
+     * Adds a property.
+     *
+     * @param \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput $property
+     *   The property.
+     */
+    public function setProperty(ToolsPropertyInput $property): void {}
+
+  }
+
+  /**
+   * Stub for ToolsPropertyInput.
+   */
+  class ToolsPropertyInput {
+
+    /**
+     * Constructs a ToolsPropertyInput.
+     *
+     * @param string $name
+     *   The property name.
+     * @param array<string, mixed> $definition
+     *   The property definition.
+     */
+    public function __construct(string $name, array $definition) {}
+
+    /**
+     * Sets nested properties.
+     *
+     * @param array<\Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput> $properties
+     *   The nested properties.
+     */
+    public function setProperties(array $properties): void {}
+
+    /**
+     * Sets a custom value.
+     *
+     * @param string $key
+     *   The key.
+     * @param mixed $value
+     *   The value.
+     */
+    public function setCustomValue(string $key, mixed $value): void {}
+
+  }
+
+  /**
+   * Stub for ToolsFunctionOutput.
+   */
+  class ToolsFunctionOutput {
+
+    /**
+     * Constructs a ToolsFunctionOutput.
+     *
+     * @param mixed $function
+     *   The function definition, or NULL.
+     * @param string $tool_id
+     *   The tool call id.
+     * @param array<string, mixed> $arguments
+     *   The arguments.
+     */
+    public function __construct(mixed $function, string $tool_id, array $arguments) {}
+
+    /**
+     * Sets the function name.
+     *
+     * @param string $name
+     *   The name.
+     */
+    public function setName(string $name): void {}
+
+    /**
+     * Gets the function name.
+     *
+     * @return string
+     *   The name.
+     */
+    public function getName(): string {
+      return '';
+    }
+
+    /**
+     * Gets the tool call id.
+     *
+     * @return string
+     *   The tool call id.
+     */
+    public function getToolId(): string {
+      return '';
+    }
+
+    /**
+     * Adds arguments.
+     *
+     * @param array<string, mixed> $arguments
+     *   The arguments keyed by name.
+     */
+    public function addArguments(array $arguments): void {}
+
+    /**
+     * Gets the arguments.
+     *
+     * @return array<\Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult>
+     *   The arguments.
+     */
+    public function getArguments(): array {
+      return [];
+    }
+
+  }
+
+  /**
+   * Stub for ToolsPropertyResult.
+   */
+  class ToolsPropertyResult {
+
+    /**
+     * Gets the argument name.
+     *
+     * @return string
+     *   The name.
+     */
+    public function getName(): string {
+      return '';
+    }
+
+    /**
+     * Gets the argument value.
+     *
+     * @return mixed
+     *   The value.
+     */
+    public function getValue(): mixed {
+      return NULL;
+    }
+
+  }
+
+}
+
+namespace Drupal\ai {
+
+  /**
+   * Stub for AiProviderPluginManager.
+   */
+  class AiProviderPluginManager {
+
+    /**
+     * Creates a provider instance.
+     *
+     * @param string $plugin_id
+     *   The plugin ID.
+     * @param array<string, mixed> $configuration
+     *   Plugin configuration.
+     *
+     * @return mixed
+     *   The provider instance.
+     */
+    public function createInstance($plugin_id, array $configuration = []): mixed {
+      throw new \RuntimeException('Stub');
+    }
+
+    /**
+     * Gets simple provider/model options for a select list.
+     *
+     * @param string $operation_type
+     *   The operation type.
+     * @param bool $empty
+     *   Whether to include an empty option.
+     * @param bool $setup
+     *   Whether to check setup status.
+     * @param array<string, mixed> $capabilities
+     *   Optional capabilities filter.
+     *
+     * @return array<string, string>
+     *   Options keyed by provider__model.
+     */
+    public function getSimpleProviderModelOptions(string $operation_type, bool $empty = TRUE, bool $setup = TRUE, array $capabilities = []): array {
+      return [];
+    }
+
+    /**
+     * Loads a provider from a simple option string.
+     *
+     * @param string $option
+     *   The provider__model option.
+     *
+     * @return mixed
+     *   The provider instance or NULL.
+     */
+    public function loadProviderFromSimpleOption(string $option): mixed {
+      return NULL;
+    }
+
+    /**
+     * Gets the model name from a simple option string.
+     *
+     * @param string $option
+     *   The provider__model option.
+     *
+     * @return string
+     *   The model name.
+     */
+    public function getModelNameFromSimpleOption(string $option): string {
+      return '';
+    }
+
+    /**
+     * Gets the default provider config for an operation type.
+     *
+     * @param string $operation_type
+     *   The operation type.
+     *
+     * @return array<string, mixed>|null
+     *   The default provider config or NULL.
+     */
+    public function getDefaultProviderForOperationType(string $operation_type): ?array {
+      return NULL;
+    }
+
+    /**
+     * Gets all plugin definitions.
+     *
+     * @return array<string, mixed>
+     *   The definitions.
+     */
+    public function getDefinitions(): array {
+      return [];
+    }
+
+    /**
+     * Gets all registered operation types.
+     *
+     * @return array<string, mixed>
+     *   Operation type definitions keyed by id.
+     */
+    public function getOperationTypes(): array {
+      return [];
+    }
+
+  }
+
+}
+
+namespace Drupal\ai\Service\FunctionCalling {
+
+  use Drupal\Component\Plugin\PluginManagerInterface;
+
+  /**
+   * Stub for FunctionCallPluginManager.
+   */
+  class FunctionCallPluginManager implements PluginManagerInterface {
+
+    /**
+     * {@inheritdoc}
+     *
+     * @return array<string, mixed>
+     */
+    public function getDefinitions(): array {
+      return [];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function createInstance($plugin_id, array $configuration = []): mixed {
+      throw new \RuntimeException('Stub');
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function hasDefinition($plugin_id): bool {
+      return FALSE;
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @return array<string, mixed>
+     */
+    public function getDefinition($plugin_id, $exception_on_invalid = TRUE): mixed {
+      return [];
+    }
+
+  }
+
+}
+
+namespace Drupal\ai\OperationType {
+
+  /**
+   * Stub for InputInterface.
+   */
+  interface InputInterface {}
+
+  /**
+   * Stub for OutputInterface.
+   */
+  interface OutputInterface {}
+
+}
+
+namespace Drupal\ai\OperationType\Embeddings {
+
+  /**
+   * Stub for EmbeddingsInput.
+   */
+  class EmbeddingsInput {
+
+    /**
+     * Constructs an EmbeddingsInput.
+     *
+     * @param array<mixed>|string $input
+     *   The input.
+     */
+    public function __construct(array|string $input) {}
+
+  }
+
+}
+
+namespace Drupal\ai\OperationType\ImageToImage {
+
+  /**
+   * Stub for ImageToImageInput.
+   */
+  class ImageToImageInput {
+
+    /**
+     * Constructs an ImageToImageInput.
+     *
+     * @param mixed $image
+     *   The image.
+     * @param string $prompt
+     *   The prompt.
+     */
+    public function __construct(mixed $image, string $prompt = '') {}
+
+  }
+
+}
+
+namespace Drupal\ai\OperationType\GenericType {
+
+  /**
+   * Stub for ImageFile.
+   */
+  class ImageFile {
+
+    /**
+     * Constructs an ImageFile.
+     *
+     * @param string $binaryData
+     *   The binary data.
+     * @param string $mimeType
+     *   The MIME type.
+     * @param string $filename
+     *   The filename.
+     */
+    public function __construct(string $binaryData, string $mimeType, string $filename) {}
+
+    /**
+     * Gets the binary data.
+     *
+     * @return string
+     *   The binary data.
+     */
+    public function getBinaryData(): string {
+      return '';
+    }
+
+    /**
+     * Gets the MIME type.
+     *
+     * @return string
+     *   The MIME type.
+     */
+    public function getMimeType(): string {
+      return '';
+    }
+
+    /**
+     * Gets the filename.
+     *
+     * @return string
+     *   The filename.
+     */
+    public function getFilename(): string {
+      return '';
+    }
+
+    /**
+     * Gets the file as a serializable array.
+     *
+     * @return array{type: string, base64: string, mime_type: string, filename: string}
+     *   The file data.
+     */
+    public function toArray(): array {
+      return ['type' => '', 'base64' => '', 'mime_type' => '', 'filename' => ''];
+    }
+
+  }
+
+  /**
+   * Stub for AudioFile.
+   */
+  class AudioFile {
+
+    /**
+     * Constructs an AudioFile.
+     *
+     * @param string $binaryData
+     *   The binary data.
+     * @param string $mimeType
+     *   The MIME type.
+     * @param string $filename
+     *   The filename.
+     */
+    public function __construct(string $binaryData, string $mimeType, string $filename) {}
+
+    /**
+     * Gets the binary data.
+     *
+     * @return string
+     *   The binary data.
+     */
+    public function getBinaryData(): string {
+      return '';
+    }
+
+    /**
+     * Gets the MIME type.
+     *
+     * @return string
+     *   The MIME type.
+     */
+    public function getMimeType(): string {
+      return '';
+    }
+
+    /**
+     * Gets the filename.
+     *
+     * @return string
+     *   The filename.
+     */
+    public function getFilename(): string {
+      return '';
+    }
+
+    /**
+     * Gets the file as a serializable array.
+     *
+     * @return array{type: string, base64: string, mime_type: string, filename: string}
+     *   The file data.
+     */
+    public function toArray(): array {
+      return ['type' => '', 'base64' => '', 'mime_type' => '', 'filename' => ''];
+    }
+
+  }
+
+}
+
+namespace Drupal\ai\Guardrail\Result {
+
+  /**
+   * Stub for GuardrailResultInterface.
+   */
+  interface GuardrailResultInterface {
+
+    /**
+     * Returns the message associated with the guardrail result.
+     *
+     * @return string
+     *   The message.
+     */
+    public function getMessage(): string;
+
+    /**
+     * Weather the guardrail result is a stop condition.
+     *
+     * @return bool
+     *   TRUE if the result stops processing.
+     */
+    public function stop(): bool;
+
+  }
+
+  /**
+   * Stub for PassResult.
+   */
+  class PassResult implements GuardrailResultInterface {
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getMessage(): string {
+      return '';
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function stop(): bool {
+      return FALSE;
+    }
+
+  }
+
+  /**
+   * Stub for StopResult.
+   */
+  class StopResult implements GuardrailResultInterface {
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getMessage(): string {
+      return '';
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function stop(): bool {
+      return TRUE;
+    }
+
+    /**
+     * Gets the score associated with the stop result.
+     *
+     * @return float
+     *   The score.
+     */
+    public function getScore(): float {
+      return 1.0;
+    }
+
+  }
+
+  /**
+   * Stub for RewriteInputResult.
+   */
+  class RewriteInputResult implements GuardrailResultInterface {
+
+    /**
+     * Gets the rewritten input.
+     *
+     * @return \Drupal\ai\OperationType\InputInterface
+     *   The rewritten input.
+     */
+    public function getRewrittenInput(): \Drupal\ai\OperationType\InputInterface {
+      return new class implements \Drupal\ai\OperationType\InputInterface {};
+    }
+
+  }
+
+  /**
+   * Stub for RewriteOutputResult.
+   */
+  class RewriteOutputResult implements GuardrailResultInterface {
+
+    /**
+     * Gets the rewritten output.
+     *
+     * @return \Drupal\ai\OperationType\OutputInterface
+     *   The rewritten output.
+     */
+    public function getRewrittenOutput(): \Drupal\ai\OperationType\OutputInterface {
+      return new class implements \Drupal\ai\OperationType\OutputInterface {};
+    }
+
+  }
+
+}
+
+namespace Drupal\ai\Guardrail {
+
+  /**
+   * Stub for AiGuardrailInterface.
+   */
+  interface AiGuardrailInterface {
+
+    /**
+     * Returns the translated plugin label.
+     *
+     * @return string
+     *   The label.
+     */
+    public function label(): string;
+
+    /**
+     * Processes input.
+     *
+     * @param \Drupal\ai\OperationType\InputInterface $input
+     *   The input.
+     *
+     * @return \Drupal\ai\Guardrail\Result\GuardrailResultInterface
+     *   The result.
+     */
+    public function processInput(\Drupal\ai\OperationType\InputInterface $input): \Drupal\ai\Guardrail\Result\GuardrailResultInterface;
+
+    /**
+     * Processes output.
+     *
+     * @param \Drupal\ai\OperationType\OutputInterface $output
+     *   The output.
+     *
+     * @return \Drupal\ai\Guardrail\Result\GuardrailResultInterface
+     *   The result.
+     */
+    public function processOutput(\Drupal\ai\OperationType\OutputInterface $output): \Drupal\ai\Guardrail\Result\GuardrailResultInterface;
+
+  }
+
+  /**
+   * Stub for NonDeterministicGuardrailInterface.
+   */
+  interface NonDeterministicGuardrailInterface extends AiGuardrailInterface {
+
+    /**
+     * Sets the AI plugin manager.
+     *
+     * @param \Drupal\ai\AiProviderPluginManager $aiPluginManager
+     *   The AI plugin manager.
+     */
+    public function setAiPluginManager(\Drupal\ai\AiProviderPluginManager $aiPluginManager): void;
+
+    /**
+     * Gets the AI plugin manager.
+     *
+     * @return \Drupal\ai\AiProviderPluginManager
+     *   The AI plugin manager.
+     */
+    public function getAiPluginManager(): \Drupal\ai\AiProviderPluginManager;
+
+  }
+
+  /**
+   * Stub for AiGuardrailRepository.
+   */
+  class AiGuardrailRepository {
+
+    /**
+     * Gets a guardrail set by ID.
+     *
+     * @param string $id
+     *   The ID.
+     *
+     * @return mixed
+     *   The guardrail set or NULL.
+     */
+    public function getGuardrailSetById(string $id): mixed {
+      return NULL;
+    }
+
+    /**
+     * Loads all guardrail sets.
+     *
+     * @return \Drupal\ai\Guardrail\AiGuardrailSetInterface[]
+     *   An array of guardrail set entities.
+     */
+    public function getAllGuardrailSets(): array {
+      return [];
+    }
+
+  }
+
+}
+
+namespace Drupal\ai\OperationType\Decision {
+
+  /**
+   * Stub for DecisionInput.
+   */
+  class DecisionInput {
+
+    /**
+     * Constructs a DecisionInput.
+     *
+     * @param string|array<mixed> $state
+     *   The state to decide on.
+     * @param array<string, mixed> $questions
+     *   The questions keyed by ID.
+     * @param array<mixed> $files
+     *   The attached files.
+     */
+    final public function __construct(string|array $state, array $questions = [], array $files = []) {}
+
+    /**
+     * Gets the questions.
+     *
+     * @return array<string, mixed>
+     *   The questions keyed by ID.
+     */
+    public function getQuestions(): array {}
+
+    /**
+     * Gets the files.
+     *
+     * @return array<mixed>
+     *   The files.
+     */
+    public function getFiles(): array {}
+
+  }
+
+  /**
+   * Stub for DecisionInterface.
+   */
+  interface DecisionInterface {
+
+    /**
+     * Runs a decision.
+     *
+     * @param \Drupal\ai\OperationType\Decision\DecisionInput $input
+     *   The input.
+     * @param string $model_id
+     *   The model ID.
+     * @param array<string> $tags
+     *   The tags.
+     *
+     * @return \Drupal\ai\OperationType\Decision\DecisionOutput
+     *   The output.
+     */
+    public function decision(DecisionInput $input, string $model_id, array $tags = []): DecisionOutput;
+
+  }
+
+  /**
+   * Stub for DecisionOutput.
+   */
+  class DecisionOutput {
+
+    /**
+     * Constructs a DecisionOutput.
+     *
+     * @param \Drupal\ai\OperationType\Decision\DecisionResponse $normalized
+     *   The normalized response.
+     * @param mixed $rawOutput
+     *   The raw output.
+     * @param mixed $metadata
+     *   The metadata.
+     */
+    public function __construct(DecisionResponse $normalized, mixed $rawOutput, mixed $metadata) {}
+
+    /**
+     * Gets the normalized response.
+     *
+     * @return \Drupal\ai\OperationType\Decision\DecisionResponse
+     *   The normalized response.
+     */
+    public function getNormalized(): DecisionResponse {}
+
+    /**
+     * Gets the token usage.
+     *
+     * @return \Drupal\ai\Dto\TokenUsageDto
+     *   The token usage.
+     */
+    public function getTokenUsage(): \Drupal\ai\Dto\TokenUsageDto {}
+
+  }
+
+  /**
+   * Stub for DecisionResponse.
+   */
+  class DecisionResponse {
+
+    /**
+     * Constructs a DecisionResponse.
+     *
+     * @param array<string, \Drupal\ai\OperationType\Decision\Value\AnswerInterface> $answers
+     *   The answers keyed by question ID.
+     * @param string $model
+     *   The model.
+     * @param \Drupal\ai\Dto\TokenUsageDto|null $usage
+     *   The token usage.
+     */
+    public function __construct(array $answers, string $model = '', ?\Drupal\ai\Dto\TokenUsageDto $usage = NULL) {}
+
+    /**
+     * Converts the response to an array.
+     *
+     * @return array<string, mixed>
+     *   The response array.
+     */
+    public function toArray(): array {}
+
+  }
+
+}
+
+namespace Drupal\ai\OperationType\Decision\Value {
+
+  /**
+   * Stub for AnswerInterface.
+   */
+  interface AnswerInterface {}
+
+  /**
+   * Stub for NoulAnswer.
+   */
+  final class NoulAnswer implements AnswerInterface {
+
+    /**
+     * Constructs a NoulAnswer.
+     *
+     * @param float $probability
+     *   The probability.
+     * @param array<mixed> $raw
+     *   The raw answer.
+     */
+    public function __construct(float $probability, array $raw = []) {}
+
+  }
+
+  /**
+   * Stub for ChoiceAnswer.
+   */
+  final class ChoiceAnswer implements AnswerInterface {
+
+    /**
+     * Constructs a ChoiceAnswer.
+     *
+     * @param string $choice
+     *   The choice.
+     * @param array<string, float> $probabilities
+     *   The probability distribution.
+     * @param float $confidence
+     *   The confidence.
+     * @param array<mixed> $raw
+     *   The raw answer.
+     */
+    public function __construct(string $choice, array $probabilities, float $confidence, array $raw = []) {}
+
+  }
+
+}
+
+namespace Drupal\ai\Dto {
+
+  /**
+   * Stub for TokenUsageDto.
+   */
+  class TokenUsageDto {
+
+    /**
+     * Constructs a TokenUsageDto.
+     *
+     * @param int|null $input
+     *   Input tokens.
+     * @param int|null $output
+     *   Output tokens.
+     * @param int|null $total
+     *   Total tokens.
+     * @param int|null $reasoning
+     *   Reasoning tokens.
+     * @param int|null $cached
+     *   Cached tokens.
+     * @param int|null $cachedWrite
+     *   Cache write tokens.
+     * @param int|null $toolUse
+     *   Tool use tokens.
+     */
+    public function __construct(
+      public ?int $input = NULL,
+      public ?int $output = NULL,
+      public ?int $total = NULL,
+      public ?int $reasoning = NULL,
+      public ?int $cached = NULL,
+      public ?int $cachedWrite = NULL,
+      public ?int $toolUse = NULL,
+    ) {}
+
+  }
+
+  /**
+   * Stub for HostnameFilterDto.
+   */
+  class HostnameFilterDto {
+
+    /**
+     * Constructs a HostnameFilterDto.
+     *
+     * @param array|null $allowedDomainNames
+     *   Allowed domain names.
+     * @param bool|null $rewriteLinks
+     *   Whether to rewrite disallowed links instead of removing them.
+     * @param bool|null $fullTrust
+     *   Whether to bypass all filtering.
+     * @param bool|null $plainTextMode
+     *   Whether to treat the input as plain text.
+     */
+    public function __construct(
+      public ?array $allowedDomainNames = NULL,
+      public ?bool $rewriteLinks = NULL,
+      public ?bool $fullTrust = NULL,
+      public ?bool $plainTextMode = NULL,
+    ) {}
+
+  }
+
+}
+
+namespace Drupal\ai\OperationType\AudioToAudio {
+
+  /**
+   * Stub for AudioToAudioInput.
+   */
+  class AudioToAudioInput {
+
+    /**
+     * Constructs an AudioToAudioInput.
+     *
+     * @param \Drupal\ai\OperationType\GenericType\AudioFile $file
+     *   The audio file.
+     */
+    public function __construct(\Drupal\ai\OperationType\GenericType\AudioFile $file) {}
+
+  }
+
+  /**
+   * Stub for AudioToAudioOutput.
+   */
+  class AudioToAudioOutput implements \Drupal\ai\OperationType\OutputInterface {
+
+    /**
+     * Gets the normalized output.
+     *
+     * @return array<mixed>
+     *   The normalized output.
+     */
+    public function getNormalized(): array {
+      return [];
+    }
+
+  }
+
+}
+
+namespace Drupal\ai\Service {
+
+  /**
+   * Stub for AiPromptManager.
+   */
+  class AiPromptManager {
+
+    /**
+     * Gets all prompt types.
+     *
+     * @return array<string, mixed>
+     *   The types.
+     */
+    public function getTypes(): array {
+      return [];
+    }
+
+    /**
+     * Gets prompts by types.
+     *
+     * @param array<string> $types
+     *   The types.
+     *
+     * @return array<string, mixed>
+     *   The prompts.
+     */
+    public function getPromptsByTypes(array $types): array {
+      return [];
+    }
+
+    /**
+     * Creates or updates a prompt using the 'id' as a merge key.
+     *
+     * @param array<string, mixed> $prompt_settings
+     *   The settings to use.
+     *
+     * @return \Drupal\ai\Entity\AiPromptInterface
+     *   The prompt.
+     */
+    public function upsertPrompt(array $prompt_settings): \Drupal\ai\Entity\AiPromptInterface {
+      throw new \RuntimeException('Stub');
+    }
+
+  }
+
+}
+
+namespace Drupal\ai\Entity {
+
+  /**
+   * Stub for AiPromptInterface.
+   */
+  interface AiPromptInterface extends \Drupal\Core\Entity\EntityInterface {
+
+    /**
+     * Gets the prompt text.
+     *
+     * @return string
+     *   The prompt.
+     */
+    public function getPrompt(): string;
+
+  }
+
+  /**
+   * Stub for AiPromptTypeInterface.
+   */
+  interface AiPromptTypeInterface extends \Drupal\Core\Config\Entity\ConfigEntityInterface {
+
+    /**
+     * The entity label.
+     *
+     * @return string
+     *   The label.
+     */
+    public function label(): string;
+
+    /**
+     * Determines the variables for this type.
+     *
+     * @return array<int, array{name: string, help_text: string, required: bool}>
+     *   The variables.
+     */
+    public function getVariables(): array;
+
+  }
+
+}
+
+namespace Drupal\ai\Event {
+
+  use Drupal\Component\EventDispatcher\Event;
+
+  /**
+   * Stub for AiProviderRequestBaseEvent.
+   */
+  abstract class AiProviderRequestBaseEvent extends Event {
+
+    /**
+     * Constructs the event.
+     */
+    public function __construct(
+      protected string $requestThreadId,
+      protected string $providerId,
+      protected string $operationType,
+      protected array $configuration,
+      protected mixed $input,
+      protected string $modelId,
+      protected array $tags = [],
+      protected array $debugData = [],
+      protected array $metadata = [],
+    ) {
+    }
+
+    /**
+     * Gets the tags.
+     *
+     * @return array
+     *   The tags.
+     */
+    public function getTags(): array {
+      return [];
+    }
+
+    /**
+     * Sets the tags, replacing those already set.
+     *
+     * @param array $tags
+     *   The tags.
+     */
+    public function setTags(array $tags): void {
+      $this->tags = $tags;
+    }
+
+  }
+
+  /**
+   * Stub for PreGenerateResponseEvent.
+   */
+  class PreGenerateResponseEvent extends AiProviderRequestBaseEvent {
+
+    const EVENT_NAME = 'ai.pre_generate_response';
+
+  }
+
+}

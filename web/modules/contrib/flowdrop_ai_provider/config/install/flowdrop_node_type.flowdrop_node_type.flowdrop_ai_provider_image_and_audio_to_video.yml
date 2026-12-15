@@ -1,0 +1,44 @@
+id: flowdrop_ai_provider_image_and_audio_to_video
+label: 'Image and Audio to Video'
+description: 'AI image and audio to video transformation'
+category: ai
+icon: 'mdi:video-plus'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  image:
+    configurable: false
+    connectable: true
+    required: false
+  image_file:
+    configurable: false
+    connectable: true
+    required: false
+  audio:
+    configurable: false
+    connectable: true
+    required: false
+  audio_file:
+    configurable: false
+    connectable: true
+    required: false
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+outputs:
+  video_files:
+    exposed: true
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - image
+  - audio
+  - video
+  - generation
+executor_plugin: 'flowdrop_ai_provider:image_and_audio_to_video'

@@ -1,0 +1,40 @@
+id: flowdrop_ai_provider_embeddings
+label: 'Embeddings'
+description: 'Generate vector embeddings from text using AI models'
+category: ai
+icon: 'mdi:vector-polyline'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  text:
+    configurable: false
+    connectable: true
+    required: true
+  texts:
+    configurable: false
+    connectable: true
+    required: false
+    default: []
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+outputs:
+  embeddings:
+    exposed: true
+  dimensions:
+    exposed: false
+  num_texts:
+    exposed: false
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - embeddings
+  - vectors
+  - rag
+executor_plugin: 'flowdrop_ai_provider:embeddings'

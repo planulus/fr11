@@ -1,0 +1,458 @@
+<?php
+
+/**
+ * @file
+ * PHPStan stubs for flowdrop_session module classes.
+ */
+
+namespace Drupal\flowdrop_session\Constants {
+
+  /**
+   * Stub for the SessionStatus backed enum.
+   */
+  enum SessionStatus: string {
+
+    case Idle = 'idle';
+    case Running = 'running';
+    case AwaitingInput = 'awaiting_input';
+    case Completed = 'completed';
+    case Failed = 'failed';
+
+  }
+
+}
+
+namespace Drupal\flowdrop_session\Entity {
+
+  /**
+   * Stub for FlowDropSessionInterface.
+   */
+  interface FlowDropSessionInterface {
+
+    /**
+     * Gets the entity ID.
+     *
+     * @return string|int|null
+     *   The entity ID.
+     */
+    public function id(): string|int|null;
+
+    /**
+     * Gets the session status.
+     *
+     * @return string
+     *   The status.
+     */
+    public function getStatus(): string;
+
+    /**
+     * Gets the session metadata.
+     *
+     * @return array<string, mixed>
+     *   The metadata array.
+     */
+    public function getMetadata(): array;
+
+  }
+
+  /**
+   * Stub for FlowDropSessionMessageInterface.
+   */
+  interface FlowDropSessionMessageInterface {
+
+    /**
+     * Gets the message role.
+     *
+     * @return string
+     *   The role: user, assistant, system, or log.
+     */
+    public function getRole(): string;
+
+    /**
+     * Gets the message content.
+     *
+     * @return string
+     *   The message content.
+     */
+    public function getContent(): string;
+
+    /**
+     * Gets the message metadata.
+     *
+     * @return array<string, mixed>
+     *   The metadata array.
+     */
+    public function getMessageMetadata(): array;
+
+    /**
+     * Gets the message creation timestamp.
+     *
+     * @return int
+     *   The Unix timestamp.
+     */
+    public function getTimestamp(): int;
+
+    /**
+     * Gets the message sequence number within the session.
+     *
+     * @return int
+     *   The sequence number.
+     */
+    public function getSequenceNumber(): int;
+
+    /**
+     * Checks whether this is a user message.
+     *
+     * @return bool
+     *   TRUE for user messages.
+     */
+    public function isUserMessage(): bool;
+
+    /**
+     * Checks whether this is an assistant message.
+     *
+     * @return bool
+     *   TRUE for assistant messages.
+     */
+    public function isAssistantMessage(): bool;
+
+  }
+
+}
+
+namespace Drupal\flowdrop_session\DTO {
+
+  /**
+   * Stub for TurnOptions.
+   */
+  final class TurnOptions {
+
+    /**
+     * Constructs turn options.
+     *
+     * @param bool $wait
+     *   Whether to process the turn inline and wait for a stop.
+     * @param array<string, mixed> $inputs
+     *   Additional named workflow inputs.
+     */
+    public function __construct(
+      public readonly bool $wait = FALSE,
+      public readonly array $inputs = [],
+    ) {}
+
+  }
+
+  /**
+   * Stub for TurnResult.
+   */
+  final class TurnResult {
+
+    public const STATUS_QUEUED = 'queued';
+    public const STATUS_RUNNING = 'running';
+    public const STATUS_COMPLETED = 'completed';
+    public const STATUS_AWAITING_INPUT = 'awaiting_input';
+    public const STATUS_PAUSED = 'paused';
+    public const STATUS_FAILED = 'failed';
+
+    /**
+     * Constructs a turn result.
+     *
+     * @param string $sessionId
+     *   The session id.
+     * @param string $userMessageId
+     *   The user message id.
+     * @param string|null $pipelineId
+     *   The pipeline id, when known.
+     * @param string $status
+     *   One of the STATUS_* constants.
+     * @param array<int, string> $assistantMessageIds
+     *   Assistant message ids written back during the turn.
+     */
+    public function __construct(
+      public readonly string $sessionId,
+      public readonly string $userMessageId,
+      public readonly ?string $pipelineId,
+      public readonly string $status,
+      public readonly array $assistantMessageIds = [],
+    ) {}
+
+  }
+
+}
+
+namespace Drupal\flowdrop_session\Exception {
+
+  /**
+   * Stub for ConcurrentTurnException.
+   */
+  class ConcurrentTurnException extends \RuntimeException {
+
+    /**
+     * Constructs the exception.
+     *
+     * @param string $sessionId
+     *   The session id that refused the turn.
+     */
+    public function __construct(string $sessionId) {
+      parent::__construct($sessionId);
+    }
+
+  }
+
+}
+
+namespace Drupal\flowdrop_session\Room {
+
+  use Drupal\flowdrop_session\Entity\FlowDropSessionInterface;
+  use Drupal\flowdrop_workflow\WorkflowDefinitionInterface;
+
+  /**
+   * Stub for RoomSpec.
+   */
+  final class RoomSpec {
+
+    /**
+     * Starts a spec for a room that runs the given workflow.
+     *
+     * @param \Drupal\flowdrop_workflow\WorkflowDefinitionInterface $workflow
+     *   The workflow.
+     *
+     * @return self
+     *   The spec.
+     */
+    public static function forWorkflow(WorkflowDefinitionInterface $workflow): self {
+      throw new \RuntimeException('Stub');
+    }
+
+    /**
+     * Returns a copy with the given room name.
+     *
+     * @param string|null $name
+     *   The name, or NULL for the workflow's label.
+     *
+     * @return self
+     *   The spec.
+     */
+    public function named(?string $name): self {
+      return $this;
+    }
+
+    /**
+     * Gets the room name.
+     *
+     * @return string|null
+     *   The name, or NULL for the workflow's label.
+     */
+    public function getName(): ?string {
+      return NULL;
+    }
+
+  }
+
+  /**
+   * Stub for MessageQuery.
+   */
+  final class MessageQuery {
+
+    /**
+     * A query for the newest rows.
+     *
+     * @param int $limit
+     *   The number of rows.
+     *
+     * @return self
+     *   The query.
+     */
+    public static function latest(int $limit): self {
+      throw new \RuntimeException('Stub');
+    }
+
+    /**
+     * Returns a copy limited to the given roles.
+     *
+     * @param string ...$roles
+     *   The roles.
+     *
+     * @return self
+     *   The query.
+     */
+    public function roles(string ...$roles): self {
+      return $this;
+    }
+
+    /**
+     * Whether the query takes the newest rows.
+     *
+     * @return bool
+     *   TRUE for a newest-rows window.
+     */
+    public function takesNewest(): bool {
+      return FALSE;
+    }
+
+    /**
+     * Gets the roles the query is limited to.
+     *
+     * @return list<string>
+     *   The roles; empty for all.
+     */
+    public function getRoles(): array {
+      return [];
+    }
+
+  }
+
+  /**
+   * Stub for RoomRepositoryInterface.
+   */
+  interface RoomRepositoryInterface {
+
+    /**
+     * Creates and saves a room.
+     *
+     * @param \Drupal\flowdrop_session\Room\RoomSpec $spec
+     *   What the room is created with.
+     *
+     * @return \Drupal\flowdrop_session\Entity\FlowDropSessionInterface
+     *   The saved room.
+     */
+    public function create(RoomSpec $spec): FlowDropSessionInterface;
+
+  }
+
+  /**
+   * Stub for RoomReaderInterface.
+   */
+  interface RoomReaderInterface {
+
+    /**
+     * Reads the rows a query selects.
+     *
+     * @param \Drupal\flowdrop_session\Entity\FlowDropSessionInterface $room
+     *   The session.
+     * @param \Drupal\flowdrop_session\Room\MessageQuery $query
+     *   The query.
+     *
+     * @return list<\Drupal\flowdrop_session\Entity\FlowDropSessionMessageInterface>
+     *   The rows, ascending by sequence number.
+     */
+    public function read(FlowDropSessionInterface $room, MessageQuery $query): array;
+
+  }
+
+}
+
+namespace Drupal\flowdrop_session\Service {
+
+  use Drupal\flowdrop_session\Entity\FlowDropSessionInterface;
+  use Drupal\flowdrop_session\Entity\FlowDropSessionMessageInterface;
+  use Drupal\flowdrop_workflow\FlowDropWorkflowInterface;
+
+  /**
+   * Stub for SessionService.
+   */
+  class SessionService {
+
+    /**
+     * Creates a new session for a workflow.
+     *
+     * @param \Drupal\flowdrop_workflow\FlowDropWorkflowInterface $workflow
+     *   The workflow entity.
+     * @param string|null $name
+     *   Optional session name.
+     * @param array<string, mixed> $metadata
+     *   Optional metadata.
+     *
+     * @return \Drupal\flowdrop_session\Entity\FlowDropSessionInterface
+     *   The created session entity.
+     */
+    public function createSession(
+      FlowDropWorkflowInterface $workflow,
+      ?string $name = NULL,
+      array $metadata = [],
+    ): FlowDropSessionInterface {
+      throw new \RuntimeException('Stub');
+    }
+
+    /**
+     * Adds a user message to the session.
+     *
+     * @param \Drupal\flowdrop_session\Entity\FlowDropSessionInterface $session
+     *   The session entity.
+     * @param string $content
+     *   The message content.
+     * @param array<string, mixed> $metadata
+     *   Optional metadata.
+     *
+     * @return \Drupal\flowdrop_session\Entity\FlowDropSessionMessageInterface
+     *   The created message entity.
+     */
+    public function addUserMessage(
+      FlowDropSessionInterface $session,
+      string $content,
+      array $metadata = [],
+    ): FlowDropSessionMessageInterface {
+      throw new \RuntimeException('Stub');
+    }
+
+    /**
+     * Gets messages for a session.
+     *
+     * @param int $session_id
+     *   The session ID.
+     * @param int|null $since_timestamp
+     *   Optional timestamp to fetch messages after.
+     * @param int $limit
+     *   Maximum number of messages to return.
+     *
+     * @return array<\Drupal\flowdrop_session\Entity\FlowDropSessionMessageInterface>
+     *   Array of message entities.
+     */
+    public function getMessages(
+      int $session_id,
+      ?int $since_timestamp = NULL,
+      int $limit = 100,
+    ): array {
+      return [];
+    }
+
+  }
+
+  /**
+   * Stub for MessageProcessorInterface.
+   */
+  interface MessageProcessorInterface {
+
+    /**
+     * Processes a session message.
+     *
+     * @param \Drupal\flowdrop_session\Entity\FlowDropSessionMessageInterface $message
+     *   The message to process.
+     */
+    public function processMessage(FlowDropSessionMessageInterface $message): void;
+
+  }
+
+  /**
+   * Stub for SessionTurnServiceInterface.
+   */
+  interface SessionTurnServiceInterface {
+
+    /**
+     * Posts a user message and executes the session's workflow as a turn.
+     *
+     * @param string $sessionId
+     *   The session id.
+     * @param string $content
+     *   The user message content.
+     * @param \Drupal\flowdrop_session\DTO\TurnOptions $options
+     *   The turn options.
+     *
+     * @return \Drupal\flowdrop_session\DTO\TurnResult
+     *   The turn result.
+     */
+    public function executeTurn(string $sessionId, string $content, \Drupal\flowdrop_session\DTO\TurnOptions $options = new \Drupal\flowdrop_session\DTO\TurnOptions()): \Drupal\flowdrop_session\DTO\TurnResult;
+
+  }
+
+}

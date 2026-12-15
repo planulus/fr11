@@ -1,0 +1,16 @@
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - flowdrop_ai_provider
+id: flowdrop
+label: 'FlowDrop Workflow Prompt'
+variables:
+  - name: message
+    help_text: 'The user message or input text'
+    required: false
+  - name: workflowName
+    help_text: 'The name of the current workflow'
+    required: false
+tokens: {}

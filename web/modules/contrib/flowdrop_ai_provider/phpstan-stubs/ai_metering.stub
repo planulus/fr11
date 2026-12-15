@@ -1,0 +1,33 @@
+<?php
+
+/**
+ * @file
+ * PHPStan stubs for ai_metering module classes.
+ */
+
+namespace Drupal\ai_metering\Service {
+
+  /**
+   * Stub for CostCalculatorInterface.
+   */
+  interface CostCalculatorInterface {
+
+    /**
+     * Estimates the USD cost of a provider's token usage.
+     *
+     * @param string $provider_id
+     *   The AI provider plugin ID.
+     * @param string $model_id
+     *   The model identifier.
+     * @param \Drupal\ai\Dto\TokenUsageDto $usage
+     *   The token usage to price.
+     *
+     * @return array{'input': float|null, 'output': float|null, 'cached': float|null, 'cache_write': float|null, 'total': float|null}
+     *   The cost per kind of token and the total. Every value is NULL when
+     *   no price exists for the provider and model.
+     */
+    public function estimateCost(string $provider_id, string $model_id, \Drupal\ai\Dto\TokenUsageDto $usage): array;
+
+  }
+
+}

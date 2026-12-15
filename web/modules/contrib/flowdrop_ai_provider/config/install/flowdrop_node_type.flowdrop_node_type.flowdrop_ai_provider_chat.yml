@@ -1,0 +1,66 @@
+id: flowdrop_ai_provider_chat
+label: 'Chat'
+description: 'AI chat model for conversation and text generation'
+category: ai
+icon: 'mdi:robot'
+plugin_version: '1.1.0'
+enabled: true
+parameters:
+  message:
+    configurable: false
+    connectable: true
+    required: true
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+  operation_type:
+    configurable: true
+    connectable: false
+    required: false
+    default: chat
+  systemPrompt:
+    configurable: true
+    connectable: true
+    required: false
+    default: ''
+  temperature:
+    configurable: true
+    connectable: false
+    required: false
+    default: 0.7
+  maxTokens:
+    configurable: true
+    connectable: false
+    required: false
+    default: 1000
+  plainTextResponse:
+    configurable: true
+    connectable: false
+    required: false
+    default: false
+  history:
+    configurable: false
+    connectable: true
+    required: false
+    default: []
+outputs:
+  response:
+    exposed: true
+  model:
+    exposed: false
+  provider:
+    exposed: false
+  tokens_used:
+    exposed: false
+  usage:
+    exposed: true
+  temperature:
+    exposed: false
+  max_tokens:
+    exposed: false
+tags:
+  - model
+  - ai
+executor_plugin: 'flowdrop_ai_provider:chat'

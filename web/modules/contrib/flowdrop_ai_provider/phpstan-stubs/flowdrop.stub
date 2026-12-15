@@ -1,0 +1,418 @@
+<?php
+
+/**
+ * @file
+ * PHPStan stubs for flowdrop module classes.
+ *
+ * These stubs allow PHPStan to analyze flowdrop_ai_provider in isolation
+ * (e.g., drupal.org CI) without the flowdrop module installed.
+ */
+
+namespace Drupal\flowdrop\Plugin\FlowDropNodeProcessor {
+
+  use Drupal\Component\Plugin\PluginBase;
+
+  /**
+   * Stub for AbstractFlowDropNodeProcessor.
+   */
+  abstract class AbstractFlowDropNodeProcessor extends PluginBase {
+
+    /**
+     * Constructs a node processor.
+     *
+     * @param array<string, mixed> $configuration
+     *   Plugin configuration.
+     * @param string $plugin_id
+     *   Plugin ID.
+     * @param mixed $plugin_definition
+     *   Plugin definition.
+     */
+    public function __construct(array $configuration, $plugin_id, $plugin_definition) {}
+
+    /**
+     * Validates plugin parameters.
+     *
+     * @param array<string, mixed> $params
+     *   The parameters to validate.
+     *
+     * @return \Drupal\flowdrop\DTO\ValidationResult
+     *   The validation result.
+     */
+    public function validateParams(array $params): \Drupal\flowdrop\DTO\ValidationResult {
+      return \Drupal\flowdrop\DTO\ValidationResult::success();
+    }
+
+  }
+
+  /**
+   * Stub for ExecutionContextAwareInterface.
+   */
+  interface ExecutionContextAwareInterface {
+
+    /**
+     * Sets the execution context.
+     *
+     * @param \Drupal\flowdrop\DTO\ExecutionContextDTO $context
+     *   The execution context.
+     */
+    public function setExecutionContext(\Drupal\flowdrop\DTO\ExecutionContextDTO $context): void;
+
+  }
+
+}
+
+namespace Drupal\flowdrop\Controller\Api {
+
+  use Symfony\Component\HttpFoundation\JsonResponse;
+
+  /**
+   * Stub for ApiResponseTrait.
+   */
+  trait ApiResponseTrait {
+
+    /**
+     * Returns a success JSON response.
+     *
+     * @param mixed $data
+     *   Response data.
+     * @param int $status
+     *   HTTP status code.
+     *
+     * @return \Symfony\Component\HttpFoundation\JsonResponse
+     *   The response.
+     */
+    protected function successResponse(mixed $data, int $status = 200): JsonResponse {
+      return new JsonResponse();
+    }
+
+    /**
+     * Returns an error JSON response.
+     *
+     * @param string $message
+     *   Error message.
+     * @param int $status
+     *   HTTP status code.
+     * @param string|null $errorCode
+     *   Machine-readable error code.
+     *
+     * @return \Symfony\Component\HttpFoundation\JsonResponse
+     *   The response.
+     */
+    protected function errorResponse(string $message, int $status = 500, ?string $errorCode = NULL): JsonResponse {
+      return new JsonResponse();
+    }
+
+    /**
+     * Decodes a JSON request body.
+     *
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     *   The HTTP request.
+     *
+     * @return array<string, mixed>
+     *   The decoded request body.
+     */
+    protected function decodeJsonRequest(\Symfony\Component\HttpFoundation\Request $request): array {
+      return [];
+    }
+
+  }
+
+}
+
+namespace Drupal\flowdrop\DTO {
+
+  /**
+   * Stub for ParameterBagInterface.
+   */
+  interface ParameterBagInterface {
+
+    /**
+     * Gets a string parameter.
+     *
+     * @param string $key
+     *   Parameter key.
+     * @param string $default
+     *   Default value.
+     *
+     * @return string
+     *   The value.
+     */
+    public function getString(string $key, string $default = ''): string;
+
+    /**
+     * Gets an array parameter.
+     *
+     * @param string $key
+     *   Parameter key.
+     * @param array<mixed> $default
+     *   Default value.
+     *
+     * @return array<mixed>
+     *   The value.
+     */
+    public function getArray(string $key, array $default = []): array;
+
+    /**
+     * Gets an integer parameter.
+     *
+     * @param string $key
+     *   Parameter key.
+     * @param int $default
+     *   Default value.
+     *
+     * @return int
+     *   The value.
+     */
+    public function getInt(string $key, int $default = 0): int;
+
+    /**
+     * Gets a float parameter.
+     *
+     * @param string $key
+     *   Parameter key.
+     * @param float $default
+     *   Default value.
+     *
+     * @return float
+     *   The value.
+     */
+    public function getFloat(string $key, float $default = 0.0): float;
+
+    /**
+     * Gets a boolean parameter.
+     *
+     * @param string $key
+     *   Parameter key.
+     * @param bool $default
+     *   Default value.
+     *
+     * @return bool
+     *   The value.
+     */
+    public function getBool(string $key, bool $default = FALSE): bool;
+
+    /**
+     * Gets a parameter value.
+     *
+     * @param string $key
+     *   Parameter key.
+     * @param mixed $default
+     *   Default value.
+     *
+     * @return mixed
+     *   The value.
+     */
+    public function get(string $key, mixed $default = NULL): mixed;
+
+  }
+
+  /**
+   * Stub for ValidationResult.
+   */
+  class ValidationResult {
+
+    /**
+     * Creates a failure result.
+     *
+     * @param array<mixed> $errors
+     *   Validation errors.
+     *
+     * @return static
+     *   The result.
+     */
+    public static function failure(array $errors): static {
+      return new static();
+    }
+
+    /**
+     * Creates a success result.
+     *
+     * @return static
+     *   The result.
+     */
+    public static function success(): static {
+      return new static();
+    }
+
+    /**
+     * Creates an error result for a specific field.
+     *
+     * @param string $field
+     *   The field name.
+     * @param string $message
+     *   The error message.
+     *
+     * @return static
+     *   The result.
+     */
+    public static function error(string $field, string $message): static {
+      return new static();
+    }
+
+  }
+
+  /**
+   * Stub for ExecutionContextDTO.
+   */
+  class ExecutionContextDTO {
+
+    /**
+     * Constructs an ExecutionContextDTO.
+     *
+     * @param array<string, mixed> $initialData
+     *   The initial data passed when workflow execution started.
+     * @param string $workflowId
+     *   The workflow ID being executed.
+     * @param string $pipelineId
+     *   The pipeline ID being executed.
+     * @param string $executionId
+     *   The unique execution identifier.
+     * @param string $nodeId
+     *   The id of the node being executed.
+     * @param array<string, mixed> $metadata
+     *   Additional execution metadata.
+     */
+    public function __construct(
+      array $initialData,
+      string $workflowId,
+      string $pipelineId,
+      string $executionId,
+      string $nodeId,
+      array $metadata = [],
+    ) {}
+
+    /**
+     * Gets the node id.
+     *
+     * @return string
+     *   The node id.
+     */
+    public function getNodeId(): string {
+      return '';
+    }
+
+    /**
+     * Gets the unique execution identifier.
+     *
+     * @return string
+     *   The execution ID.
+     */
+    public function getExecutionId(): string {
+      return '';
+    }
+
+    /**
+     * Gets the workflow ID.
+     *
+     * @return string
+     *   The workflow ID.
+     */
+    public function getWorkflowId(): string {
+      return '';
+    }
+
+    /**
+     * Gets the pipeline ID.
+     *
+     * @return string|null
+     *   The pipeline ID.
+     */
+    public function getPipelineId(): ?string {
+      return NULL;
+    }
+
+    /**
+     * Gets metadata.
+     *
+     * @return array<string, mixed>
+     *   The metadata.
+     */
+    public function getMetadata(): array {
+      return [];
+    }
+
+  }
+
+}
+
+namespace Drupal\flowdrop_workflow {
+
+  /**
+   * Stub for WorkflowDefinitionInterface.
+   */
+  interface WorkflowDefinitionInterface {}
+
+  /**
+   * Stub for FlowDropWorkflowInterface.
+   */
+  interface FlowDropWorkflowInterface extends WorkflowDefinitionInterface {
+
+    /**
+     * Gets the entity ID.
+     *
+     * @return string|int|null
+     *   The entity ID.
+     */
+    public function id(): string|int|null;
+
+    /**
+     * Gets the entity label.
+     *
+     * @return string|\Drupal\Core\StringTranslation\TranslatableMarkup|null
+     *   The entity label.
+     */
+    public function label(): string|\Drupal\Core\StringTranslation\TranslatableMarkup|null;
+
+  }
+
+}
+
+namespace Drupal\flowdrop_node_type {
+
+  /**
+   * Stub for FlowDropNodeTypeInterface.
+   */
+  interface FlowDropNodeTypeInterface extends \Drupal\Core\Entity\EntityInterface {
+
+    /**
+     * Gets the executor plugin ID.
+     *
+     * @return string
+     *   The executor plugin ID.
+     */
+    public function getExecutorPlugin(): string;
+
+  }
+
+}
+
+namespace Drupal\flowdrop\Attribute {
+
+  /**
+   * Stub for FlowDropNodeProcessor attribute.
+   */
+  #[\Attribute(\Attribute::TARGET_CLASS)]
+  class FlowDropNodeProcessor {
+
+    /**
+     * Constructs a FlowDropNodeProcessor attribute.
+     *
+     * @param string $id
+     *   Plugin ID.
+     * @param mixed $label
+     *   Plugin label.
+     * @param string $description
+     *   Plugin description.
+     * @param string $version
+     *   Plugin version.
+     */
+    public function __construct(
+      public readonly string $id,
+      public readonly mixed $label = '',
+      public readonly string $description = '',
+      public readonly string $version = '',
+    ) {}
+
+  }
+
+}

@@ -1,0 +1,47 @@
+id: flowdrop_ai_provider_decision
+label: 'Decision'
+description: 'Answer typed questions (true/false, choice, score) about a state with probabilities using AI models'
+category: ai
+icon: 'mdi:scale-balance'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  state:
+    configurable: false
+    connectable: true
+    required: true
+  questions:
+    configurable: true
+    connectable: true
+    required: true
+    default: []
+  image_file:
+    configurable: false
+    connectable: true
+    required: false
+  image_url:
+    configurable: true
+    connectable: true
+    required: false
+    default: ''
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+outputs:
+  answers:
+    exposed: true
+  usage:
+    exposed: false
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - decision
+  - classification
+  - judgment
+executor_plugin: 'flowdrop_ai_provider:decision'

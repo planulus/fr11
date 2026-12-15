@@ -1,0 +1,9 @@
+services:
+  # FlowdropAiProviderMeteringServiceProvider replaces the cost calculator of
+  # flowdrop_ai_provider with one priced by AI Metering.
+
+  # Maps the run tag of a FlowDrop AI call to the context AI Metering groups by.
+  flowdrop_ai_provider_metering.aim_context_subscriber:
+    class: Drupal\flowdrop_ai_provider_metering\EventSubscriber\AimContextSubscriber
+    tags:
+      - { name: event_subscriber }

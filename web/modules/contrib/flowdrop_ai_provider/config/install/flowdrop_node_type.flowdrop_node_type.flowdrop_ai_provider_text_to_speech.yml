@@ -1,0 +1,39 @@
+id: flowdrop_ai_provider_text_to_speech
+label: 'Text to Speech'
+description: 'Convert text to speech using AI models'
+category: ai
+icon: 'mdi:volume-high'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  text:
+    configurable: false
+    connectable: true
+    required: true
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+  voice:
+    configurable: true
+    connectable: false
+    required: false
+    default: 'default'
+outputs:
+  audio_files:
+    exposed: true
+  voice:
+    exposed: false
+  text:
+    exposed: false
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - tts
+  - audio
+executor_plugin: 'flowdrop_ai_provider:text_to_speech'

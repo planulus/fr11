@@ -1,0 +1,13 @@
+name: "FlowDrop AI Provider Metering"
+type: module
+description: "Adds an estimated cost, priced by AI Metering, to the usage of the FlowDrop AI Provider nodes."
+package: FlowDrop
+core_version_requirement: ^11 || ^12
+dependencies:
+  - flowdrop_ai_provider:flowdrop_ai_provider
+  - ai_metering:ai_metering (>=1.1.0)
+
+# Information added by Drupal.org packaging script on 2026-11-30
+version: '2.1.2'
+project: 'flowdrop_ai_provider'
+datestamp: 1796034946

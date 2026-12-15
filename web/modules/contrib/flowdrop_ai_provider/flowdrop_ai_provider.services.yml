@@ -1,0 +1,66 @@
+services:
+  flowdrop_ai_provider.model_service:
+    class: Drupal\flowdrop_ai_provider\Service\AiModelService
+    arguments: ['@logger.factory', '@ai.provider', '@cache.default']
+
+  flowdrop_ai_provider.operation_availability:
+    class: Drupal\flowdrop_ai_provider\Service\AiOperationAvailability
+    arguments: ['@flowdrop_ai_provider.model_service']
+
+  # Hides node types whose operation type has no configured provider from the
+  # editor sidebar. FlowDrop invokes no alter hook on that list, so the JSON
+  # response is filtered on the way out.
+  flowdrop_ai_provider.node_list_filter_subscriber:
+    class: Drupal\flowdrop_ai_provider\EventSubscriber\NodeListFilterSubscriber
+    arguments: ['@flowdrop_ai_provider.operation_availability']
+    tags:
+      - { name: event_subscriber }
+
+  flowdrop_ai_provider.ai_prompt_resolver:
+    class: Drupal\flowdrop_ai_provider\Service\AiPromptResolver
+    arguments: ['@entity_type.manager']
+
+  # The drupal/ai-backed reasoning implementation. Overrides core's null
+  # reasoner (flowdrop.chat_reasoner) so a Reason node gains a real backend once
+  # this module is installed.
+  flowdrop.chat_reasoner:
+    class: Drupal\flowdrop_ai_provider\Service\Reasoning\ChatReasoner
+    arguments: ['@flowdrop_ai_provider.model_service', '@ai.provider']
+
+  # Prices the usage of an AI node. The null calculator prices nothing; a
+  # module that knows model prices replaces this service.
+  flowdrop_ai_provider.cost_calculator:
+    class: Drupal\flowdrop_ai_provider\Cost\NullCostCalculator
+  Drupal\flowdrop_ai_provider\Cost\CostCalculatorInterface: '@flowdrop_ai_provider.cost_calculator'
+
+  logger.channel.flowdrop_ai_provider:
+    parent: logger.channel_base
+    arguments: ['flowdrop_ai_provider']
+
+  flowdrop_ai_provider.token_usage:
+    class: Drupal\flowdrop_ai_provider\Service\TokenUsageBuilder
+    arguments: ['@flowdrop_ai_provider.cost_calculator', '@logger.channel.flowdrop_ai_provider']
+
+  flowdrop_ai_provider.route_subscriber:
+    class: Drupal\flowdrop_ai_provider\Routing\AiSettingsRouteSubscriber
+    tags:
+      - { name: event_subscriber }
+
+  flowdrop_ai_provider.secure_file_loader:
+    class: Drupal\flowdrop_ai_provider\Service\SecureFileLoader
+    arguments: ['@http_client', '@file_system']
+
+  flowdrop_ai_provider.ai_prompt_system_prompt_subscriber:
+    class: Drupal\flowdrop_ai_provider\EventSubscriber\AiPromptSystemPromptSubscriber
+    arguments: ['@flowdrop_ai_provider.ai_prompt_resolver', '@entity_type.manager']
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\flowdrop_ai_provider\Hook\EntityHooks:
+    arguments:
+      - '@flowdrop_ai_provider.ai_prompt_resolver'
+
+  Drupal\flowdrop_ai_provider\Hook\AiProviderHooks:
+    arguments:
+      - '@flowdrop_ai_provider.operation_availability'
+      - '@extension.path.resolver'

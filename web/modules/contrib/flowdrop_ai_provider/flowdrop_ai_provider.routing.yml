@@ -1,0 +1,70 @@
+# FlowDrop AI Provider API Routes
+
+flowdrop_ai_provider.api.ai_prompts.list:
+  path: "/api/flowdrop/ai-prompts"
+  defaults:
+    _controller: '\Drupal\flowdrop_ai_provider\Controller\Api\AiPromptApiController::listPrompts'
+  requirements:
+    _permission: "administer flowdrop"
+  methods: [GET]
+  options:
+    no_cache: TRUE
+
+flowdrop_ai_provider.api.ai_prompts.create:
+  path: "/api/flowdrop/ai-prompts"
+  defaults:
+    _controller: '\Drupal\flowdrop_ai_provider\Controller\Api\AiPromptApiController::createPrompt'
+  requirements:
+    _permission: "administer flowdrop"
+  methods: [POST]
+
+flowdrop_ai_provider.api.ai_prompts.autocomplete:
+  path: "/api/flowdrop/ai-prompts/autocomplete"
+  defaults:
+    _controller: '\Drupal\flowdrop_ai_provider\Controller\Api\AiPromptApiController::autocompletePrompts'
+  requirements:
+    _permission: "administer flowdrop"
+  methods: [GET]
+  options:
+    no_cache: TRUE
+
+flowdrop_ai_provider.api.ai_prompt_types.list:
+  path: "/api/flowdrop/ai-prompt-types"
+  defaults:
+    _controller: '\Drupal\flowdrop_ai_provider\Controller\Api\AiPromptApiController::listPromptTypes'
+  requirements:
+    _permission: "administer flowdrop"
+  methods: [GET]
+  options:
+    no_cache: TRUE
+
+flowdrop_ai_provider.api.guardrail_sets.autocomplete:
+  path: "/api/flowdrop/guardrail-sets/autocomplete"
+  defaults:
+    _controller: '\Drupal\flowdrop_ai_provider\Controller\Api\GuardrailSetApiController::autocompleteGuardrailSets'
+  requirements:
+    _permission: "administer flowdrop"
+  methods: [GET]
+  options:
+    no_cache: TRUE
+
+flowdrop_ai_provider.api.ai_provider.schema:
+  path: "/api/flowdrop/ai-provider/config-schema"
+  defaults:
+    _controller: '\Drupal\flowdrop_ai_provider\Controller\Api\AiProviderSchemaController::schema'
+  methods: [GET]
+  requirements:
+    _permission: "administer flowdrop"
+  options:
+    _format: json
+    no_cache: TRUE
+
+flowdrop_ai_provider.api.guardrail_sets.detail:
+  path: "/api/flowdrop/guardrail-sets/{guardrail_set_id}"
+  defaults:
+    _controller: '\Drupal\flowdrop_ai_provider\Controller\Api\GuardrailSetApiController::getGuardrailSet'
+  requirements:
+    _permission: "administer flowdrop"
+  methods: [GET]
+  options:
+    no_cache: TRUE

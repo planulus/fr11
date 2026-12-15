@@ -1,0 +1,682 @@
+<?php
+
+/**
+ * @file
+ * Install, update, and uninstall functions for flowdrop_ai_provider.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Component\Serialization\Yaml;
+use Drupal\Core\Config\Entity\ConfigEntityInterface;
+
+/**
+ * Rename chat_model node type to flowdrop_ai_provider_chat.
+ */
+function flowdrop_ai_provider_update_10001(): string {
+  $config_factory = \Drupal::configFactory();
+  $updated_workflows = 0;
+  $node_type_renamed = FALSE;
+
+  // 1. Rename the node type config entity:
+  // flowdrop_ai_provider_chat_model → flowdrop_ai_provider_chat.
+  $old_config_name = 'flowdrop_node_type.flowdrop_node_type.flowdrop_ai_provider_chat_model';
+  $new_config_name = 'flowdrop_node_type.flowdrop_node_type.flowdrop_ai_provider_chat';
+  $old_config = $config_factory->getEditable($old_config_name);
+
+  if (!$old_config->isNew()) {
+    $data = $old_config->getRawData();
+    $data['id'] = 'flowdrop_ai_provider_chat';
+    $data['executor_plugin'] = 'flowdrop_ai_provider:chat';
+
+    // Create new config with updated ID.
+    $new_config = $config_factory->getEditable($new_config_name);
+    foreach ($data as $key => $value) {
+      $new_config->set($key, $value);
+    }
+    $new_config->save();
+
+    // Delete old config.
+    $old_config->delete();
+    $node_type_renamed = TRUE;
+  }
+
+  // 2. Update all workflow config entities that reference the old node type.
+  $old_executor_plugin = 'flowdrop_ai_provider:chat_model';
+  $new_executor_plugin = 'flowdrop_ai_provider:chat';
+  $old_node_type_id = 'flowdrop_ai_provider_chat_model';
+  $new_node_type_id = 'flowdrop_ai_provider_chat';
+
+  foreach ($config_factory->listAll('flowdrop_workflow.flowdrop_workflow.') as $config_name) {
+    $config = $config_factory->getEditable($config_name);
+    $nodes = $config->get('nodes');
+    $edges = $config->get('edges');
+
+    if (!is_array($nodes)) {
+      continue;
+    }
+
+    $changed = FALSE;
+    $node_id_map = [];
+
+    foreach ($nodes as &$node) {
+      // Fix executor_plugin.
+      $executor = $node['data']['metadata']['executor_plugin'] ?? '';
+      if ($executor === $old_executor_plugin) {
+        $node['data']['metadata']['executor_plugin'] = $new_executor_plugin;
+        $changed = TRUE;
+      }
+
+      // Fix metadata.id.
+      if (($node['data']['metadata']['id'] ?? '') === $old_node_type_id) {
+        $node['data']['metadata']['id'] = $new_node_type_id;
+        $changed = TRUE;
+      }
+
+      // Fix node id (e.g., "flowdrop_ai_provider_chat_model.1" →
+      // "flowdrop_ai_provider_chat.1").
+      $node_id = $node['id'] ?? '';
+      if (str_starts_with($node_id, $old_node_type_id . '.')) {
+        $suffix = substr($node_id, strlen($old_node_type_id));
+        $new_node_id = $new_node_type_id . $suffix;
+        $node_id_map[$node_id] = $new_node_id;
+        $node['id'] = $new_node_id;
+        if (isset($node['data']['nodeId'])) {
+          $node['data']['nodeId'] = $new_node_id;
+        }
+        $changed = TRUE;
+      }
+    }
+    unset($node);
+
+    // Fix edge references (source, target, handles, edge ID).
+    if (!empty($node_id_map) && is_array($edges)) {
+      foreach ($edges as &$edge) {
+        foreach ($node_id_map as $old_node_id => $new_node_id) {
+          if (($edge['source'] ?? '') === $old_node_id) {
+            $edge['source'] = $new_node_id;
+            $changed = TRUE;
+          }
+          if (($edge['target'] ?? '') === $old_node_id) {
+            $edge['target'] = $new_node_id;
+            $changed = TRUE;
+          }
+          if (isset($edge['sourceHandle']) && str_starts_with($edge['sourceHandle'], $old_node_id . '-')) {
+            $edge['sourceHandle'] = $new_node_id . substr($edge['sourceHandle'], strlen($old_node_id));
+            $changed = TRUE;
+          }
+          if (isset($edge['targetHandle']) && str_starts_with($edge['targetHandle'], $old_node_id . '-')) {
+            $edge['targetHandle'] = $new_node_id . substr($edge['targetHandle'], strlen($old_node_id));
+            $changed = TRUE;
+          }
+          if (isset($edge['id'])) {
+            $new_edge_id = str_replace($old_node_id, $new_node_id, $edge['id']);
+            if ($new_edge_id !== $edge['id']) {
+              $edge['id'] = $new_edge_id;
+              $changed = TRUE;
+            }
+          }
+        }
+      }
+      unset($edge);
+    }
+
+    if ($changed) {
+      $config->set('nodes', $nodes);
+      if (is_array($edges)) {
+        $config->set('edges', $edges);
+      }
+      $config->save();
+      $updated_workflows++;
+    }
+  }
+
+  $messages = [];
+  if ($node_type_renamed) {
+    $messages[] = 'Renamed node type flowdrop_ai_provider_chat_model to flowdrop_ai_provider_chat.';
+  }
+  if ($updated_workflows > 0) {
+    $messages[] = "Updated {$updated_workflows} workflow(s) with new chat plugin ID.";
+  }
+
+  return !empty($messages) ? implode(' ', $messages) : 'No changes needed.';
+}
+
+/**
+ * Migrate node type configs to beta schema with namespaced plugin IDs.
+ *
+ * Renames 8 bare-ID config entities to prefixed IDs, updates executor_plugin
+ * to namespaced format, removes obsolete color/version/config keys, adds
+ * plugin_version and parameters, and updates workflow references.
+ */
+function flowdrop_ai_provider_update_10002(): string {
+  $config_factory = \Drupal::configFactory();
+  $renamed = 0;
+  $updated_workflows = 0;
+
+  // Map of old bare IDs to new prefixed IDs.
+  $renames = [
+    'embeddings' => 'flowdrop_ai_provider_embeddings',
+    'image_classification' => 'flowdrop_ai_provider_image_classification',
+    'image_to_image' => 'flowdrop_ai_provider_image_to_image',
+    'moderation' => 'flowdrop_ai_provider_moderation',
+    'speech_to_text' => 'flowdrop_ai_provider_speech_to_text',
+    'text_to_image' => 'flowdrop_ai_provider_text_to_image',
+    'text_to_speech' => 'flowdrop_ai_provider_text_to_speech',
+    'translate_text' => 'flowdrop_ai_provider_translate_text',
+  ];
+
+  // Obsolete keys to remove from config data.
+  $obsolete_keys = ['color', 'version', 'config'];
+
+  foreach ($renames as $old_id => $new_id) {
+    $old_config_name = "flowdrop_node_type.flowdrop_node_type.{$old_id}";
+    $new_config_name = "flowdrop_node_type.flowdrop_node_type.{$new_id}";
+    $old_config = $config_factory->getEditable($old_config_name);
+
+    if ($old_config->isNew()) {
+      continue;
+    }
+
+    $data = $old_config->getRawData();
+    $data['id'] = $new_id;
+    $data['executor_plugin'] = "flowdrop_ai_provider:{$old_id}";
+    $data['plugin_version'] = '1.0.0';
+    $data['parameters'] = [];
+
+    // Remove obsolete keys.
+    foreach ($obsolete_keys as $key) {
+      unset($data[$key]);
+    }
+
+    // Create new config entity.
+    $new_config = $config_factory->getEditable($new_config_name);
+    foreach ($data as $key => $value) {
+      $new_config->set($key, $value);
+    }
+    $new_config->save();
+
+    // Delete old config entity.
+    $old_config->delete();
+    $renamed++;
+  }
+
+  // Also clean up the chat config (remove obsolete keys if present).
+  $chat_config_name = 'flowdrop_node_type.flowdrop_node_type.flowdrop_ai_provider_chat';
+  $chat_config = $config_factory->getEditable($chat_config_name);
+  if (!$chat_config->isNew()) {
+    $changed = FALSE;
+    foreach ($obsolete_keys as $key) {
+      if ($chat_config->get($key) !== NULL) {
+        $chat_config->clear($key);
+        $changed = TRUE;
+      }
+    }
+    if ($chat_config->get('plugin_version') === NULL) {
+      $chat_config->set('plugin_version', '1.0.0');
+      $changed = TRUE;
+    }
+    if ($chat_config->get('parameters') === NULL) {
+      $chat_config->set('parameters', []);
+      $changed = TRUE;
+    }
+    if ($changed) {
+      $chat_config->save();
+    }
+  }
+
+  // Update workflow references from bare IDs to namespaced format.
+  foreach ($config_factory->listAll('flowdrop_workflow.flowdrop_workflow.') as $config_name) {
+    $config = $config_factory->getEditable($config_name);
+    $nodes = $config->get('nodes');
+    $edges = $config->get('edges');
+
+    if (!is_array($nodes)) {
+      continue;
+    }
+
+    $changed = FALSE;
+    $node_id_map = [];
+
+    foreach ($nodes as &$node) {
+      // Fix executor_plugin (bare ID → namespaced).
+      $executor = $node['data']['metadata']['executor_plugin'] ?? '';
+      if (isset($renames[$executor])) {
+        $node['data']['metadata']['executor_plugin'] = "flowdrop_ai_provider:{$executor}";
+        $changed = TRUE;
+      }
+
+      // Fix metadata.id (bare ID → prefixed).
+      $metadata_id = $node['data']['metadata']['id'] ?? '';
+      if (isset($renames[$metadata_id])) {
+        $node['data']['metadata']['id'] = $renames[$metadata_id];
+        $changed = TRUE;
+      }
+
+      // Fix node id (e.g., "embeddings.1" →
+      // "flowdrop_ai_provider_embeddings.1").
+      $node_id = $node['id'] ?? '';
+      foreach ($renames as $old_id => $new_id) {
+        if (str_starts_with($node_id, $old_id . '.')) {
+          $suffix = substr($node_id, strlen($old_id));
+          $new_node_id = $new_id . $suffix;
+          $node_id_map[$node_id] = $new_node_id;
+          $node['id'] = $new_node_id;
+          if (isset($node['data']['nodeId'])) {
+            $node['data']['nodeId'] = $new_node_id;
+          }
+          $changed = TRUE;
+          break;
+        }
+      }
+    }
+    unset($node);
+
+    // Fix edge references (source, target, handles, edge ID).
+    if (!empty($node_id_map) && is_array($edges)) {
+      foreach ($edges as &$edge) {
+        foreach ($node_id_map as $old_node_id => $new_node_id) {
+          if (($edge['source'] ?? '') === $old_node_id) {
+            $edge['source'] = $new_node_id;
+            $changed = TRUE;
+          }
+          if (($edge['target'] ?? '') === $old_node_id) {
+            $edge['target'] = $new_node_id;
+            $changed = TRUE;
+          }
+          if (isset($edge['sourceHandle']) && str_starts_with($edge['sourceHandle'], $old_node_id . '-')) {
+            $edge['sourceHandle'] = $new_node_id . substr($edge['sourceHandle'], strlen($old_node_id));
+            $changed = TRUE;
+          }
+          if (isset($edge['targetHandle']) && str_starts_with($edge['targetHandle'], $old_node_id . '-')) {
+            $edge['targetHandle'] = $new_node_id . substr($edge['targetHandle'], strlen($old_node_id));
+            $changed = TRUE;
+          }
+          if (isset($edge['id'])) {
+            $new_edge_id = str_replace($old_node_id, $new_node_id, $edge['id']);
+            if ($new_edge_id !== $edge['id']) {
+              $edge['id'] = $new_edge_id;
+              $changed = TRUE;
+            }
+          }
+        }
+      }
+      unset($edge);
+    }
+
+    if ($changed) {
+      $config->set('nodes', $nodes);
+      if (is_array($edges)) {
+        $config->set('edges', $edges);
+      }
+      $config->save();
+      $updated_workflows++;
+    }
+  }
+
+  $messages = [];
+  if ($renamed > 0) {
+    $messages[] = "Renamed {$renamed} node type config(s) to use module-prefixed IDs.";
+  }
+  if ($updated_workflows > 0) {
+    $messages[] = "Updated {$updated_workflows} workflow(s) with namespaced plugin IDs.";
+  }
+
+  return !empty($messages) ? implode(' ', $messages) : 'No changes needed.';
+}
+
+/**
+ * Move all flowdrop_ai_provider node types from "model" category to "ai".
+ */
+function flowdrop_ai_provider_update_10003(): string {
+  $config_factory = \Drupal::configFactory();
+  $updated = 0;
+
+  $node_type_ids = [
+    'flowdrop_ai_provider_audio_to_audio',
+    'flowdrop_ai_provider_chat',
+    'flowdrop_ai_provider_embeddings',
+    'flowdrop_ai_provider_guardrails',
+    'flowdrop_ai_provider_image_and_audio_to_video',
+    'flowdrop_ai_provider_image_classification',
+    'flowdrop_ai_provider_image_to_image',
+    'flowdrop_ai_provider_image_to_video',
+    'flowdrop_ai_provider_moderation',
+    'flowdrop_ai_provider_simple_chat',
+    'flowdrop_ai_provider_speech_to_speech',
+    'flowdrop_ai_provider_speech_to_text',
+    'flowdrop_ai_provider_text_to_image',
+    'flowdrop_ai_provider_text_to_speech',
+    'flowdrop_ai_provider_translate_text',
+  ];
+
+  foreach ($node_type_ids as $id) {
+    $config = $config_factory->getEditable("flowdrop_node_type.flowdrop_node_type.{$id}");
+    if (!$config->isNew() && $config->get('category') !== 'ai') {
+      $config->set('category', 'ai')->save();
+      $updated++;
+    }
+  }
+
+  return $updated > 0
+    ? "Moved {$updated} node type(s) from 'model' category to 'ai'."
+    : 'No changes needed.';
+}
+
+/**
+ * Add mandatory primary inputs and outputs on all AI provider node types.
+ */
+function flowdrop_ai_provider_update_10004(): string {
+  $config_factory = \Drupal::configFactory();
+  $updated = 0;
+
+  // Maps node type ID → parameters to set and outputs to expose.
+  $definitions = [
+    'flowdrop_ai_provider_chat' => [
+      'parameters' => [
+        'message'      => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'model'        => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+        'systemPrompt' => ['configurable' => TRUE, 'connectable' => TRUE, 'required' => FALSE, 'default' => ''],
+        'temperature'  => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => 0.7],
+        'maxTokens'    => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => 1000],
+        'history'      => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => FALSE, 'default' => []],
+      ],
+      'outputs' => [
+        'response' => TRUE,
+        'model' => FALSE,
+        'provider' => FALSE,
+        'tokens_used' => FALSE,
+        'temperature' => FALSE,
+        'max_tokens' => FALSE,
+      ],
+    ],
+    'flowdrop_ai_provider_embeddings' => [
+      'parameters' => [
+        'text'  => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'texts' => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => FALSE, 'default' => []],
+        'model' => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+      ],
+      'outputs' => ['embeddings' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+    'flowdrop_ai_provider_moderation' => [
+      'parameters' => [
+        'text'  => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'model' => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+      ],
+      'outputs' => ['flagged' => TRUE, 'results' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+    'flowdrop_ai_provider_text_to_speech' => [
+      'parameters' => [
+        'text'  => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'model' => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+        'voice' => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => 'default'],
+      ],
+      'outputs' => ['audio' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+    'flowdrop_ai_provider_translate_text' => [
+      'parameters' => [
+        'text'            => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'target_language' => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => TRUE, 'default' => 'en'],
+        'source_language' => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+        'model'           => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+      ],
+      'outputs' => ['translated_text' => TRUE, 'source_language' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+    'flowdrop_ai_provider_text_to_image' => [
+      'parameters' => [
+        'prompt'     => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'model'      => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+        'width'      => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => 512],
+        'height'     => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => 512],
+        'num_images' => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => 1],
+      ],
+      'outputs' => ['images' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+    'flowdrop_ai_provider_image_to_image' => [
+      'parameters' => [
+        'image_file' => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'prompt'     => ['configurable' => TRUE, 'connectable' => TRUE, 'required' => FALSE, 'default' => ''],
+        'model'      => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+        'strength'   => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => 0.8],
+      ],
+      'outputs' => ['image' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+    'flowdrop_ai_provider_image_to_video' => [
+      'parameters' => [
+        'image_file' => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'model'      => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+      ],
+      'outputs' => ['video' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+    'flowdrop_ai_provider_image_and_audio_to_video' => [
+      'parameters' => [
+        'image_file' => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'audio_file' => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'model'      => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+      ],
+      'outputs' => ['video' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+    'flowdrop_ai_provider_image_classification' => [
+      'parameters' => [
+        'image_file' => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'labels'     => ['configurable' => TRUE, 'connectable' => TRUE, 'required' => FALSE, 'default' => []],
+        'model'      => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+      ],
+      'outputs' => ['classifications' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+    'flowdrop_ai_provider_speech_to_text' => [
+      'parameters' => [
+        'audio_file' => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'model'      => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+        'language'   => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+      ],
+      'outputs' => ['text' => TRUE, 'language' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+    'flowdrop_ai_provider_audio_to_audio' => [
+      'parameters' => [
+        'audio_file' => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'model'      => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+      ],
+      'outputs' => ['audio' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+    'flowdrop_ai_provider_speech_to_speech' => [
+      'parameters' => [
+        'audio_file' => ['configurable' => FALSE, 'connectable' => TRUE, 'required' => TRUE],
+        'model'      => ['configurable' => TRUE, 'connectable' => FALSE, 'required' => FALSE, 'default' => ''],
+      ],
+      'outputs' => ['audio' => TRUE, 'model' => FALSE, 'provider' => FALSE],
+    ],
+  ];
+
+  foreach ($definitions as $id => $definition) {
+    $config = $config_factory->getEditable("flowdrop_node_type.flowdrop_node_type.{$id}");
+    if ($config->isNew()) {
+      continue;
+    }
+
+    $parameters = [];
+    foreach ($definition['parameters'] as $key => $flags) {
+      $param = [
+        'configurable' => $flags['configurable'],
+        'connectable' => $flags['connectable'],
+        'required'     => $flags['required'],
+      ];
+      if (array_key_exists('default', $flags)) {
+        $param['default'] = $flags['default'];
+      }
+      $parameters[$key] = $param;
+    }
+    $config->set('parameters', $parameters);
+
+    $outputs = [];
+    foreach ($definition['outputs'] as $key => $exposed) {
+      $outputs[$key] = ['exposed' => $exposed];
+    }
+    $config->set('outputs', $outputs);
+
+    $config->save();
+    $updated++;
+  }
+
+  return $updated > 0
+    ? "Updated parameters and outputs on {$updated} AI provider node type(s)."
+    : 'No changes needed.';
+}
+
+/**
+ * Import the Session History node type shipped after module install.
+ */
+function flowdrop_ai_provider_update_10005(): string {
+  $config_name = 'flowdrop_node_type.flowdrop_node_type.flowdrop_ai_provider_session_history';
+  $config = \Drupal::configFactory()->getEditable($config_name);
+
+  if (!$config->isNew()) {
+    return 'No changes needed.';
+  }
+
+  $file = \Drupal::service('extension.path.resolver')->getPath('module', 'flowdrop_ai_provider')
+    . '/config/install/' . $config_name . '.yml';
+  $data = Yaml::decode(file_get_contents($file));
+  \Drupal::entityTypeManager()->getStorage('flowdrop_node_type')->create($data)->save();
+
+  return 'Imported the Session History node type.';
+}
+
+/**
+ * Sync node type parameters and outputs with the shipped node type config.
+ *
+ * Changes to config/install only reach fresh installs, so node types on an
+ * existing site drift from their processor plugin as parameters and outputs are
+ * added or renamed — a parameter absent from the entity is never rendered in
+ * the editor's config panel, however the plugin schema declares it. This adds
+ * keys the shipped YAML has and the site lacks, prunes keys the plugin no
+ * longer produces, and leaves the flags of keys present in both untouched so
+ * per-site tweaks at /admin/flowdrop/node-types survive.
+ */
+function flowdrop_ai_provider_update_10006(): string {
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_node_type');
+  $dir = \Drupal::service('extension.path.resolver')->getPath('module', 'flowdrop_ai_provider')
+    . '/config/install/';
+  $summary = [];
+
+  foreach (glob($dir . 'flowdrop_node_type.flowdrop_node_type.*.yml') as $file) {
+    $shipped = Yaml::decode(file_get_contents($file));
+    $entity = $storage->load($shipped['id']);
+    if (!$entity instanceof ConfigEntityInterface) {
+      continue;
+    }
+
+    $changes = [];
+    foreach (['parameters', 'outputs'] as $key) {
+      $ship = $shipped[$key] ?? [];
+      $active = $entity->get($key) ?? [];
+
+      // Keep the shipped key order, preferring the site's existing flags.
+      $merged = [];
+      foreach ($ship as $name => $flags) {
+        $merged[$name] = $active[$name] ?? $flags;
+      }
+
+      if ($merged === $active) {
+        continue;
+      }
+      if ($added = array_diff(array_keys($merged), array_keys($active))) {
+        $changes[] = "+{$key}: " . implode(',', $added);
+      }
+      if ($removed = array_diff(array_keys($active), array_keys($merged))) {
+        $changes[] = "-{$key}: " . implode(',', $removed);
+      }
+      $entity->set($key, $merged);
+    }
+
+    if ($changes) {
+      $entity->save();
+      $summary[] = $shipped['id'] . ' (' . implode('; ', $changes) . ')';
+    }
+  }
+
+  return $summary
+    ? 'Synced node types: ' . implode(' | ', $summary)
+    : 'No changes needed.';
+}
+
+/**
+ * Repoint workflow edges at the renamed AI provider output ports.
+ *
+ * Several processors returned a port the ai module never populated (the old
+ * names came from provider methods that do not exist). Renaming those ports to
+ * what the processors actually emit leaves edges dangling, so move them to the
+ * new name rather than let the Doctor prune them and lose the wiring. The new
+ * ports carry a list of file arrays where the old ones carried a string, so
+ * check any workflow named below and reshape downstream nodes accordingly.
+ */
+function flowdrop_ai_provider_update_10007(): string {
+  // Node type ID => [old output port => new output port].
+  $renames = [
+    'flowdrop_ai_provider_audio_to_audio' => ['audio' => 'audio_files'],
+    'flowdrop_ai_provider_speech_to_speech' => ['audio' => 'audio_files'],
+    'flowdrop_ai_provider_text_to_speech' => ['audio' => 'audio_files'],
+    'flowdrop_ai_provider_image_to_video' => ['video' => 'video_files'],
+    'flowdrop_ai_provider_image_and_audio_to_video' => ['video' => 'video_files'],
+    'flowdrop_ai_provider_image_to_image' => ['image' => 'images'],
+    'flowdrop_ai_provider_moderation' => ['results' => 'information'],
+  ];
+
+  $storage = \Drupal::entityTypeManager()->getStorage('flowdrop_workflow');
+  $touched = [];
+
+  foreach ($storage->loadMultiple() as $workflow) {
+    if (!$workflow instanceof ConfigEntityInterface) {
+      continue;
+    }
+    $nodes = $workflow->get('nodes') ?? [];
+    $edges = $workflow->get('edges') ?? [];
+    if (!is_array($nodes) || !is_array($edges)) {
+      continue;
+    }
+
+    $node_types = [];
+    foreach ($nodes as $node) {
+      $node_types[$node['id'] ?? ''] = $node['data']['metadata']['node_type_id'] ?? '';
+    }
+
+    $changed = 0;
+    foreach ($edges as &$edge) {
+      $source = $edge['source'] ?? '';
+      foreach ($renames[$node_types[$source] ?? ''] ?? [] as $old => $new) {
+        $old_handle = "{$source}-output-{$old}";
+        if (($edge['sourceHandle'] ?? '') !== $old_handle) {
+          continue;
+        }
+        $edge['sourceHandle'] = "{$source}-output-{$new}";
+        if (isset($edge['id'])) {
+          $edge['id'] = str_replace($old_handle, $edge['sourceHandle'], $edge['id']);
+        }
+        $changed++;
+      }
+    }
+    unset($edge);
+
+    if ($changed > 0) {
+      $workflow->set('edges', $edges);
+      $workflow->save();
+      $touched[] = "{$workflow->id()} ({$changed} edge(s))";
+    }
+  }
+
+  return $touched
+    ? 'Repointed renamed output ports in: ' . implode(', ', $touched)
+      . '. These ports now carry a list of file arrays instead of a string — review the downstream nodes.'
+    : 'No changes needed.';
+}
+
+/**
+ * Add the Chat node's "Plain text response" parameter to existing sites.
+ *
+ * A parameter missing from the node type is not configurable, so the value a
+ * workflow sets for it never reaches the processor. Runs the same sync as
+ * flowdrop_ai_provider_update_10006(), which only adds what is missing.
+ */
+function flowdrop_ai_provider_update_10008(): string {
+  return flowdrop_ai_provider_update_10006();
+}

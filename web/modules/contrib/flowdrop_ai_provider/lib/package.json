@@ -1,0 +1,11 @@
+{
+  "name": "@drupal/flowdrop-ai-provider",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "svelte": "^5.0.0",
+    "terser": "^5.46.0",
+    "vite": "^6.0.0"
+  }
+}

@@ -1,0 +1,27 @@
+# A chat response that reports token usage, for the EchoAI test provider.
+request:
+  messages:
+  - role: user
+    text: "flowdrop-ai-provider-token-usage-test"
+    images: []
+    tools: null
+    tool_id: null
+  debug_data: {}
+  chat_tools: null
+  chat_structured_json_schema: {}
+  chat_strict_schema: false
+response:
+  normalized:
+    role: assistant
+    text: "Answer with token usage."
+    images: []
+    tools: null
+    tool_id: null
+  rawOutput: []
+  metadata: {}
+  tokenUsage:
+    input: 1840
+    output: 312
+    total: 2152
+    reasoning: null
+    cached: 1200

@@ -1,0 +1,48 @@
+# PHPStan configuration for flowdrop_ai_provider module.
+# Dependencies (flowdrop, ai, flowdrop_session, flowdrop_interrupt) are not
+# available during isolated CI analysis. Stub files provide type declarations.
+includes:
+  - phar://phpstan.phar/conf/bleedingEdge.neon
+
+parameters:
+  level: 5
+
+  paths:
+    - .
+
+  excludePaths:
+    - phpstan-stubs
+
+  fileExtensions:
+    - php
+    - module
+    - inc
+    - install
+
+  scanFiles:
+    - phpstan-stubs/flowdrop.stub
+    - phpstan-stubs/ai.stub
+    - phpstan-stubs/ai_metering.stub
+    - phpstan-stubs/flowdrop_session.stub
+    - phpstan-stubs/flowdrop_interrupt.stub
+
+  treatPhpDocTypesAsCertain: false
+
+  ignoreErrors:
+    # Drupal best practice: new static() in create() factories.
+    - "#^Unsafe usage of new static#"
+
+    # Upstream docblock bug: TextToImageOutput::__construct() is annotated
+    # @param ImageType[] but the class stores (and drupal/ai only ever passes)
+    # ImageFile[] — ImageType does not exist. Remove once ai fixes the docblock.
+    -
+      message: "#expects array<Drupal\\\\ai\\\\OperationType\\\\GenericType\\\\ImageType>#"
+      path: tests/src/Unit/Plugin/FlowDropNodeProcessor/SerializableOutputTest.php
+
+    # Mocked storage held as a test fixture property; the anti-pattern the rule
+    # guards against (stale storage in a long-lived service) cannot apply here.
+    -
+      identifier: drupal.entityStoragePropertyAssignment
+      path: tests/src/Unit/*
+
+  reportUnmatchedIgnoredErrors: false

@@ -1,0 +1,36 @@
+id: flowdrop_ai_provider_summarize
+label: 'Summarize'
+description: 'Summarize long text into a shorter version using AI models'
+category: ai
+icon: 'mdi:text-short'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  text:
+    configurable: false
+    connectable: true
+    required: true
+  prompt:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+outputs:
+  summary:
+    exposed: true
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - text
+  - summarization
+  - nlp
+executor_plugin: 'flowdrop_ai_provider:summarize'

@@ -1,0 +1,40 @@
+id: flowdrop_ai_provider_rerank
+label: 'Rerank'
+description: 'Rerank a list of documents by relevance to a query using AI models'
+category: ai
+icon: 'mdi:sort-descending'
+plugin_version: '1.0.0'
+enabled: true
+parameters:
+  query:
+    configurable: true
+    connectable: true
+    required: true
+  documents:
+    configurable: false
+    connectable: true
+    required: true
+  top_n:
+    configurable: true
+    connectable: false
+    required: false
+    default: 0
+  model:
+    configurable: true
+    connectable: false
+    required: false
+    default: ''
+outputs:
+  results:
+    exposed: true
+  model:
+    exposed: false
+  provider:
+    exposed: false
+tags:
+  - model
+  - ai
+  - rerank
+  - search
+  - relevance
+executor_plugin: 'flowdrop_ai_provider:rerank'
