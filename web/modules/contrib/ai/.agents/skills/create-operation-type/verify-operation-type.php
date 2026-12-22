@@ -113,6 +113,24 @@ else {
   else {
     $passes[] = "Interface references {$outputClassName}.";
   }
+
+  // Check 1f: Optional input validator follows validate{OperationName}Input.
+  $validatorName = 'validate' . $operationName . 'Input';
+  $hasValidator = FALSE;
+  preg_match_all('/function\s+(validate\w*Input)\s*\(/i', $interfaceContent, $validatorMatches);
+  foreach ($validatorMatches[1] as $name) {
+    if (strcasecmp($name, $validatorName) !== 0) {
+      $errors[] = "Validator {$name}() is never called. ProviderProxy only calls {$validatorName}().";
+      continue;
+    }
+    $hasValidator = TRUE;
+    if (!preg_match('/public\s+function\s+' . $validatorName . '\s*\(\s*' . $inputClassName . '\s+\$\w+\s*,\s*string\s+\$\w+\s*\)\s*:\s*void\s*;/', $interfaceContent)) {
+      $errors[] = "{$validatorName}() must be declared as public function {$validatorName}({$inputClassName} \$input, string \$model_id): void;";
+    }
+    else {
+      $passes[] = "Interface declares {$validatorName}() with a valid signature.";
+    }
+  }
 }
 
 // ============================================================================
@@ -343,6 +361,16 @@ if (file_exists($echoProviderFile)) {
   }
   else {
     $passes[] = "EchoProvider implements {$operationName}Interface.";
+  }
+
+  // Check that EchoProvider implements the declared input validator.
+  if (!empty($hasValidator)) {
+    if (!preg_match('/function\s+' . $validatorName . '\s*\(/', $echoContent)) {
+      $errors[] = "EchoProvider does not implement {$validatorName}().";
+    }
+    else {
+      $passes[] = "EchoProvider implements {$validatorName}().";
+    }
   }
 
   // Check that the operation type ID is in getSupportedOperationTypes().

@@ -11,7 +11,44 @@ use Drupal\Core\Config\ConfigImporter;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\field\Entity\FieldConfig;
+
+/**
+ * Implements hook_token_info().
+ */
+function ai_automators_token_info() {
+  $types['ai_automator'] = [
+    'name' => t('AI Automator'),
+    'description' => t('Tokens provided by the AI Automator type plugin (e.g., taxonomy term lists).'),
+    'needs-data' => 'ai_automator',
+  ];
+
+  // Register the token type with an empty tokens array. Available tokens are
+  // dynamic and depend on the automator type plugin (e.g., taxonomy provides
+  // value_options_nl). They are shown per-plugin in the "Automator
+  // placeholders available" section of the field config form and replaced
+  // dynamically by hook_tokens().
+  return [
+    'types' => $types,
+    'tokens' => ['ai_automator' => []],
+  ];
+}
+
+/**
+ * Implements hook_tokens().
+ */
+function ai_automators_tokens($type, $tokens, array $data, array $options, BubbleableMetadata $bubbleable_metadata) {
+  $replacements = [];
+  if ($type === 'ai_automator' && !empty($data['ai_automator'])) {
+    foreach ($tokens as $name => $original) {
+      if (isset($data['ai_automator'][$name])) {
+        $replacements[$original] = $data['ai_automator'][$name];
+      }
+    }
+  }
+  return $replacements;
+}
 
 /**
  * Implements hook_form_FORM_ID_alter().
@@ -136,7 +173,7 @@ function ai_automators_entity_can_save_toggle($newToggle = NULL) {
   static $toggle;
   // Set default to TRUE.
   // @codingStandardsIgnoreLine
-  $toggle = $toggle === NULL ? TRUE : $toggle;
+  $toggle = $toggle ?? TRUE;
   if (isset($newToggle)) {
     $toggle = $newToggle;
   }
@@ -156,7 +193,7 @@ function ai_automators_can_import_toggle($newToggle = NULL) {
   static $toggle;
   // Set default to TRUE.
   // @codingStandardsIgnoreLine
-  $toggle = $toggle === NULL ? TRUE : $toggle;
+  $toggle = $toggle ?? TRUE;
   if (isset($newToggle)) {
     $toggle = $newToggle;
   }

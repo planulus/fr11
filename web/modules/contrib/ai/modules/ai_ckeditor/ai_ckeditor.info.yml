@@ -2,14 +2,15 @@ name: AI CKEditor integration
 type: module
 description: Adds a plugin for CKEditor 5 to let editors prompt AI for text generation purposes.
 package: AI
-core_version_requirement: ^10.4 || ^11
+core_version_requirement: ^11.4 || ^12
 dependencies:
   - drupal:ckeditor5
   - ai:ai
 lifecycle: deprecated
 lifecycle_link: https://www.drupal.org/node/3612175
+hidden: true
 
-# Information added by Drupal.org packaging script on 2026-11-19
-version: '1.5.3'
+# Information added by Drupal.org packaging script on 2026-12-21
+version: '1.6.0'
 project: 'ai'
-datestamp: 1795101190
+datestamp: 1797868504

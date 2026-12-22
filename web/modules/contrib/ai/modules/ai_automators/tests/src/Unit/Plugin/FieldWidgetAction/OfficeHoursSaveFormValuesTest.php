@@ -8,6 +8,7 @@ use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\ai_automators\Plugin\FieldWidgetAction\OfficeHours;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests how generated office hours are written into the rendered widget.
@@ -24,6 +25,7 @@ use Drupal\Tests\UnitTestCase;
  * @group ai_automators
  * @coversDefaultClass \Drupal\ai_automators\Plugin\FieldWidgetAction\OfficeHours
  */
+#[Group('ai_automators')]
 class OfficeHoursSaveFormValuesTest extends UnitTestCase {
 
   /**
@@ -99,7 +101,6 @@ class OfficeHoursSaveFormValuesTest extends UnitTestCase {
 
     $plugin = $this->plugin($factory);
     $method = new \ReflectionMethod(OfficeHours::class, 'saveFormValues');
-    $method->setAccessible(TRUE);
     $method->invokeArgs($plugin, [&$form, 'field_office_hours', $this->entity([]), NULL]);
   }
 
@@ -113,7 +114,6 @@ class OfficeHoursSaveFormValuesTest extends UnitTestCase {
    */
   private function save(array &$form, array $rows): void {
     $method = new \ReflectionMethod(OfficeHours::class, 'saveFormValues');
-    $method->setAccessible(TRUE);
     $method->invokeArgs($this->plugin(), [&$form, 'field_office_hours', $this->entity($rows), NULL]);
   }
 
@@ -179,7 +179,6 @@ class OfficeHoursSaveFormValuesTest extends UnitTestCase {
     $plugin = (new \ReflectionClass(OfficeHours::class))->newInstanceWithoutConstructor();
     if ($factory) {
       $property = new \ReflectionProperty(OfficeHours::class, 'loggerFactory');
-      $property->setAccessible(TRUE);
       $property->setValue($plugin, $factory);
     }
     return $plugin;

@@ -7,6 +7,8 @@ namespace Drupal\Tests\ai_automators\FunctionalJavascript;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the automator form on a string_long field with and without a provider.
@@ -18,6 +20,9 @@ use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests
  * @group ai_automators
  * @group 3574611
  */
+#[Group('ai_automators')]
+#[Group('3574611')]
+#[RunTestsInSeparateProcesses]
 class AutomatorStringLongProviderWarningTest extends BaseClassFunctionalJavascriptTests {
 
   /**

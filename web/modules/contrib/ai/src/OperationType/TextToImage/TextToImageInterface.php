@@ -19,7 +19,7 @@ interface TextToImageInterface extends OperationTypeInterface {
   /**
    * Generate image from text.
    *
-   * @param string|\Drupal\ai\Operation\TextToImage\TextToImageInput $input
+   * @param string|\Drupal\ai\OperationType\TextToImage\TextToImageInput $input
    *   The text to generate images from or a Output.
    * @param string $model_id
    *   The model id to use.

@@ -4,6 +4,8 @@ namespace Drupal\Tests\entity\Functional\Menu;
 
 use Drupal\entity_module_test\Entity\EnhancedEntity;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that entity local tasks are generated correctly.
@@ -14,6 +16,8 @@ use Drupal\Tests\BrowserTestBase;
  *
  * @preserveGlobalState disabled
  */
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class EntityLocalTaskTest extends BrowserTestBase {
 
   /**

@@ -8,6 +8,9 @@ use Drupal\Core\Entity\Entity\EntityFormDisplay;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that YAML is a selectable MDXEditor code-block language.
@@ -15,6 +18,9 @@ use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests
  * @group ai
  * @group 3586585
  */
+#[Group('ai')]
+#[Group('3586585')]
+#[RunTestsInSeparateProcesses]
 class MdxEditorCodeBlockLanguageTest extends BaseClassFunctionalJavascriptTests {
 
   /**
@@ -118,6 +124,7 @@ class MdxEditorCodeBlockLanguageTest extends BaseClassFunctionalJavascriptTests 
    *
    * @dataProvider providerCodeBlockLanguages
    */
+  #[DataProvider('providerCodeBlockLanguages')]
   public function testCodeBlockMountsEditor(string $language, string $code): void {
     $this->drupalGet('node/add/mdx_test');
 

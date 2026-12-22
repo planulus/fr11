@@ -9,6 +9,7 @@ use Drupal\Tests\SchemaCheckTestTrait;
 use Drupal\ai_assistant_api\Entity\AiAssistant;
 use Drupal\block\Entity\Block;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests DeepChat blocks that still carry pre-ChatProcessor settings.
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai_chatbot
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_chatbot')]
 class LegacyDeepChatBlockSettingsTest extends KernelTestBase {
 
   use SchemaCheckTestTrait;

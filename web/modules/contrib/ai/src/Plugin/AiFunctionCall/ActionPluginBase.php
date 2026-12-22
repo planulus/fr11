@@ -107,7 +107,7 @@ class ActionPluginBase extends FunctionCallBase implements ExecutableFunctionCal
   /**
    * {@inheritdoc}
    */
-  public function execute() {
+  public function execute(?object $object = NULL) {
     try {
       $action_plugin = $this->getPluginCollection()->get($this->getDerivativeId());
 

@@ -2,3 +2,7 @@ access ai prompt:
   title: 'Permit access to using the AI API Explorer.'
   description: 'The AI API Explorer is a developer tool that can invoke AI providers and function calls directly. Only grant this to trusted developer roles.'
   restrict access: true
+administer ai api explorer:
+  title: 'Administer the AI API Explorer'
+  description: 'Change the run history settings and delete the explorer runs of every user.'
+  restrict access: true

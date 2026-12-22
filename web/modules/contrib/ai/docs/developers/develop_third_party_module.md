@@ -36,6 +36,8 @@ If you want the end user to be able to choose a provider and model in a settings
 
 For a simple selector (where you only care about the provider and model, but do not want to show advanced provider-specific configuration fields like temperature or max tokens), you can set `#advanced_config => FALSE`.
 
+To list only models that support what your feature needs, such as image input or tools, set `#capabilities`. `#show_capabilities` also shows what the selected model declares.
+
 For more details, see the [AI Provider Configuration Form Element](ai_provider_configuration_element.md) documentation.
 
 ### Config Form Example
@@ -188,3 +190,25 @@ else {
 
 Note that you might have to have javascript that handles this as well and also a server that does not buffer whole inputs, but can send them out chunked.
 
+## Validating operation input
+
+A provider validates an operation's input by implementing
+`validate{Operation}Input()`, named after the camel-cased operation type ID.
+For example `chat` uses `validateChatInput()` and `text_to_image` uses
+`validateTextToImageInput()`:
+
+```php
+public function validateChatInput(ChatInput $input, string $model_id): void {
+  if (!$input->getMessages()) {
+    throw new AiBadRequestException('Chat input needs at least one message.');
+  }
+}
+```
+
+An operation interface can declare the method to make it required for every
+provider. The provider proxy calls it on the configured provider before
+`PreGenerateResponseEvent`, so guardrails and other paid pre-generation work
+never run for requests the provider would reject. Validators must be public,
+take the input and a string model ID, return `void`, and must not perform
+inference or change the input. Their exceptions go through `AiExceptionEvent`
+like any provider error.

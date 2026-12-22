@@ -6,6 +6,8 @@ namespace Drupal\Tests\ai\Kernel\Plugin\AiFunctionCall\Derivative;
 
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * This tests the action plugin deriver.
@@ -14,6 +16,8 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class ActionPluginDeriverTest extends KernelTestBase {
 
   /**

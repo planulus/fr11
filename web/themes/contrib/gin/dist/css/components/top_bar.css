@@ -49,6 +49,26 @@
   gap: var(--gin-spacing-xs);
 }
 
+@media (max-width: 63.99em) {
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .top-bar__content {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--gin-spacing-xs);
+  }
+
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .top-bar__context {
+    flex-wrap: nowrap;
+  }
+
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .top-bar__title {
+    --toolbar--title-max-width: 100%;
+    min-width: 0;
+  }
+
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .top-bar__actions {
+    grid-column: 1/-1;
+  }
+}
+
 :is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .top-bar__actions,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .local-actions {
   display: flex;
@@ -129,7 +149,7 @@
 :is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar input[type=submit],
 :is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .action-link--icon-trash.action-link--danger,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .button.button--danger,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar a.button.button--danger,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar a.button,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .local-actions__item a {
   font-size: var(--gin-font-size-xs);
   font-weight: var(--gin-font-weight-bold);
@@ -141,8 +161,7 @@
 }
 
 :is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .action-link--icon-trash.action-link--danger,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .button.button--danger,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar a.button.button--danger {
+:is(#extra-specificity-hack, [data-drupal-admin-styles]).gin--navigation-top-bar .button.button--danger {
   padding-block: calc(var(--gin-spacing-xs) - .5px);
 }
 

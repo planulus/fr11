@@ -8,6 +8,9 @@ use Drupal\ai\AiVdbProviderPluginManager;
 use Drupal\ai\Plugin\ConfigAction\SetupVdbServer;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\search_api\Entity\Server;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for the SetupVdbServer config action plugin.
@@ -15,6 +18,9 @@ use Drupal\search_api\Entity\Server;
  * @group ai
  * @covers \Drupal\ai\Plugin\ConfigAction\SetupVdbServer
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Plugin\ConfigAction\SetupVdbServer::class)]
+#[RunTestsInSeparateProcesses]
 class SetupVdbServerTest extends KernelTestBase {
 
   /**

@@ -1,0 +1,12 @@
+name: Decision test provider
+type: module
+description: Deterministic Decision provider and guardrail for tests.
+package: Testing
+core_version_requirement: ^11.4 || ^12
+dependencies:
+  - ai:ai
+
+# Information added by Drupal.org packaging script on 2026-12-21
+version: '1.6.0'
+project: 'ai'
+datestamp: 1797868504

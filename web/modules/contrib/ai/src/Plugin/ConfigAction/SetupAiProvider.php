@@ -69,10 +69,7 @@ final class SetupAiProvider implements ConfigActionPluginInterface, ContainerFac
     catch (\Exception $e) {
       throw new \Exception('The provider ' . $value['provider'] . ' is not supported.');
     }
-    $setupData = [];
-    if ($provider->getSetupData()) {
-      $setupData = $provider->getSetupData();
-    }
+    $setupData = $provider->getSetupData() ?: [];
     if (!empty($value['key_value'])) {
       // Create a key and set against the provider config.
       $key = $this->createKeyFromApiKey($value['key_name'], $value['key_label'], $value['key_value']);
@@ -80,6 +77,11 @@ final class SetupAiProvider implements ConfigActionPluginInterface, ContainerFac
       $this->simpleConfigUpdate->apply($configName, [
         $setupData['key_config_name'] => $key->id(),
       ]);
+
+      // Ask again now that the provider has its key: a provider can use it
+      // to choose default models, such as the newest ones the key can use.
+      $provider = $this->aiProviderPluginManager->createInstance($value['provider']);
+      $setupData = $provider->getSetupData() ?: [];
     }
 
     // Run the setup if the key exists or if explicitly stated no key is needed.

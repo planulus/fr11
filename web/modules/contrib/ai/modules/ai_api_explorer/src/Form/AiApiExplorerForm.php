@@ -6,6 +6,7 @@ namespace Drupal\ai_api_explorer\Form;
 
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\ai_api_explorer\AiApiExplorerPluginBase;
 use Drupal\ai_api_explorer\AiApiExplorerPluginManager;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -55,7 +56,19 @@ class AiApiExplorerForm extends FormBase implements AiApiExplorerFormInterface {
     $plugin = $this->pluginManager->createInstance($plugin_id, $definition);
     $this->pluginId = $plugin_id;
 
-    $form['#attached']['library'][] = 'ai_api_explorer/explorer';
+    // Explain what to set up instead of denying access. A provider that
+    // throws while checking must not take the page down.
+    $error = NULL;
+    try {
+      $active = $plugin->isActive();
+    }
+    catch (\Throwable $exception) {
+      $active = FALSE;
+      $error = $exception;
+    }
+    if (!$active && $plugin instanceof AiApiExplorerPluginBase) {
+      return $plugin->buildSetupNeeded($form, $error);
+    }
 
     return $plugin->buildForm($form, $form_state);
   }

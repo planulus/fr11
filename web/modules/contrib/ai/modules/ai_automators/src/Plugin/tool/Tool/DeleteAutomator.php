@@ -7,7 +7,6 @@ namespace Drupal\ai_automators\Plugin\tool\Tool;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Plugin\Context\ContextDefinition;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\ai_automators\Traits\AutomatorToolIdentifierTrait;
@@ -16,6 +15,7 @@ use Drupal\tool\ExecutableResult;
 use Drupal\tool\Tool\ToolBase;
 use Drupal\tool\Tool\ToolOperation;
 use Drupal\tool\TypedData\InputDefinition;
+use Drupal\tool\TypedData\OutputDefinition;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -58,7 +58,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
     ),
   ],
   output_definitions: [
-    'deleted_id' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Deleted automator ID'), required: FALSE),
+    'deleted_id' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Deleted automator ID'), description: new TranslatableMarkup('The ID of the deleted automator.'), required: FALSE),
   ],
 )]
 class DeleteAutomator extends ToolBase {

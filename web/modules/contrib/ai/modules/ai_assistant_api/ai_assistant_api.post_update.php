@@ -52,3 +52,28 @@ function ai_assistant_api_post_update_convert_allow_history(&$sandbox): void {
 
   $config_entity_updater->update($sandbox, 'ai_assistant', $callback);
 }
+
+/**
+ * Clears model and LLM configuration of default-provider assistants.
+ */
+function ai_assistant_api_post_update_clear_default_provider_configuration(&$sandbox): void {
+  $config_entity_updater = \Drupal::classResolver(ConfigEntityUpdater::class);
+  // The assistant form never stores a model or LLM configuration together
+  // with the "__default__" provider: that provider is only resolved at
+  // request time, so stored values could not be known to match it. Config
+  // shipped by recipes did store them, and agent-backed assistants now pass
+  // the stored configuration on to whichever provider is the default.
+  $callback = function (AiAssistantInterface $assistant): bool {
+    if ($assistant->get('llm_provider') !== '__default__') {
+      return FALSE;
+    }
+    if (empty($assistant->get('llm_model')) && empty($assistant->get('llm_configuration'))) {
+      return FALSE;
+    }
+    $assistant->set('llm_model', '');
+    $assistant->set('llm_configuration', []);
+    return TRUE;
+  };
+
+  $config_entity_updater->update($sandbox, 'ai_assistant', $callback);
+}

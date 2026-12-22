@@ -4,6 +4,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\Embeddings;
 
 use Drupal\ai\OperationType\Embeddings\EmbeddingsCollectionInput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the multi embeddings input value object.
@@ -11,6 +13,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\Embeddings\EmbeddingsCollectionInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\Embeddings\EmbeddingsCollectionInput::class)]
 class EmbeddingsCollectionInputTest extends TestCase {
 
   /**

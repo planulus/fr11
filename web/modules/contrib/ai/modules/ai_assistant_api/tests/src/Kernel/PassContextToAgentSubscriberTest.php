@@ -10,6 +10,7 @@ use Drupal\ai_agents\PluginInterfaces\ConfigAiAgentInterface;
 use Drupal\ai_assistant_api\Event\AiAssistantPassContextToAgentEvent;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that assistant context reaches agents via the system prompt.
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai_assistant_api
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_assistant_api')]
 final class PassContextToAgentSubscriberTest extends KernelTestBase {
 
   /**
@@ -41,7 +43,7 @@ final class PassContextToAgentSubscriberTest extends KernelTestBase {
    *   The context to pass.
    */
   protected function dispatchPassContext(string $agent_id, array $context): void {
-    $agent = $this->createMock(ConfigAiAgentInterface::class);
+    $agent = $this->createStub(ConfigAiAgentInterface::class);
     $agent->method('getId')->willReturn($agent_id);
     $event = new AiAssistantPassContextToAgentEvent($agent, $context);
     $this->container->get('event_dispatcher')->dispatch($event, AiAssistantPassContextToAgentEvent::EVENT_NAME);

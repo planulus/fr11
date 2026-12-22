@@ -71,19 +71,28 @@ build_dir() {
   npm run build --prefix "$DIR" || exit 1
 }
 
+untrack_dist_ignore() {
+  DIR="$1"
+  sed '/^dist$/d' "$DIR/.gitignore" > "$DIR/.gitignore.tmp" || exit 1
+  mv "$DIR/.gitignore.tmp" "$DIR/.gitignore" || exit 1
+}
+
 printf "%s[2/5] Building UIs …%s\n" "$WHITE_ON_BLUE" "$NC"
 
-build_dir modules/ai_ckeditor
 build_dir ui/mdxeditor
 build_dir ui/default-tools-editor
 build_dir ui/json-schema-editor
 
 printf "%s[3/5] Committing built UIs …%s\n" "$WHITE_ON_BLUE" "$NC"
 
+untrack_dist_ignore ui/mdxeditor
+untrack_dist_ignore ui/default-tools-editor
+untrack_dist_ignore ui/json-schema-editor
+
 git add -f \
-  modules/ai_ckeditor/package.json \
-  modules/ai_ckeditor/package-lock.json \
-  modules/ai_ckeditor/js/build \
+  ui/mdxeditor/.gitignore \
+  ui/default-tools-editor/.gitignore \
+  ui/json-schema-editor/.gitignore \
   ui/mdxeditor/package.json \
   ui/mdxeditor/package-lock.json \
   ui/mdxeditor/dist \
@@ -108,14 +117,11 @@ reset_version() {
   cd - >/dev/null 2>&1 || exit 1
 }
 
-reset_version modules/ai_ckeditor
 reset_version ui/mdxeditor
 reset_version ui/default-tools-editor
 reset_version ui/json-schema-editor
 
 git add -f \
-  modules/ai_ckeditor/package.json \
-  modules/ai_ckeditor/package-lock.json \
   ui/mdxeditor/package.json \
   ui/mdxeditor/package-lock.json \
   ui/default-tools-editor/package.json \
@@ -123,8 +129,12 @@ git add -f \
   ui/json-schema-editor/package.json \
   ui/json-schema-editor/package-lock.json
 
+git checkout HEAD~1 -- \
+  ui/mdxeditor/.gitignore \
+  ui/default-tools-editor/.gitignore \
+  ui/json-schema-editor/.gitignore
+
 git rm -rf \
-  modules/ai_ckeditor/js/build \
   ui/mdxeditor/dist \
   ui/default-tools-editor/dist \
   ui/json-schema-editor/dist

@@ -2,14 +2,19 @@
 
 namespace Drupal\Tests\entity\Kernel;
 
+use Drupal\entity\BundlePlugin\BundlePluginProvider;
 use Drupal\entity_module_bundle_plugin_test\Entity\EntityTestBundlePlugin;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the bundle plugin API.
  *
  * @group entity
  */
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class BundlePluginTest extends KernelTestBase {
 
   /**
@@ -41,7 +46,7 @@ class BundlePluginTest extends KernelTestBase {
    * Tests the bundle plugins.
    */
   public function testPluginBundles() {
-    $bundled_entity_types = entity_get_bundle_plugin_entity_types();
+    $bundled_entity_types = \Drupal::service(BundlePluginProvider::class)->getBundlePluginEntityTypes();
     /** @var \Drupal\Core\Entity\EntityTypeInterface $entity_type */
     $entity_type = $bundled_entity_types['entity_test_bundle_plugin'];
     $this->assertEquals('entity_test_bundle_plugin', $entity_type->id());

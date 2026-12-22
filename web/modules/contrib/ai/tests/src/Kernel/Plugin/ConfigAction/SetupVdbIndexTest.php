@@ -16,6 +16,10 @@ use Psr\Log\AbstractLogger;
 
 /**
  * Kernel tests for the SetupVdbIndex config action plugin.
+ *
+ * @covers \Drupal\ai\Plugin\ConfigAction\SetupVdbIndex
+ * @group ai
+ * @runTestsInSeparateProcesses
  */
 #[CoversClass(SetupVdbIndex::class)]
 #[Group('ai')]

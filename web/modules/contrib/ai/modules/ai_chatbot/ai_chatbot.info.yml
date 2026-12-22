@@ -2,11 +2,14 @@ name: 'AI Chatbot'
 type: module
 description: 'Provides a chatbot frontend for the AI Assistant API.'
 package: AI Tools
-core_version_requirement: ^10.4 || ^11
+core_version_requirement: ^11.4 || ^12
 dependencies:
   - ai:ai_assistant_api
+lifecycle: deprecated
+lifecycle_link: https://www.drupal.org/node/3639424
+hidden: true
 
-# Information added by Drupal.org packaging script on 2026-11-19
-version: '1.5.3'
+# Information added by Drupal.org packaging script on 2026-12-21
+version: '1.6.0'
 project: 'ai'
-datestamp: 1795101190
+datestamp: 1797868504

@@ -8,6 +8,10 @@ use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai_assistant_api\Entity\AiAssistant;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests the runner's thread pool once every slot is in use.
@@ -16,6 +20,10 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
  *
  * @group ai_assistant_api
  */
+#[Group('ai_assistant_api')]
+#[RunTestsInSeparateProcesses]
+#[CoversMethod(\Drupal\ai_assistant_api\AiAssistantApiRunner::class, 'setAssistant')]
+#[CoversMethod(\Drupal\ai_assistant_api\AiAssistantApiRunner::class, 'generateUniqueKey')]
 class AiAssistantApiRunnerThreadPoolTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -95,6 +103,7 @@ class AiAssistantApiRunnerThreadPoolTest extends KernelTestBase {
    *
    * @covers ::setAssistant
    */
+  #[Test]
   public function testSetAssistantDoesNotEvict(): void {
     $runner = $this->runner();
     $runner->setThreadsKey($this->prefix . '0');
@@ -110,6 +119,7 @@ class AiAssistantApiRunnerThreadPoolTest extends KernelTestBase {
    *
    * @covers ::generateUniqueKey
    */
+  #[Test]
   public function testFullPoolEvictsLeastRecentlyUsed(): void {
     $runner = $this->runner();
     $runner->getTempStore()->set($this->prefix . '4', ['output_contexts' => ['stale']]);

@@ -1,0 +1,103 @@
+/**
+ * @file
+ * Styles of the image classification explorer.
+ */
+
+/* The hint and the hidden-bars note are shared, see explorer-ui.css. */
+
+/* The cut-off slider with its value. */
+.aie-image-classification__range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.aie-image-classification__range input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--aie-primary);
+}
+
+.aie-image-classification__range output {
+  min-width: 36px;
+  text-align: right;
+  color: var(--aie-title);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.aie-image-classification__foot {
+  flex: 1 1 100%;
+  width: 100%;
+  margin: 8px 0 0;
+  text-align: center;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+/* A run: the image next to the verdict and the score bars. */
+.aie-image-classification__run {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.aie-image-classification__run > :only-child {
+  grid-column: 1 / -1;
+}
+
+.aie-image-classification__image .aie-image {
+  max-width: 100%;
+}
+
+.aie-image-classification__verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.aie-image-classification__top {
+  overflow-wrap: anywhere;
+  color: var(--aie-title);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.aie-image-classification__likely {
+  color: var(--aie-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The script hides bars below the cut-off; the bars are display: grid. */
+.aie-image-classification__scores .aie-bar[hidden],
+.aie-image-classification__hidden[hidden] {
+  display: none;
+}
+
+@container (max-width: 1100px) {
+  .aie-image-classification__run {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 640px) {
+  .aie-image-classification__run {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .aie-image-classification__image {
+    max-width: 180px;
+  }
+
+  .aie-image-classification__top {
+    font-size: 21px;
+  }
+}

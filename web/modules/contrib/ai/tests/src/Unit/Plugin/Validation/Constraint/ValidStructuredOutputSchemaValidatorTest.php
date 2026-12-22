@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\ai\Unit\Plugin\Validation\Constraint;
 
-use Symfony\Component\Validator\Violation\ConstraintViolationBuilderInterface;
+use Symfony\Component\Validator\Violation\ConstraintViolationBuilder;
 use Drupal\ai\Plugin\Validation\Constraint\ValidStructuredOutputSchema;
 use Drupal\ai\Plugin\Validation\Constraint\ValidStructuredOutputSchemaValidator;
 use Drupal\ai\Service\AiValidatorInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the ValidStructuredOutputSchemaValidator.
@@ -17,6 +18,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
  * @group ai
  * @coversDefaultClass \Drupal\ai\Plugin\Validation\Constraint\ValidStructuredOutputSchemaValidator
  */
+#[Group('ai')]
 class ValidStructuredOutputSchemaValidatorTest extends TestCase {
 
   /**
@@ -100,7 +102,10 @@ class ValidStructuredOutputSchemaValidatorTest extends TestCase {
       ->with($value)
       ->willReturn($errors);
 
-    $builder = $this->createMock(ConstraintViolationBuilderInterface::class);
+    // Symfony 8.2 declares setParameter() on the interface only as @method,
+    // which cannot be mocked, so mock the class that implements it.
+    // @phpstan-ignore classConstant.internalClass
+    $builder = $this->createMock(ConstraintViolationBuilder::class);
     $builder->expects($this->once())
       ->method('setParameter')
       ->with('@errors', 'Schema name must contain only lowercase letters')

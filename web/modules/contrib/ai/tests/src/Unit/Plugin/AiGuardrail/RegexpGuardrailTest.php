@@ -15,6 +15,8 @@ use Drupal\ai\OperationType\Chat\Tools\ToolsFunctionOutput;
 use Drupal\ai\Plugin\AiGuardrail\RegexpGuardrail;
 use Drupal\ai\Service\HostnameFilter;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the RegexpGuardrail plugin.
@@ -22,6 +24,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\Plugin\AiGuardrail\RegexpGuardrail
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Plugin\AiGuardrail\RegexpGuardrail::class)]
 class RegexpGuardrailTest extends TestCase {
 
   /**
@@ -257,7 +261,7 @@ class RegexpGuardrailTest extends TestCase {
     // ToolsPropertyResult::setValue() routes string values through the
     // hostname filter service from the Drupal container, so a stub container
     // must be in place before constructing the tool call.
-    $hostname_filter = $this->createMock(HostnameFilter::class);
+    $hostname_filter = $this->createStub(HostnameFilter::class);
     $hostname_filter->method('filterText')
       ->willReturnCallback(fn (string $text): string => $text);
     $container = new ContainerBuilder();

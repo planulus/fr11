@@ -64,7 +64,7 @@ function gin_preprocess_breadcrumb(&$variables) {
         $variables['breadcrumb'][$key]['attributes']['data'] = 'data-gin-toolbar-escape-admin';
       }
     }
-    elseif (isset($url) && $item['url'] === $url->setAbsolute(FALSE)->toString()) {
+    elseif (isset($url, $item['url']) && $item['url'] === $url->setAbsolute(FALSE)->toString()) {
       // Remove as we already have the back to site link set.
       unset($variables['breadcrumb'][$key]);
     }
@@ -141,7 +141,7 @@ function _gin_get_route_entity_operation_label(string $route_name, EntityInterfa
   }
 
   if ($entity_type->id() === 'user') {
-    $type_label = 'account';
+    $type_label = t('account');
   }
 
   $operation_labels = [

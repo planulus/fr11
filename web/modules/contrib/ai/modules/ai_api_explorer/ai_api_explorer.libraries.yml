@@ -2,16 +2,247 @@ explorer:
   css:
     theme:
       css/api_explorer.css: {}
-stream:
-  js:
-    js/stream.js: {}
+explorer_ui:
   css:
-    theme:
-      css/stream.css: {}
-multiselect:
+    component:
+      css/explorer-ui.css: {}
   js:
-    js/multiple-select/multiple-select.js: { attributes: { type: module }}
-    js/multiselect.js: {}
+    js/explorer-ui.js: {}
+  # Filled in by AiApiExplorer::jsSettingsBuild() with ExplorerUi::SCRIPT_ICONS.
+  drupalSettings:
+    aiApiExplorer:
+      icons: {}
+  dependencies:
+    - core/drupal
+    - core/drupal.ajax
+    - core/drupalSettings
+    - core/once
+hub:
   css:
-    theme:
-      css/multiple-select/multiple-select.css: {}
+    component:
+      css/explorer-hub.css: {}
+  js:
+    js/explorer-hub.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+media:
+  css:
+    component:
+      css/explorer-media.css: {}
+  js:
+    js/explorer-media.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+file:
+  css:
+    component:
+      css/explorer-file.css: {}
+  js:
+    js/explorer-file.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - core/drupal.states
+label_chips:
+  css:
+    component:
+      css/explorer-label-chips.css: {}
+  js:
+    js/explorer-label-chips.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - core/drupal.announce
+# The styles and scripts of one explorer each. AiApiExplorerPluginBase::
+# buildLayout() attaches explorer.<id>, where <id> is the plugin ID without
+# its _generator or _explorer suffix, so an explorer only loads its own files.
+explorer.chat:
+  css:
+    component:
+      css/explorers/chat.css: {}
+  js:
+    js/explorers/chat.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/explorer.export
+explorer.speech_to_text:
+  css:
+    component:
+      css/explorers/speech_to_text.css: {}
+  js:
+    js/explorers/speech_to_text.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+explorer.image_and_audio_to_video:
+  css:
+    component:
+      css/explorers/image_and_audio_to_video.css: {}
+  js:
+    js/explorers/image_and_audio_to_video.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+explorer.tools:
+  css:
+    component:
+      css/explorers/tools.css: {}
+  js:
+    js/explorers/tools.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+    - core/drupal.announce
+    - core/drupal.debounce
+explorer.extractive_question_answering:
+  css:
+    component:
+      css/explorers/extractive_question_answering.css: {}
+  js:
+    js/explorers/extractive_question_answering.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+explorer.speech_to_speech:
+  css:
+    component:
+      css/explorers/speech_to_speech.css: {}
+  js:
+    js/explorers/speech_to_speech.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+explorer.export:
+  css:
+    component:
+      css/explorer-export.css: {}
+  js:
+    js/explorer-export.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+explorer.summarize:
+  css:
+    component:
+      css/explorers/summarize.css: {}
+  js:
+    js/explorers/summarize.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+explorer.rerank:
+  css:
+    component:
+      css/explorers/rerank.css: {}
+  js:
+    js/explorers/rerank.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - core/drupal.announce
+explorer.decision:
+  css:
+    component:
+      css/explorers/decision.css: {}
+  js:
+    js/explorers/decision.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/explorer.export
+    - ai_api_explorer/media
+    - core/drupal.announce
+explorer.text_classification:
+  css:
+    component:
+      css/explorers/text_classification.css: {}
+  js:
+    js/explorers/text_classification.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+    - ai_api_explorer/label_chips
+explorer.embeddings:
+  css:
+    component:
+      css/explorers/embeddings.css: {}
+  js:
+    js/explorers/embeddings.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+# A library with another name, such as explorer.translate of the
+# translation_generator plugin, is attached by its explorer.
+explorer.translate:
+  css:
+    component:
+      css/explorers/translate.css: {}
+  js:
+    js/explorers/translate.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+explorer.image_to_image:
+  css:
+    component:
+      css/explorers/image_to_image.css: {}
+  js:
+    js/explorers/image_to_image.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+explorer.audio_to_audio:
+  css:
+    component:
+      css/explorers/audio_to_audio.css: {}
+  js:
+    js/explorers/audio_to_audio.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+explorer.moderation:
+  css:
+    component:
+      css/explorers/moderation.css: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+explorer.object_detection:
+  css:
+    component:
+      css/explorers/object_detection.css: {}
+  js:
+    js/explorers/object_detection.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+explorer.image_classification:
+  css:
+    component:
+      css/explorers/image_classification.css: {}
+  js:
+    js/explorers/image_classification.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+explorer.text_to_speech:
+  css:
+    component:
+      css/explorers/text_to_speech.css: {}
+  js:
+    js/explorers/text_to_speech.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+    - core/drupal.announce
+explorer.text_to_image:
+  css:
+    component:
+      css/explorers/text_to_image.css: {}
+  js:
+    js/explorers/text_to_image.js: {}
+  dependencies:
+    - core/drupal.announce
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media
+explorer.image_to_video:
+  css:
+    component:
+      css/explorers/image_to_video.css: {}
+  js:
+    js/explorers/image_to_video.js: {}
+  dependencies:
+    - ai_api_explorer/explorer_ui
+    - ai_api_explorer/media

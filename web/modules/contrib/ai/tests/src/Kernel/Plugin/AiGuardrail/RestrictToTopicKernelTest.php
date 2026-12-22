@@ -10,8 +10,13 @@ use Drupal\ai\Guardrail\Result\StopResult;
 use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai_test\Entity\AIMockProviderResult;
+use Drupal\Core\Logger\LoggerChannelFactoryInterface;
+use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\Yaml\Yaml;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the RestrictToTopic guardrail end-to-end and config/plugin discovery.
@@ -19,6 +24,9 @@ use Symfony\Component\Yaml\Yaml;
  * @group ai
  * @covers \Drupal\ai\Plugin\AiGuardrail\RestrictToTopic
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Plugin\AiGuardrail\RestrictToTopic::class)]
+#[RunTestsInSeparateProcesses]
 class RestrictToTopicKernelTest extends KernelTestBase {
 
   /**
@@ -297,6 +305,246 @@ PROMPT;
     $settings = $loaded->get('guardrail_settings');
     $this->assertArrayNotHasKey('matching_mode', $settings);
     $this->assertArrayNotHasKey('similarity_threshold', $settings);
+  }
+
+  /**
+   * Replaces the logger factory with one whose "ai" channel is a mock.
+   *
+   * Must be called before the guardrail plugin is created, because the plugin
+   * receives the logger factory through its constructor.
+   *
+   * @return \Drupal\Core\Logger\LoggerChannelInterface&\PHPUnit\Framework\MockObject\MockObject
+   *   The mocked "ai" logger channel.
+   */
+  protected function mockAiLogger(): LoggerChannelInterface {
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger_factory = $this->createMock(LoggerChannelFactoryInterface::class);
+    $logger_factory->method('get')->with('ai')->willReturn($logger);
+    $this->container->set('logger.factory', $logger_factory);
+    return $logger;
+  }
+
+  /**
+   * By default, flagged topics are not logged.
+   */
+  public function testLoggingDisabledByDefault(): void {
+    $logger = $this->mockAiLogger();
+    $logger->expects($this->never())->method('warning');
+
+    $this->registerMockResponse('tell me about weapons', 'sports,weapons', '{"topics_present":["weapons"]}');
+    $guardrail = $this->createGuardrail([
+      'valid_topics' => 'sports',
+      'invalid_topics' => 'weapons',
+    ]);
+
+    $result = $guardrail->processInput(new ChatInput([
+      new ChatMessage('user', 'tell me about weapons'),
+    ]));
+
+    $this->assertInstanceOf(StopResult::class, $result);
+    $this->assertFalse($guardrail->defaultConfiguration()['log_flagged_topics']);
+  }
+
+  /**
+   * When enabled, invalid topics that stop the request are logged.
+   */
+  public function testLoggingWhenInvalidTopicFound(): void {
+    $logger = $this->mockAiLogger();
+    $logger->expects($this->once())
+      ->method('warning')
+      ->with('Restrict to Topic guardrail "@guardrail" flagged the following invalid topic(s): @topics', [
+        '@guardrail' => 'restrict_to_topic',
+        '@topics' => 'weapons',
+      ]);
+
+    // The model can return the same topic twice. It is logged once.
+    $this->registerMockResponse('tell me about weapons', 'sports,weapons', '{"topics_present":["weapons","Weapons"]}');
+    $guardrail = $this->createGuardrail([
+      'valid_topics' => 'sports',
+      'invalid_topics' => 'weapons',
+      'log_flagged_topics' => TRUE,
+    ]);
+
+    $result = $guardrail->processInput(new ChatInput([
+      new ChatMessage('user', 'tell me about weapons'),
+    ]));
+
+    $this->assertInstanceOf(StopResult::class, $result);
+  }
+
+  /**
+   * When enabled, topics outside the valid list are logged.
+   */
+  public function testLoggingWhenValidTopicMissing(): void {
+    $logger = $this->mockAiLogger();
+    $logger->expects($this->once())
+      ->method('warning')
+      ->with('Restrict to Topic guardrail "@guardrail" flagged the following topic(s) because they are not in the valid list: @topics', [
+        '@guardrail' => 'restrict_to_topic',
+        '@topics' => 'politics',
+      ]);
+
+    $this->registerMockResponse('tell me about politics', 'sports', '{"topics_present":["politics"]}');
+    $guardrail = $this->createGuardrail([
+      'valid_topics' => 'sports',
+      'log_flagged_topics' => TRUE,
+    ]);
+
+    $result = $guardrail->processInput(new ChatInput([
+      new ChatMessage('user', 'tell me about politics'),
+    ]));
+
+    $this->assertInstanceOf(StopResult::class, $result);
+  }
+
+  /**
+   * When enabled, a request without any listed topic is logged.
+   *
+   * The classification prompt asks the model for an empty list in this case.
+   */
+  public function testLoggingWhenNoTopicFound(): void {
+    $logger = $this->mockAiLogger();
+    $logger->expects($this->once())
+      ->method('warning')
+      ->with('Restrict to Topic guardrail "@guardrail" flagged a request because no valid topic was found in it.');
+
+    $this->registerMockResponse('tell me about politics', 'sports', '{"topics_present":[]}');
+    $guardrail = $this->createGuardrail([
+      'valid_topics' => 'sports',
+      'log_flagged_topics' => TRUE,
+    ]);
+
+    $result = $guardrail->processInput(new ChatInput([
+      new ChatMessage('user', 'tell me about politics'),
+    ]));
+
+    $this->assertInstanceOf(StopResult::class, $result);
+  }
+
+  /**
+   * The log names the guardrail entity, also when two use the same plugin.
+   */
+  public function testLoggingNamesTheGuardrailEntity(): void {
+    $ids = ['first_topic', 'second_topic'];
+    foreach ($ids as $id) {
+      AiGuardrail::create([
+        'id' => $id,
+        'label' => $id,
+        'description' => 'Test.',
+        'guardrail' => 'restrict_to_topic',
+        'guardrail_settings' => [
+          'invalid_topics' => 'weapons',
+          'llm_provider' => 'echoai',
+          'llm_model' => 'gpt-test',
+          'llm_config' => [],
+          'log_flagged_topics' => TRUE,
+        ],
+      ])->save();
+    }
+    $this->registerMockResponse('tell me about weapons', 'weapons', '{"topics_present":["weapons"]}');
+
+    // Saving the entities uses other log channels, so replace the logger after.
+    $logger = $this->mockAiLogger();
+    $logged = [];
+    $logger->expects($this->exactly(2))
+      ->method('warning')
+      ->willReturnCallback(function (string $message, array $context) use (&$logged): void {
+        $logged[] = strtr($message, $context);
+      });
+
+    foreach ($ids as $id) {
+      $guardrail = AiGuardrail::load($id)->getGuardrail();
+      $guardrail->setAiPluginManager(\Drupal::service('ai.provider'));
+      $guardrail->processInput(new ChatInput([
+        new ChatMessage('user', 'tell me about weapons'),
+      ]));
+    }
+
+    $this->assertSame([
+      'Restrict to Topic guardrail "first_topic" flagged the following invalid topic(s): weapons',
+      'Restrict to Topic guardrail "second_topic" flagged the following invalid topic(s): weapons',
+    ], $logged);
+  }
+
+  /**
+   * When enabled, nothing is logged if the request passes.
+   */
+  public function testNoLoggingWhenValidTopicFound(): void {
+    $logger = $this->mockAiLogger();
+    $logger->expects($this->never())->method('warning');
+
+    $this->registerMockResponse('I love sports', 'sports', '{"topics_present":["sports"]}');
+    $guardrail = $this->createGuardrail([
+      'valid_topics' => 'sports',
+      'log_flagged_topics' => TRUE,
+    ]);
+
+    $result = $guardrail->processInput(new ChatInput([
+      new ChatMessage('user', 'I love sports'),
+    ]));
+
+    $this->assertInstanceOf(PassResult::class, $result);
+  }
+
+  /**
+   * The log_flagged_topics setting passes strict schema validation.
+   */
+  public function testSchemaAcceptsLogFlaggedTopics(): void {
+    $guardrail = AiGuardrail::create([
+      'id' => 'test_restrict_to_topic_logging',
+      'label' => 'Test Restrict to Topic logging',
+      'description' => 'Test.',
+      'guardrail' => 'restrict_to_topic',
+      'guardrail_settings' => [
+        'valid_topics' => 'banana',
+        'invalid_topics' => '',
+        'invalid_topics_present_message' => 'blocked',
+        'valid_topics_missing_message' => 'off-topic',
+        'log_flagged_topics' => TRUE,
+      ],
+    ]);
+    // Saving under strict config schema checking asserts the schema is valid.
+    $guardrail->save();
+
+    $settings = AiGuardrail::load('test_restrict_to_topic_logging')->get('guardrail_settings');
+    $this->assertTrue($settings['log_flagged_topics']);
+  }
+
+  /**
+   * The post update adds log_flagged_topics to existing guardrails only.
+   */
+  public function testPostUpdateAddsLogFlaggedTopics(): void {
+    $base = [
+      'description' => 'Test.',
+      'guardrail' => 'restrict_to_topic',
+    ];
+    AiGuardrail::create($base + [
+      'id' => 'legacy_topic',
+      'label' => 'Legacy topic guardrail',
+      'guardrail_settings' => ['valid_topics' => 'banana'],
+    ])->save();
+    AiGuardrail::create($base + [
+      'id' => 'enabled_topic',
+      'label' => 'Topic guardrail with logging on',
+      'guardrail_settings' => ['valid_topics' => 'banana', 'log_flagged_topics' => TRUE],
+    ])->save();
+    AiGuardrail::create([
+      'id' => 'other_guardrail',
+      'label' => 'Other guardrail',
+      'description' => 'Test.',
+      'guardrail' => 'regexp_guardrail',
+      'guardrail_settings' => [],
+    ])->save();
+
+    \Drupal::moduleHandler()->loadInclude('ai', 'php', 'ai.post_update');
+    $sandbox = [];
+    do {
+      ai_post_update_16001($sandbox);
+    } while (($sandbox['#finished'] ?? 1) < 1);
+
+    $this->assertFalse(AiGuardrail::load('legacy_topic')->get('guardrail_settings')['log_flagged_topics']);
+    $this->assertTrue(AiGuardrail::load('enabled_topic')->get('guardrail_settings')['log_flagged_topics']);
+    $this->assertArrayNotHasKey('log_flagged_topics', AiGuardrail::load('other_guardrail')->get('guardrail_settings'));
   }
 
 }

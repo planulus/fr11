@@ -84,6 +84,17 @@ services:
     arguments: ['@ai.provider', '@config.factory']
     tags:
       - { name: 'event_subscriber' }
+  Drupal\ai\Guardrail\GuardrailExecutionContext: ~
+  Drupal\ai\Guardrail\OperationGuardrailHandlerRegistry:
+    tags:
+      - { name: service_collector, tag: ai.guardrail_operation_handler, call: addHandler }
+  Drupal\ai\Guardrail\ChatGuardrailHandler:
+    tags:
+      - { name: ai.guardrail_operation_handler }
+  Drupal\ai\Guardrail\DecisionGuardrailRunner:
+    tags:
+      - { name: ai.guardrail_operation_handler }
+  Drupal\ai\EventSubscriber\DecisionValidationEventSubscriber: ~
   Drupal\ai\EventSubscriber\GuardrailsEventSubscriber: ~
   Drupal\ai\EventSubscriber\GlobalGuardrailsEventSubscriber: ~
   Drupal\ai\Guardrail\AiGuardrailRepository: ~
@@ -127,3 +138,10 @@ services:
   Drupal\ai\Hook\HtmlToMarkdown:
     class: Drupal\ai\Hook\HtmlToMarkdown
     autowire: true
+  ai.json_schema_generator:
+    class: Drupal\ai\Service\JsonSchemaGenerator\JsonSchemaGenerator
+    arguments:
+      - '@ai.provider'
+      - '@entity_type.manager'
+      - '@entity_field.manager'
+  Drupal\ai\Service\JsonSchemaGenerator\JsonSchemaGeneratorInterface: '@ai.json_schema_generator'

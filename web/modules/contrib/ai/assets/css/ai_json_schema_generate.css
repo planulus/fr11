@@ -1,0 +1,147 @@
+/**
+ * @file
+ * "Create with AI" for JSON schema fields.
+ */
+
+/* The button sits on the label row, the editor below. */
+.ai-json-schema--generate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.ai-json-schema--generate > * {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.ai-json-schema--generate > label {
+  flex: 1 1 auto;
+}
+
+.ai-json-schema--generate > .ai-json-schema-generate-button {
+  flex: 0 0 auto;
+  margin: 0 0 8px auto;
+}
+
+/* Keep the dialog inside narrow screens. */
+.ui-dialog.ai-json-schema-generate-dialog {
+  max-width: calc(100vw - 32px);
+}
+
+/* A bottom sheet on phones. */
+@media (max-width: 37.5rem) {
+  .ui-dialog.ai-json-schema-generate-dialog {
+    position: fixed !important;
+    top: auto !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+.ai-json-schema-generate__check {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 3px solid;
+  border-radius: 6px;
+  background: var(--gin-bg-layer2, #f4f5f9);
+  font-size: 13px;
+}
+
+.ai-json-schema-generate__check--valid {
+  border-color: var(--gin-color-green, #3f9c35);
+}
+
+.ai-json-schema-generate__check--invalid {
+  border-color: var(--gin-color-danger, #d72222);
+}
+
+.ai-json-schema-generate__check .item-list,
+.ai-json-schema-generate__check ul {
+  margin-block: 6px 0;
+}
+
+.ai-json-schema-generate__check h3 {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.ai-json-schema-generate__intro,
+.ai-json-schema-generate__model {
+  margin: 0 0 12px;
+  color: var(--gin-color-text-light, #545560);
+}
+
+.ai-json-schema-generate__model {
+  font-size: 12px;
+}
+
+.ai-json-schema-generate__recap {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  color: var(--gin-color-text-light, #545560);
+  border: 1px solid var(--gin-border-color-layer, rgba(0, 0, 0, 0.08));
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.ai-json-schema-generate__recap > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-json-schema-generate__views {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--gin-bg-layer2, #edeff5);
+}
+
+.ai-json-schema-generate__views button {
+  flex: 1;
+  height: 32px;
+  cursor: pointer;
+  color: var(--gin-color-text-light, #545560);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ai-json-schema-generate__views button[aria-pressed="true"] {
+  color: var(--gin-color-title, #222330);
+  background: var(--gin-bg-layer3, #fff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.ai-json-schema-generate__name {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.ai-json-schema-generate__fields small {
+  display: block;
+  color: var(--gin-color-text-light, #545560);
+}
+
+.ai-json-schema-generate__json {
+  overflow: auto;
+  max-height: 320px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--gin-bg-layer2, #f4f5f9);
+  font-size: 12px;
+}

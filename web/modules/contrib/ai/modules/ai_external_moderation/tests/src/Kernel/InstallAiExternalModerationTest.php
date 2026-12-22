@@ -3,12 +3,16 @@
 namespace Drupal\Tests\ai_external_moderation\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests enabling ai_external_moderation and its dependencies.
  *
  * @group ai_external_moderation
  */
+#[Group('ai_external_moderation')]
+#[RunTestsInSeparateProcesses]
 class InstallAiExternalModerationTest extends KernelTestBase {
 
   /**

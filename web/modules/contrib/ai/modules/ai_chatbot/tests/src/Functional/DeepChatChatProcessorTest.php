@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Drupal\Tests\ai_chatbot\Functional;
 
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the ChatProcessor selection flow on the DeepChat block.
@@ -18,6 +20,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3585077
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_chatbot')]
+#[Group('3585077')]
 class DeepChatChatProcessorTest extends BrowserTestBase {
 
   /**
@@ -177,6 +181,7 @@ class DeepChatChatProcessorTest extends BrowserTestBase {
    *
    * @dataProvider providerLoadStrategy
    */
+  #[DataProvider('providerLoadStrategy')]
   public function testBundleAttachmentPerLoadStrategy(string $strategy, bool $attached): void {
     // With aggregation on, every asset ends up in one js_*.js file and no
     // assertion about file names would mean anything.

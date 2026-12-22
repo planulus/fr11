@@ -7,6 +7,9 @@ namespace Drupal\Tests\ai\Unit\Base;
 use Drupal\Tests\UnitTestCase;
 use Drupal\ai\Base\ChatMemoryPluginBase;
 use Drupal\ai\OperationType\Chat\ChatMessage;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests the ChatMemory plugin base class.
@@ -15,6 +18,13 @@ use Drupal\ai\OperationType\Chat\ChatMessage;
  *
  * @group ai
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Base\ChatMemoryPluginBase::class, 'appendMessages')]
+#[CoversMethod(\Drupal\ai\Base\ChatMemoryPluginBase::class, 'clearMessages')]
+#[CoversMethod(\Drupal\ai\Base\ChatMemoryPluginBase::class, 'getConfiguration')]
+#[CoversMethod(\Drupal\ai\Base\ChatMemoryPluginBase::class, 'setConfiguration')]
+#[CoversMethod(\Drupal\ai\Base\ChatMemoryPluginBase::class, 'defaultConfiguration')]
+#[CoversMethod(\Drupal\ai\Base\ChatMemoryPluginBase::class, '__construct')]
 class ChatMemoryPluginBaseTest extends UnitTestCase {
 
   /**
@@ -80,6 +90,7 @@ class ChatMemoryPluginBaseTest extends UnitTestCase {
    *
    * @covers ::appendMessages
    */
+  #[Test]
   public function testAppendMessagesMergesInOrder(): void {
     $plugin = $this->createPlugin();
     $thread_id = $plugin->createThreadId();
@@ -101,6 +112,7 @@ class ChatMemoryPluginBaseTest extends UnitTestCase {
    *
    * @covers ::appendMessages
    */
+  #[Test]
   public function testAppendMessagesValidatesType(): void {
     $plugin = $this->createPlugin();
     $this->expectException(\InvalidArgumentException::class);
@@ -112,6 +124,7 @@ class ChatMemoryPluginBaseTest extends UnitTestCase {
    *
    * @covers ::clearMessages
    */
+  #[Test]
   public function testClearMessagesKeepsThread(): void {
     $plugin = $this->createPlugin();
     $thread_id = $plugin->createThreadId();
@@ -129,6 +142,7 @@ class ChatMemoryPluginBaseTest extends UnitTestCase {
    * @covers ::setConfiguration
    * @covers ::defaultConfiguration
    */
+  #[Test]
   public function testConfiguration(): void {
     $plugin = $this->createPlugin();
     $this->assertSame([], $plugin->defaultConfiguration());
@@ -147,6 +161,7 @@ class ChatMemoryPluginBaseTest extends UnitTestCase {
    * @covers ::__construct
    * @covers ::setConfiguration
    */
+  #[Test]
   public function testConfigurationMergesOntoDefaults(): void {
     $plugin = $this->createPluginWithDefaults(['expiry' => 30]);
 

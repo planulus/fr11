@@ -11,6 +11,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * VBO Bulk Form Views plugin test.
+ *
+ * @todo Consolidate test methods to save on setUp().
  */
 #[CoversClass(ViewsBulkOperationsBulkForm::class)]
 #[Group('views_bulk_operations')]
@@ -46,13 +48,17 @@ final class ViewsBulkOperationsBulkFormTest extends ViewsBulkOperationsFunctiona
     $admin_user = $this->drupalCreateUser(['edit any page content']);
     $this->drupalLogin($admin_user);
 
-    // Execute the simple test action.
+    $this->executeAction('views-bulk-operations-test', 'Simple test action');
+    $assertSession->pageTextContains('No items selected.');
+
+    // Execute the simple test action from the form shown with the error.
     $selected = [0, 2, 3];
-    $this->executeAction('views-bulk-operations-test', 'Simple test action', $selected);
+    $this->executeAction(NULL, 'Simple test action', $selected);
 
     foreach ($selected as $index) {
       $assertSession->pageTextContains(\sprintf('Test action (label: %s)', $this->testNodes[$index]->label()));
     }
+    $assertSession->pageTextNotContains(\sprintf('Test action (label: %s)', $this->testNodes[1]->label()));
 
     // Test the select all functionality.
     // With the exclude mode, we also have to select all rows of the
@@ -253,9 +259,9 @@ final class ViewsBulkOperationsBulkFormTest extends ViewsBulkOperationsFunctiona
   }
 
   /**
-   * Test core action - specific configuration.
+   * Test the confirmation step.
    */
-  public function testActionCorePreconfig(): void {
+  public function testConfirmationStep(): void {
     $assertSession = $this->assertSession();
 
     $testViewConfig = \Drupal::service('config.factory')->getEditable('views.view.views_bulk_operations_test');
@@ -278,6 +284,44 @@ final class ViewsBulkOperationsBulkFormTest extends ViewsBulkOperationsFunctiona
     $label = $preconfig['label_override'];
     $this->executeAction('views-bulk-operations-test', 'Simple test action', $selection);
     $assertSession->pageTextContains(\sprintf('Are you sure you wish to perform "%s" action on %d entities?', $label, \count($selection)));
+
+    // Executing actions and updating the selection require a CSRF token.
+    $this->drupalGet('views-bulk-operations/execute/views_bulk_operations_test/page_1');
+    $assertSession->statusCodeEquals(403);
+    $this->drupalGet('views-bulk-operations/ajax/views_bulk_operations_test/page_1');
+    $assertSession->statusCodeEquals(403);
+
+    // Cancelling returns to the view and keeps only the selection.
+    $this->drupalGet('views-bulk-operations/confirm/views_bulk_operations_test/page_1');
+    $this->submitForm([], 'Cancel');
+    $assertSession->pageTextContains(\sprintf('Canceled "%s".', $label));
+    $assertSession->pageTextNotContains('Test action (label:');
+    foreach ($selection as $index) {
+      $assertSession->checkboxChecked('edit-views-bulk-operations-bulk-form-' . $index);
+    }
+    $tempstore_data = $this->container->get('tempstore.private')
+      ->get('views_bulk_operations_views_bulk_operations_test_page_1')
+      ->get((string) $admin_user->id());
+    self::assertArrayNotHasKey('action_id', $tempstore_data);
+    self::assertCount(\count($selection), $tempstore_data['list']);
+
+    // Page loads must not write the tempstore, as a write would refresh
+    // the "updated" timestamp.
+    $tempstore = \Drupal::keyValueExpirable('tempstore.private.views_bulk_operations_views_bulk_operations_test_page_1');
+    $key = $admin_user->id() . ':' . $admin_user->id();
+    /** @var \stdClass $entry */
+    $entry = $tempstore->get($key);
+    $entry->updated = 0;
+    $tempstore->setWithExpire($key, $entry, 3600);
+    $this->drupalGet('views-bulk-operations-test');
+    $this->drupalGet('views-bulk-operations-test', ['query' => ['page' => 1]]);
+    $assertSession->pageTextContains('Selected 3 items');
+    /** @var \stdClass $entry */
+    $entry = $tempstore->get($key);
+    self::assertSame(0, $entry->updated);
+
+    $this->submitForm([], 'Clear selection');
+    $assertSession->pageTextContains('Selected 0 items');
   }
 
 }

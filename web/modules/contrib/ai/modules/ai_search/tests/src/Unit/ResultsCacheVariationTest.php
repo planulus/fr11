@@ -18,6 +18,10 @@ use Drupal\search_api\Plugin\views\query\SearchApiQuery;
 use Drupal\search_api\Query\Query;
 use Drupal\search_api\ServerInterface;
 use Drupal\views\ViewExecutable;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests how cached AI Search results are varied between users.
@@ -25,6 +29,11 @@ use Drupal\views\ViewExecutable;
  * @coversDefaultClass \Drupal\ai_search\ResultsCacheVariation
  * @group ai_search
  */
+#[Group('ai_search')]
+#[CoversMethod(\Drupal\ai_search\ResultsCacheVariation::class, 'alterQuery')]
+#[CoversMethod(\Drupal\ai_search\ResultsCacheVariation::class, 'getMode')]
+#[CoversMethod(\Drupal\ai_search\ResultsCacheVariation::class, 'alterViewCacheability')]
+#[AllowMockObjectsWithoutExpectations]
 class ResultsCacheVariationTest extends UnitTestCase {
 
   /**
@@ -33,7 +42,7 @@ class ResultsCacheVariationTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
     // Merging cache contexts validates them through the container.
-    $cache_contexts_manager = $this->createMock(CacheContextsManager::class);
+    $cache_contexts_manager = $this->createStub(CacheContextsManager::class);
     $cache_contexts_manager->method('assertValidTokens')->willReturn(TRUE);
     $container = new ContainerBuilder();
     $container->set('cache_contexts_manager', $cache_contexts_manager);
@@ -54,7 +63,7 @@ class ResultsCacheVariationTest extends UnitTestCase {
    *   The service.
    */
   private function buildService(?string $mode, int $user_id = 5, array $roles = ['authenticated', 'editor']): ResultsCacheVariation {
-    $config = $this->createMock(ImmutableConfig::class);
+    $config = $this->createStub(ImmutableConfig::class);
     $config->method('get')->willReturnMap([
       ['index_id', 'test_index'],
       ['results_cache_mode', $mode],
@@ -62,9 +71,9 @@ class ResultsCacheVariationTest extends UnitTestCase {
     $config->method('getCacheTags')->willReturn(['config:ai_search.index.test_index']);
     $config->method('getCacheContexts')->willReturn([]);
     $config->method('getCacheMaxAge')->willReturn(Cache::PERMANENT);
-    $config_factory = $this->createMock(ConfigFactoryInterface::class);
-    $config_factory->method('get')->with('ai_search.index.test_index')->willReturn($config);
-    $current_user = $this->createMock(AccountProxyInterface::class);
+    $config_factory = $this->createStub(ConfigFactoryInterface::class);
+    $config_factory->method('get')->willReturnMap([['ai_search.index.test_index', $config]]);
+    $current_user = $this->createStub(AccountProxyInterface::class);
     $current_user->method('id')->willReturn($user_id);
     $current_user->method('getRoles')->willReturn($roles);
     return new ResultsCacheVariation($config_factory, $current_user);
@@ -80,7 +89,7 @@ class ResultsCacheVariationTest extends UnitTestCase {
    *   The index mock.
    */
   private function buildIndex(string $backend_id = 'search_api_ai_search'): IndexInterface {
-    $server = $this->createMock(ServerInterface::class);
+    $server = $this->createStub(ServerInterface::class);
     $server->method('getBackendId')->willReturn($backend_id);
     $index = $this->createMock(IndexInterface::class);
     $index->method('id')->willReturn('test_index');
@@ -116,6 +125,7 @@ class ResultsCacheVariationTest extends UnitTestCase {
    *
    * @covers ::alterQuery
    */
+  #[Test]
   public function testPerUserVariesByUser(): void {
     $first_query = $this->alterQuery($this->buildService('per_user', 5));
     $second_query = $this->alterQuery($this->buildService('per_user', 6));
@@ -131,6 +141,7 @@ class ResultsCacheVariationTest extends UnitTestCase {
    *
    * @covers ::alterQuery
    */
+  #[Test]
   public function testPerRoleVariesByRolesOnly(): void {
     $editor_query = $this->alterQuery($this->buildService('per_role', 5, ['editor', 'authenticated']));
     $other_editor_query = $this->alterQuery($this->buildService('per_role', 6, ['authenticated', 'editor']));
@@ -148,6 +159,7 @@ class ResultsCacheVariationTest extends UnitTestCase {
    * @covers ::alterQuery
    * @covers ::getMode
    */
+  #[Test]
   public function testMissingModeDefaultsToPerRole(): void {
     $service = $this->buildService(NULL);
 
@@ -160,6 +172,7 @@ class ResultsCacheVariationTest extends UnitTestCase {
    *
    * @covers ::alterQuery
    */
+  #[Test]
   public function testNoneDisablesCaching(): void {
     $first_query = $this->alterQuery($this->buildService('none', 5));
     $second_query = $this->alterQuery($this->buildService('none', 6));
@@ -176,6 +189,7 @@ class ResultsCacheVariationTest extends UnitTestCase {
    *
    * @covers ::alterQuery
    */
+  #[Test]
   public function testSharedLeavesQueryUntouched(): void {
     $first_query = $this->alterQuery($this->buildService('shared', 5));
     $second_query = $this->alterQuery($this->buildService('shared', 0, ['anonymous']));
@@ -190,6 +204,7 @@ class ResultsCacheVariationTest extends UnitTestCase {
    *
    * @covers ::alterQuery
    */
+  #[Test]
   public function testBypassAccessIsNotVaried(): void {
     $query = $this->alterQuery($this->buildService('none'), NULL, ['search_api_bypass_access' => TRUE]);
 
@@ -202,6 +217,7 @@ class ResultsCacheVariationTest extends UnitTestCase {
    *
    * @covers ::alterQuery
    */
+  #[Test]
   public function testOtherBackendsAreNotVaried(): void {
     $query = $this->alterQuery($this->buildService('none'), $this->buildIndex('search_api_db'));
 
@@ -214,6 +230,7 @@ class ResultsCacheVariationTest extends UnitTestCase {
    *
    * @covers ::alterQuery
    */
+  #[Test]
   public function testQueryDependsOnIndexConfig(): void {
     $query = $this->alterQuery($this->buildService('shared'));
 
@@ -225,12 +242,13 @@ class ResultsCacheVariationTest extends UnitTestCase {
    *
    * @covers ::alterViewCacheability
    */
+  #[Test]
   public function testViewRenderArrayReceivesQueryCacheability(): void {
     $search_api_query = $this->alterQuery($this->buildService('per_user'));
     $search_api_query->mergeCacheMaxAge(300);
-    $views_query = $this->createMock(SearchApiQuery::class);
+    $views_query = $this->createStub(SearchApiQuery::class);
     $views_query->method('getSearchApiQuery')->willReturn($search_api_query);
-    $view = $this->createMock(ViewExecutable::class);
+    $view = $this->createStub(ViewExecutable::class);
     $view->method('getQuery')->willReturn($views_query);
     $view->element = [
       '#cache' => [

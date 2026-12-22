@@ -21,7 +21,7 @@ class Trigger extends FunctionCallBase implements StructuredExecutableFunctionCa
   /**
    * {@inheritdoc}
    */
-  public function execute() {
+  public function execute(?object $object = NULL) {
     $this->setOutput('Triggered');
   }
 

@@ -6,9 +6,13 @@ namespace Drupal\ai\Element;
 
 use Drupal\ai\AiProviderInterface;
 use Drupal\ai\AiProviderPluginManager;
+use Drupal\ai\Enum\AiModelCapability;
 use Drupal\ai\Utility\CastUtility;
+use Drupal\ai\Utility\ConstraintOptionsUtility;
 use Drupal\ai\Utility\PseudoOperationTypes;
 use Drupal\Component\Utility\NestedArray;
+use Drupal\Core\Ajax\AjaxResponse;
+use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Attribute\FormElement;
 use Drupal\Core\Render\Element\FormElementBase;
@@ -16,6 +20,24 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
  * Form element for selecting AI provider and model configuration.
+ *
+ * Optional capability properties, all off by default:
+ * - #capabilities: AiModelCapability cases (or their values) every listed
+ *   model must declare, in addition to a pseudo operation type's filter.
+ * - #show_capabilities: shows, below the select, the capabilities the selected
+ *   model declares and any required ones it lacks, updated when the model
+ *   changes.
+ * - #capability_details_callback: a serializable callable returning extra
+ *   render elements for that summary; see buildCapabilitiesElement().
+ *
+ * When #capabilities or #show_capabilities is set, the element lists only
+ * models declaring every required capability (manually configured models
+ * included), keeps a current selection that no longer qualifies visible and
+ * marked, and validates the selection, including a resolved Default.
+ *
+ * Set #group_by_provider to TRUE to render the provider/model select with one
+ * optgroup per provider once two or more providers are listed. It is off by
+ * default, so the select's #options stay a flat list for existing callers.
  *
  * @see \Drupal\Core\Render\Element\FormElementBase
  */
@@ -40,6 +62,10 @@ class AiProviderConfiguration extends FormElementBase {
       '#empty_option' => NULL,
       '#empty_value' => NULL,
       '#inline_description' => NULL,
+      '#capabilities' => [],
+      '#show_capabilities' => FALSE,
+      '#capability_details_callback' => NULL,
+      '#group_by_provider' => FALSE,
     ];
   }
 
@@ -221,14 +247,13 @@ class AiProviderConfiguration extends FormElementBase {
     $pseudo_operation_type = static::getPseudoOperationType($element, $operation_type);
     $actual_operation_type = static::getActualOperationType($element);
     $filters = static::getOperationTypeFilters($element, $operation_type);
+    $capability_aware = static::isCapabilityAware($element);
 
-    // Get provider/model options.
-    $options = $provider_manager->getSimpleProviderModelOptions(
-      $actual_operation_type,
-      FALSE,
-      TRUE,
-      $filters
-    );
+    // Get provider/model options. Capability-aware elements also require
+    // manually configured models to declare every capability.
+    $options = $capability_aware
+      ? $provider_manager->getSimpleProviderModelOptions($actual_operation_type, FALSE, TRUE, array_values(static::getRequiredCapabilities($element)), TRUE)
+      : $provider_manager->getSimpleProviderModelOptions($actual_operation_type, FALSE, TRUE, $filters);
 
     // Add "Default" option if allowed.
     $default_provider_allowed = $element['#default_provider_allowed'] ?? TRUE;
@@ -267,15 +292,37 @@ class AiProviderConfiguration extends FormElementBase {
       }
     }
 
+    $summary = NULL;
+    if ($capability_aware) {
+      // Describe what the user currently sees selected: the raw input during
+      // a rebuild, otherwise the default value.
+      $input = NestedArray::getValue($form_state->getUserInput(), array_merge($element['#parents'], ['provider_model']));
+      $current = is_string($input) ? $input : $selected_value;
+      $summary = static::summarizeSelection($element, $current, $provider_manager);
+      $options = static::markSelection($options, $summary, $provider_manager);
+      $element['#element_validate'][] = [static::class, 'validateCapabilities'];
+    }
+
     // Generate wrapper ID for AJAX replacement.
     $config_wrapper_id = static::getConfigWrapperId($element['#parents']);
     $config_parents = array_merge($element['#parents'], ['config']);
+
+    // Grouping is opt-in so the flat #options structure stays backwards
+    // compatible. Group after flat-list lookups so extra options can be
+    // appended first. See https://www.drupal.org/i/3586725.
+    $select_options = !empty($element['#group_by_provider'])
+      ? $provider_manager->groupProviderModelOptions($options)
+      : $options;
 
     // Build the provider/model select dropdown.
     // Use nested parents so the element value can be an array structure.
     $select_element = [
       '#type' => 'select',
-      '#options' => $options,
+      // The visible label belongs to the wrapper, which is not a form
+      // control, so the select gets its own for screen readers.
+      '#title' => !empty($element['#title']) ? $element['#title'] : new TranslatableMarkup('Provider and model'),
+      '#title_display' => 'invisible',
+      '#options' => $select_options,
       '#default_value' => $selected_value,
       '#required' => $element['#required'] ?? FALSE,
       '#ajax' => [
@@ -304,6 +351,12 @@ class AiProviderConfiguration extends FormElementBase {
     $element['provider_model']['#weight'] = 0;
     $element['#after_build'][] = [static::class, 'afterBuild'];
 
+    // The capability summary follows the selected model on change.
+    if ($summary !== NULL && !empty($element['#show_capabilities'])) {
+      $element['provider_model']['#ajax']['callback'] = [static::class, 'ajaxRefreshCallback'];
+      $element['capabilities'] = static::buildCapabilitiesElement($element, $form_state, $summary);
+    }
+
     // Add inline description if provided.
     $inline_description = $element['#inline_description'] ?? NULL;
     if (!empty($inline_description)) {
@@ -322,6 +375,15 @@ class AiProviderConfiguration extends FormElementBase {
     // Build configuration container (shown if advanced_config is TRUE).
     $advanced_config = $element['#advanced_config'] ?? TRUE;
     if ($advanced_config) {
+      // When the form is rebuilt, such as after picking another model, the
+      // configuration follows the submitted model rather than the default
+      // value, so the AJAX callback can return these processed fields.
+      $user_input = $form_state->getUserInput();
+      $submitted = NestedArray::getValue($user_input, array_merge($element['#parents'], ['provider_model']));
+      $submitted_config = NestedArray::getValue($user_input, $config_parents);
+      if (is_string($submitted)) {
+        $selected_value = $submitted;
+      }
 
       // Determine if config container should be open.
       // Keep it closed when default provider is selected.
@@ -335,6 +397,8 @@ class AiProviderConfiguration extends FormElementBase {
         '#parents' => $config_parents,
         '#open' => $config_open,
         '#weight' => 10,
+        // The selection these fields were built for.
+        '#ai_selection' => $selected_value,
       ];
 
       // Resolve the provider/model to load configuration for, if any is
@@ -361,9 +425,12 @@ class AiProviderConfiguration extends FormElementBase {
         }
       }
 
-      // Get default config from element's #default_value if available.
+      // Show what was submitted, else the element's #default_value.
       $default_config = [];
-      if (is_array($default_value) && isset($default_value['config']) && is_array($default_value['config'])) {
+      if (is_array($submitted_config) && $submitted_config) {
+        $default_config = $submitted_config;
+      }
+      elseif (is_array($default_value) && isset($default_value['config']) && is_array($default_value['config'])) {
         $default_config = $default_value['config'];
       }
 
@@ -418,6 +485,13 @@ class AiProviderConfiguration extends FormElementBase {
     $select_parents = array_merge($element_parents, ['provider_model']);
     $selected_value = NestedArray::getValue($user_input, $select_parents) ?? '';
     $selected_value = is_string($selected_value) ? $selected_value : (string) $selected_value;
+
+    // The processed fields were built for this selection while the form was
+    // rebuilt. They have their names and IDs, so the values the user changes
+    // are submitted; fields built here from scratch would have neither.
+    if (isset($element['config']['#ai_selection']) && $element['config']['#ai_selection'] === $selected_value) {
+      return $element['config'];
+    }
 
     $operation_type = $element['#operation_type'] ?? '';
     $actual_operation_type = static::getActualOperationType($element);
@@ -573,6 +647,9 @@ class AiProviderConfiguration extends FormElementBase {
           '#required' => $definition['required'] ?? FALSE,
           '#value' => $field_value,
         ];
+        if (($definition['type'] ?? '') === 'float') {
+          $container[$key]['#step'] = 'any';
+        }
 
         // Set description and description_display if description exists.
         if (!empty($description)) {
@@ -584,7 +661,7 @@ class AiProviderConfiguration extends FormElementBase {
         if (isset($definition['constraints'])) {
           foreach ($definition['constraints'] as $constraint_key => $value) {
             if ($constraint_key === 'options') {
-              $options = array_combine($value, $value);
+              $options = ConstraintOptionsUtility::normalizeConstraintOptions($value);
               if (empty($definition['required'])) {
                 $container[$key]['#empty_option'] = new TranslatableMarkup('Select an option');
                 $container[$key]['#empty_value'] = '';
@@ -611,6 +688,285 @@ class AiProviderConfiguration extends FormElementBase {
         '@message' => $e->getMessage(),
       ]);
     }
+  }
+
+  /**
+   * AJAX callback updating the configuration and the capability summary.
+   *
+   * Used instead of ajaxCallback() when #show_capabilities is set.
+   *
+   * @param array $form
+   *   The form array.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
+   *
+   * @return \Drupal\Core\Ajax\AjaxResponse
+   *   Commands replacing both wrappers.
+   */
+  public static function ajaxRefreshCallback(array &$form, FormStateInterface $form_state): AjaxResponse {
+    $triggering_element = $form_state->getTriggeringElement();
+    $parents = $triggering_element['#array_parents'];
+    array_pop($parents);
+    $element = NestedArray::getValue($form, $parents);
+    $response = new AjaxResponse();
+    if ($element['#advanced_config'] ?? TRUE) {
+      $config = static::ajaxCallback($form, $form_state);
+      $response->addCommand(new ReplaceCommand('#' . static::getConfigWrapperId($element['#parents']), $config));
+    }
+    // The summary was built from the raw selection during this rebuild.
+    $response->addCommand(new ReplaceCommand('#' . static::getCapabilitiesWrapperId($element['#parents']), $element['capabilities'] ?? []));
+    return $response;
+  }
+
+  /**
+   * Validates the selection against availability and required capabilities.
+   *
+   * @param array $element
+   *   The element.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
+   * @param array $complete_form
+   *   The complete form.
+   */
+  public static function validateCapabilities(array &$element, FormStateInterface $form_state, array &$complete_form): void {
+    $value = $form_state->getValue($element['#parents']);
+    if (!is_array($value)) {
+      return;
+    }
+    $use_default = !empty($value['use_default']);
+    if (!$use_default && (empty($value['provider']) || empty($value['model']))) {
+      // An empty selection is left to #required.
+      return;
+    }
+    /** @var \Drupal\ai\AiProviderPluginManager $provider_manager */
+    $provider_manager = \Drupal::service('ai.provider');
+    $selected = $use_default ? AiProviderInterface::DEFAULT_MODEL_VALUE : $value['provider'] . '__' . $value['model'];
+    $summary = static::summarizeSelection($element, $selected, $provider_manager);
+    $target = $element['provider_model'] ?? $element;
+    if ($summary['provider_id'] === '' || $summary['model_id'] === '') {
+      $form_state->setError($target, new TranslatableMarkup('No default model is configured for @operation.', ['@operation' => $summary['operation_type']]));
+    }
+    elseif (!$summary['available']) {
+      $form_state->setError($target, new TranslatableMarkup('@model is not available.', ['@model' => $summary['label']]));
+    }
+    elseif ($summary['missing'] !== []) {
+      $arguments = [
+        '@model' => $summary['label'],
+        '@operation' => $summary['operation_type'],
+        '@missing' => static::capabilityTitles($summary['missing']),
+      ];
+      $form_state->setError($target, $use_default
+        ? new TranslatableMarkup('The default @operation model (@model) does not support: @missing.', $arguments)
+        : new TranslatableMarkup('@model does not support: @missing.', $arguments));
+    }
+  }
+
+  /**
+   * Whether the element uses capability requirements or feedback.
+   */
+  protected static function isCapabilityAware(array $element): bool {
+    return !empty($element['#capabilities']) || !empty($element['#show_capabilities']);
+  }
+
+  /**
+   * Gets the required capabilities: pseudo type filter plus #capabilities.
+   *
+   * @return \Drupal\ai\Enum\AiModelCapability[]
+   *   The capabilities keyed by value.
+   */
+  protected static function getRequiredCapabilities(array $element): array {
+    $required = [];
+    $capabilities = array_merge(static::getOperationTypeFilters($element, $element['#operation_type'] ?? ''), $element['#capabilities'] ?? []);
+    foreach ($capabilities as $capability) {
+      $capability = $capability instanceof AiModelCapability ? $capability : AiModelCapability::from((string) $capability);
+      $required[$capability->value] = $capability;
+    }
+    return $required;
+  }
+
+  /**
+   * Resolves the site default provider and model for the element.
+   *
+   * @return array|null
+   *   The provider and model IDs, or NULL when no default is configured.
+   */
+  protected static function resolveDefaultProviderModel(array $element, AiProviderPluginManager $provider_manager): ?array {
+    $operation_type = $element['#operation_type'] ?? '';
+    foreach (array_unique([$operation_type, static::getActualOperationType($element)]) as $type) {
+      $default = $provider_manager->getDefaultProviderForOperationType($type);
+      if (!empty($default['provider_id']) && !empty($default['model_id'])) {
+        return [(string) $default['provider_id'], (string) $default['model_id']];
+      }
+    }
+    return NULL;
+  }
+
+  /**
+   * Describes a selection: the resolved model, availability and capabilities.
+   *
+   * @param array $element
+   *   The element.
+   * @param string $selected_value
+   *   The selected option: provider__model, the Default value or ''.
+   * @param \Drupal\ai\AiProviderPluginManager $provider_manager
+   *   The provider manager.
+   *
+   * @return array
+   *   The summary, with keys: selected, operation_type, use_default,
+   *   provider_id, model_id, label, available, required, supported and
+   *   missing. The capability lists are keyed by value.
+   */
+  protected static function summarizeSelection(array $element, string $selected_value, AiProviderPluginManager $provider_manager): array {
+    $operation_type = static::getActualOperationType($element);
+    $summary = [
+      'selected' => $selected_value,
+      'operation_type' => $operation_type,
+      'use_default' => $selected_value === AiProviderInterface::DEFAULT_MODEL_VALUE,
+      'provider_id' => '',
+      'model_id' => '',
+      'label' => '',
+      'available' => FALSE,
+      'required' => static::getRequiredCapabilities($element),
+      'supported' => [],
+      'missing' => [],
+    ];
+    if ($summary['use_default']) {
+      $default = static::resolveDefaultProviderModel($element, $provider_manager);
+      [$summary['provider_id'], $summary['model_id']] = $default ?? ['', ''];
+    }
+    elseif (substr_count($selected_value, '__') === 1) {
+      [$summary['provider_id'], $summary['model_id']] = explode('__', $selected_value);
+    }
+    if ($summary['provider_id'] === '' || $summary['model_id'] === '') {
+      return $summary;
+    }
+    $definition = $provider_manager->getDefinition($summary['provider_id'], FALSE);
+    $summary['label'] = ($definition['label'] ?? $summary['provider_id']) . ' - ' . $summary['model_id'];
+    $summary['available'] = $provider_manager->isModelAvailable($summary['provider_id'], $operation_type, $summary['model_id']);
+    if ($summary['available']) {
+      $summary['missing'] = $provider_manager->getMissingModelCapabilities($summary['provider_id'], $operation_type, $summary['model_id'], $summary['required']);
+      if (!empty($element['#show_capabilities'])) {
+        $summary['supported'] = $provider_manager->getModelCapabilities($summary['provider_id'], $operation_type, $summary['model_id']);
+      }
+    }
+    return $summary;
+  }
+
+  /**
+   * Keeps a selection that no longer qualifies visible, and marks it.
+   */
+  protected static function markSelection(array $options, array $summary, AiProviderPluginManager $provider_manager): array {
+    $selected = $summary['selected'];
+    if ($summary['use_default']) {
+      if ($summary['provider_id'] === '') {
+        $options = [AiProviderInterface::DEFAULT_MODEL_VALUE => new TranslatableMarkup('Default (not configured)')] + $options;
+      }
+      elseif (!$summary['available'] || $summary['missing'] !== []) {
+        $options[AiProviderInterface::DEFAULT_MODEL_VALUE] = new TranslatableMarkup('Default (incompatible)');
+      }
+    }
+    elseif ($selected !== '' && !isset($options[$selected])) {
+      $label = $summary['label'] !== '' ? $summary['label'] : $selected;
+      $options[$selected] = $summary['available']
+        ? new TranslatableMarkup('@label (incompatible)', ['@label' => $label])
+        : new TranslatableMarkup('@label (unavailable)', ['@label' => $label]);
+    }
+    return $options;
+  }
+
+  /**
+   * Builds the capability summary container for the selected model.
+   *
+   * The optional #capability_details_callback receives the element, the form
+   * state and a context array with the summary keys (see
+   * summarizeSelection()) plus "provider", the provider instance or NULL. It
+   * returns a render array placed under "details". It must be serializable
+   * (for example [SomeClass::class, 'method']), because forms are cached.
+   *
+   * @param array $element
+   *   The element.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
+   * @param array $summary
+   *   The summary from summarizeSelection().
+   *
+   * @return array
+   *   The container render array.
+   */
+  protected static function buildCapabilitiesElement(array $element, FormStateInterface $form_state, array $summary): array {
+    $container = [
+      '#type' => 'container',
+      '#weight' => 7,
+      '#attributes' => [
+        'id' => static::getCapabilitiesWrapperId($element['#parents']),
+        'class' => ['ai-provider-capabilities'],
+        'aria-live' => 'polite',
+      ],
+    ];
+    if ($summary['selected'] === '') {
+      return $container;
+    }
+    if ($summary['use_default'] && $summary['label'] !== '') {
+      $container['default'] = [
+        '#markup' => new TranslatableMarkup('Default: @model', ['@model' => $summary['label']]),
+        '#prefix' => '<p>',
+        '#suffix' => '</p>',
+      ];
+    }
+    if ($summary['provider_id'] === '' || $summary['model_id'] === '') {
+      $container['status'] = [
+        '#markup' => new TranslatableMarkup('No default model is configured for @operation.', ['@operation' => $summary['operation_type']]),
+        '#prefix' => '<p role="status">',
+        '#suffix' => '</p>',
+      ];
+      return $container;
+    }
+    if (!$summary['available']) {
+      $container['status'] = [
+        '#markup' => new TranslatableMarkup('@model is not available.', ['@model' => $summary['label']]),
+        '#prefix' => '<p role="status">',
+        '#suffix' => '</p>',
+      ];
+      return $container;
+    }
+    if ($summary['missing'] !== []) {
+      $container['missing'] = [
+        '#markup' => new TranslatableMarkup('Missing required capabilities: @missing.', ['@missing' => static::capabilityTitles($summary['missing'])]),
+        '#prefix' => '<p role="status">',
+        '#suffix' => '</p>',
+      ];
+    }
+    if ($summary['supported'] !== []) {
+      $container['supported'] = [
+        '#theme' => 'item_list',
+        '#title' => new TranslatableMarkup('Declared capabilities'),
+        '#items' => array_values(array_map(static fn (AiModelCapability $capability): string => $capability->getTitle(), $summary['supported'])),
+      ];
+    }
+    $callback = $element['#capability_details_callback'] ?? NULL;
+    if ($callback) {
+      try {
+        $context = $summary + ['provider' => \Drupal::service('ai.provider')->createInstance($summary['provider_id'])];
+        $details = call_user_func_array($form_state->prepareCallback($callback), [$element, $form_state, $context]);
+        if (is_array($details) && $details !== []) {
+          $container['details'] = $details;
+        }
+      }
+      catch (\Throwable $e) {
+        \Drupal::logger('ai')->error('Capability details callback failed for @model: @message', [
+          '@model' => $summary['label'],
+          '@message' => $e->getMessage(),
+        ]);
+      }
+    }
+    return $container;
+  }
+
+  /**
+   * Formats capability titles as a comma-separated list.
+   */
+  protected static function capabilityTitles(array $capabilities): string {
+    return implode(', ', array_map(static fn (AiModelCapability $capability): string => $capability->getTitle(), $capabilities));
   }
 
   /**
@@ -698,7 +1054,7 @@ class AiProviderConfiguration extends FormElementBase {
 
     return match ($definition['type'] ?? 'string') {
       'boolean' => 'checkbox',
-      'int', 'float' => 'textfield',
+      'int', 'integer', 'float' => 'number',
       'string_long' => 'textarea',
       'string' => 'textfield',
       default => 'textfield',
@@ -719,6 +1075,19 @@ class AiProviderConfiguration extends FormElementBase {
   protected static function getConfigWrapperId(array $element_parents): string {
     $config_parents = array_merge($element_parents, ['config']);
     return 'edit-' . implode('-', $config_parents);
+  }
+
+  /**
+   * Generates the wrapper ID for the capability summary.
+   *
+   * @param array $element_parents
+   *   The parent element's #parents array.
+   *
+   * @return string
+   *   The wrapper ID.
+   */
+  protected static function getCapabilitiesWrapperId(array $element_parents): string {
+    return 'edit-' . implode('-', array_merge($element_parents, ['capabilities']));
   }
 
 }

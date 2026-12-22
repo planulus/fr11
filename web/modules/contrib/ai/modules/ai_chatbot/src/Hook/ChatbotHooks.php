@@ -63,6 +63,8 @@ class ChatbotHooks {
    */
   #[Hook('page_attachments')]
   public function pageAttachments(array &$attachments): void {
+    $attachments['#attached']['drupalSettings']['theme'] = $this->themeManager->getActiveTheme()->getName();
+
     // The early script must load in the initial page head: the chatbot block
     // itself can arrive in a late BigPipe chunk, after the first paint, so
     // attaching through the block would defer the script past the paint it

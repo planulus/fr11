@@ -8,6 +8,8 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\media\Entity\MediaType;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests text-to-image media generation via field widget processing.
@@ -19,6 +21,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class TextToImageMediaFieldWidgetProcessingTest extends KernelTestBase {
 
   /**

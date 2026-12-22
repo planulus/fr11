@@ -1,0 +1,10 @@
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - ai_prompt_test
+id: test_vocabulary__test_vocabulary_default
+label: 'Default prompt for test vocabulary'
+type: test_vocabulary
+prompt: 'Choose no more than five words to classify the following text using the same language as the input text'

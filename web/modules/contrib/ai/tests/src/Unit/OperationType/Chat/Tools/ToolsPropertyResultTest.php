@@ -8,6 +8,10 @@ use Drupal\ai\Exception\AiToolsValidationException;
 use Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput;
 use Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult;
 use Drupal\ai\Service\HostnameFilter;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests that the input works.
@@ -15,6 +19,8 @@ use Drupal\ai\Service\HostnameFilter;
  * @group ai
  * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult::class)]
 class ToolsPropertyResultTest extends UnitTestCase {
 
   /**
@@ -25,6 +31,7 @@ class ToolsPropertyResultTest extends UnitTestCase {
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult::__construct
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult::validate
    */
+  #[DataProvider('typeProvider')]
   public function testTyping($value, $type, $shouldFail) {
     // Mock on string or array.
     if (in_array(gettype($value), ['string', 'array']) && !empty($value)) {
@@ -68,6 +75,7 @@ class ToolsPropertyResultTest extends UnitTestCase {
    *
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult::__construct
    */
+  #[Test]
   public function testMinMax() {
     $intInput = new ToolsPropertyInput('test_property', [
       'description' => 'Test description',
@@ -93,6 +101,7 @@ class ToolsPropertyResultTest extends UnitTestCase {
    *
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult::__construct
    */
+  #[Test]
   public function testMinMaxLength() {
     // Mock the service builder.
     $hostname_filter = $this->createMock(HostnameFilter::class);
@@ -129,6 +138,7 @@ class ToolsPropertyResultTest extends UnitTestCase {
    *
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult::__construct
    */
+  #[Test]
   public function testFormat() {
     // Mock the service builder.
     $hostname_filter = $this->createMock(HostnameFilter::class);

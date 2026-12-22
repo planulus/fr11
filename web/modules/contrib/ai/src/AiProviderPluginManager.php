@@ -14,6 +14,7 @@ use Drupal\Core\Plugin\DefaultPluginManager;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\ai\Attribute\AiProvider;
 use Drupal\ai\Attribute\OperationType;
+use Drupal\ai\Enum\AiModelCapability;
 use Drupal\ai\Event\ProviderDisabledEvent;
 use Drupal\ai\Plugin\ProviderProxy;
 use Drupal\ai\Service\HostnameFilter;
@@ -210,12 +211,15 @@ final class AiProviderPluginManager extends DefaultPluginManager {
    *   If the provider should be required to be setup.
    * @param array $capabilities
    *   The capabilities the provider should have.
+   * @param bool $strict_capabilities
+   *   Whether manually configured models must declare every capability too.
+   *   See getModelsWithCapabilities().
    *
    * @return array
    *   Key that is __ separated for provider and model.
    */
-  public function getSimpleProviderModelOptions(string $operation_type, bool $empty = TRUE, bool $setup = TRUE, array $capabilities = []): array {
-    $providers = $this->getProvidersForOperationType($operation_type, $setup, $capabilities);
+  public function getSimpleProviderModelOptions(string $operation_type, bool $empty = TRUE, bool $setup = TRUE, array $capabilities = [], bool $strict_capabilities = FALSE): array {
+    $providers = $this->getProvidersForOperationType($operation_type, $setup, $strict_capabilities ? [] : $capabilities);
     $options = [];
     if ($empty) {
       $options[''] = $this->t('- None -');
@@ -223,7 +227,7 @@ final class AiProviderPluginManager extends DefaultPluginManager {
     foreach ($providers as $id => $definition) {
       $provider = $this->createInstance($id);
       try {
-        $models = $provider->getConfiguredModels($operation_type, $capabilities);
+        $models = $strict_capabilities ? $this->getModelsWithCapabilities($provider, $operation_type, $capabilities) : $provider->getConfiguredModels($operation_type, $capabilities);
         foreach ($models as $model_id => $model_name) {
           $options[$id . '__' . $model_id] = $definition['label'] . ' - ' . $model_name;
         }
@@ -236,6 +240,77 @@ final class AiProviderPluginManager extends DefaultPluginManager {
       }
     }
     return $options;
+  }
+
+  /**
+   * Same as getSimpleProviderModelOptions(), grouped into optgroups.
+   *
+   * The flat list repeats the provider name in every label and runs to dozens
+   * of entries once more than one provider is configured, which makes the
+   * select hard to scan. This returns the same option keys, nested one level
+   * under the provider label so Form API renders an optgroup per provider,
+   * with the redundant provider prefix dropped from the model labels.
+   *
+   * Callers that iterate the options rather than handing them to a select
+   * should keep using getSimpleProviderModelOptions().
+   *
+   * @param string $operation_type
+   *   The operation type.
+   * @param bool $empty
+   *   If empty choices should be included.
+   * @param bool $setup
+   *   If the provider should be required to be setup.
+   * @param array $capabilities
+   *   The capabilities the provider should have.
+   * @param bool $strict_capabilities
+   *   Whether manually configured models must declare every capability too.
+   *   See getModelsWithCapabilities().
+   *
+   * @return array
+   *   Options grouped by provider label. Keys that are not in
+   *   "provider__model" form, such as the empty choice, stay ungrouped at the
+   *   top. A single provider is left flat, where an optgroup header would add
+   *   a line without adding information.
+   */
+  public function getGroupedProviderModelOptions(string $operation_type, bool $empty = TRUE, bool $setup = TRUE, array $capabilities = [], bool $strict_capabilities = FALSE): array {
+    $options = $this->getSimpleProviderModelOptions($operation_type, $empty, $setup, $capabilities, $strict_capabilities);
+    return $this->groupProviderModelOptions($options);
+  }
+
+  /**
+   * Groups flat provider/model options into optgroups.
+   *
+   * @param array<string, string|\Stringable> $options
+   *   A flat provider/model options list.
+   *
+   * @return array<string, string|\Stringable|array<string, string|\Stringable>>
+   *   Options grouped by provider label when multiple providers are present.
+   */
+  public function groupProviderModelOptions(array $options): array {
+    $definitions = $this->getDefinitions();
+    $ungrouped = [];
+    $grouped = [];
+
+    foreach ($options as $key => $label) {
+      $parts = explode('__', (string) $key, 2);
+      if (count($parts) !== 2 || !isset($definitions[$parts[0]])) {
+        $ungrouped[$key] = $label;
+        continue;
+      }
+      $provider_label = (string) $definitions[$parts[0]]['label'];
+      $model_label = (string) $label;
+      $prefix = $provider_label . ' - ';
+      if (str_starts_with($model_label, $prefix)) {
+        $model_label = substr($model_label, strlen($prefix));
+      }
+      $grouped[$provider_label][$key] = $model_label;
+    }
+
+    if (count($grouped) < 2) {
+      return $options;
+    }
+
+    return $ungrouped + $grouped;
   }
 
   /**
@@ -444,6 +519,173 @@ final class AiProviderPluginManager extends DefaultPluginManager {
       'provider_id' => $provider,
       'model_id' => $model,
     ];
+  }
+
+  /**
+   * Gets the configured models that declare every requested capability.
+   *
+   * ProviderProxy::getConfiguredModels() adds manually configured models even
+   * when capabilities are requested. This keeps such a model only when the
+   * provider, or the model's stored settings, declare every capability.
+   * Without capabilities the proxy's list is returned unchanged.
+   *
+   * @param \Drupal\ai\Plugin\ProviderProxy|string $provider
+   *   The provider, or its plugin ID.
+   * @param string $operation_type
+   *   The operation type.
+   * @param array $capabilities
+   *   Required capabilities, as AiModelCapability cases or their values.
+   *
+   * @return array
+   *   Model labels keyed by model ID.
+   */
+  public function getModelsWithCapabilities(ProviderProxy|string $provider, string $operation_type, array $capabilities = []): array {
+    $provider = $this->providerInstance($provider);
+    $capabilities = $this->normalizeCapabilities($capabilities);
+    $models = $provider->getConfiguredModels($operation_type, array_values($capabilities));
+    if ($capabilities === []) {
+      return $models;
+    }
+    $manual = $this->manualModels($provider, $operation_type);
+    foreach (array_keys($models) as $model_id) {
+      if (isset($manual[$model_id]) && $this->getMissingModelCapabilities($provider, $operation_type, (string) $model_id, $capabilities) !== []) {
+        unset($models[$model_id]);
+      }
+    }
+    return $models;
+  }
+
+  /**
+   * Gets the capabilities of an operation type that a model declares.
+   *
+   * @param \Drupal\ai\Plugin\ProviderProxy|string $provider
+   *   The provider, or its plugin ID.
+   * @param string $operation_type
+   *   The operation type.
+   * @param string $model_id
+   *   The model ID.
+   *
+   * @return \Drupal\ai\Enum\AiModelCapability[]
+   *   The declared capabilities, keyed by value.
+   */
+  public function getModelCapabilities(ProviderProxy|string $provider, string $operation_type, string $model_id): array {
+    $provider = $this->providerInstance($provider);
+    $capabilities = array_filter(AiModelCapability::cases(), static fn (AiModelCapability $capability): bool => $capability->getBaseOperationType() === $operation_type);
+    $capabilities = $this->normalizeCapabilities($capabilities);
+    return array_diff_key($capabilities, $this->getMissingModelCapabilities($provider, $operation_type, $model_id, $capabilities));
+  }
+
+  /**
+   * Gets the requested capabilities a model does not declare.
+   *
+   * A model declares a capability when its provider lists it for that
+   * capability, or when its stored model settings enable it. A capability of
+   * another operation type is always missing.
+   *
+   * @param \Drupal\ai\Plugin\ProviderProxy|string $provider
+   *   The provider, or its plugin ID.
+   * @param string $operation_type
+   *   The operation type.
+   * @param string $model_id
+   *   The model ID.
+   * @param array $capabilities
+   *   Required capabilities, as AiModelCapability cases or their values.
+   *
+   * @return \Drupal\ai\Enum\AiModelCapability[]
+   *   The missing capabilities, keyed by value.
+   */
+  public function getMissingModelCapabilities(ProviderProxy|string $provider, string $operation_type, string $model_id, array $capabilities): array {
+    $provider = $this->providerInstance($provider);
+    $missing = [];
+    $applicable = [];
+    foreach ($this->normalizeCapabilities($capabilities) as $value => $capability) {
+      if ($capability->getBaseOperationType() === $operation_type) {
+        $applicable[$value] = $capability;
+      }
+      else {
+        $missing[$value] = $capability;
+      }
+    }
+    if ($applicable === [] || $this->providerDeclares($provider, $operation_type, $model_id, $applicable)) {
+      return $missing;
+    }
+    $stored = $this->manualModels($provider, $operation_type)[$model_id] ?? [];
+    foreach ($applicable as $value => $capability) {
+      if (empty($stored[$value]) && !$this->providerDeclares($provider, $operation_type, $model_id, [$value => $capability])) {
+        $missing[$value] = $capability;
+      }
+    }
+    return $missing;
+  }
+
+  /**
+   * Checks that a provider is usable and lists the model, manual ones included.
+   *
+   * @param \Drupal\ai\Plugin\ProviderProxy|string $provider
+   *   The provider, or its plugin ID.
+   * @param string $operation_type
+   *   The operation type.
+   * @param string $model_id
+   *   The model ID.
+   *
+   * @return bool
+   *   TRUE when the model can be selected for the operation type.
+   */
+  public function isModelAvailable(ProviderProxy|string $provider, string $operation_type, string $model_id): bool {
+    try {
+      if (is_string($provider) && !$this->hasDefinition($provider)) {
+        return FALSE;
+      }
+      $provider = $this->providerInstance($provider);
+      return $provider->isUsable($operation_type) && array_key_exists($model_id, $provider->getConfiguredModels($operation_type));
+    }
+    catch (\Throwable) {
+      return FALSE;
+    }
+  }
+
+  /**
+   * Returns a provider instance for a plugin ID or instance.
+   */
+  private function providerInstance(ProviderProxy|string $provider): ProviderProxy {
+    return is_string($provider) ? $this->createInstance($provider) : $provider;
+  }
+
+  /**
+   * Normalizes capabilities to AiModelCapability cases keyed by value.
+   *
+   * @throws \ValueError
+   *   When a string is not a known capability value.
+   */
+  private function normalizeCapabilities(array $capabilities): array {
+    $normalized = [];
+    foreach ($capabilities as $capability) {
+      $capability = $capability instanceof AiModelCapability ? $capability : AiModelCapability::from((string) $capability);
+      $normalized[$capability->value] = $capability;
+    }
+    return $normalized;
+  }
+
+  /**
+   * Gets the manually configured models of a provider for an operation type.
+   */
+  private function manualModels(ProviderProxy $provider, string $operation_type): array {
+    $models = $this->configFactory->get('ai.settings')->get('models') ?? [];
+    return $models[$provider->getPlugin()->getPluginId()][$operation_type] ?? [];
+  }
+
+  /**
+   * Whether the provider itself lists a model for all these capabilities.
+   *
+   * This bypasses the proxy, which adds manual models to every list.
+   */
+  private function providerDeclares(ProviderProxy $provider, string $operation_type, string $model_id, array $capabilities): bool {
+    try {
+      return $provider->getPlugin()->modelSupportsCapabilities($operation_type, $model_id, array_values($capabilities));
+    }
+    catch (\Throwable) {
+      return FALSE;
+    }
   }
 
 }

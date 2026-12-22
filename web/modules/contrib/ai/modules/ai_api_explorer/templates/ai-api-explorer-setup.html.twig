@@ -1,0 +1,53 @@
+{#
+/**
+ * @file
+ * The page of an explorer that has no provider yet.
+ *
+ * Available variables:
+ * - attributes: HTML attributes for the wrapper.
+ * - title: What to set up.
+ * - description: What the explorer does.
+ * - status: Which providers can or cannot do it.
+ * - notice: An error a provider threw while checking, if any.
+ * - steps: Steps with a title, a text and a link.
+ * - alternative: Another explorer to try, with a text and a link.
+ * - icon: The icon of the card.
+ * - rest: The remaining form elements.
+ *
+ * @ingroup themeable
+ */
+#}
+<div{{ attributes }}>
+  {{ notice }}
+  <section class="aie-setup__card" aria-labelledby="aie-setup-title">
+    <span class="aie-empty__icon">{{ icon }}</span>
+    <h2 id="aie-setup-title" class="aie-setup__title">{{ title }}</h2>
+    {% if description %}
+      <p class="aie-setup__lead">{{ description }}</p>
+    {% endif %}
+    {% if status %}
+      <p class="aie-setup__status">{{ status }}</p>
+    {% endif %}
+    <ol class="aie-steps">
+      {% for step in steps %}
+        <li class="aie-step">
+          <span class="aie-step__number" aria-hidden="true">{{ loop.index }}</span>
+          <div class="aie-step__body">
+            <strong>{{ step.title }}</strong>
+            {% if step.text %}
+              <p>{{ step.text }}</p>
+            {% endif %}
+            {{ step.link }}
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+    {% if alternative %}
+      <div class="aie-setup__alternative">
+        {{ icon('ai_api_explorer', 'info', {size: 18}) }}
+        <p>{{ alternative.text }} {{ alternative.link }}</p>
+      </div>
+    {% endif %}
+  </section>
+  {{ rest }}
+</div>

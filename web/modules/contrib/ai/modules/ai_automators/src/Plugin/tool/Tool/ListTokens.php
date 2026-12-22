@@ -8,7 +8,6 @@ use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Plugin\Context\ContextDefinition;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Utility\Token;
@@ -18,6 +17,7 @@ use Drupal\tool\ExecutableResult;
 use Drupal\tool\Tool\ToolBase;
 use Drupal\tool\Tool\ToolOperation;
 use Drupal\tool\TypedData\InputDefinition;
+use Drupal\tool\TypedData\OutputDefinition;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -63,10 +63,10 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
     ),
   ],
   output_definitions: [
-    'tokens' => new ContextDefinition(data_type: 'any', label: new TranslatableMarkup('Tokens'), required: FALSE),
-    'mode' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Mode'), required: FALSE),
-    'rule' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Automator type ID'), required: FALSE),
-    'token_type' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Token type'), required: FALSE),
+    'tokens' => new OutputDefinition(data_type: 'any', label: new TranslatableMarkup('Tokens'), description: new TranslatableMarkup('The available tokens.'), required: FALSE),
+    'mode' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Mode'), description: new TranslatableMarkup('The input mode the tokens are for.'), required: FALSE),
+    'rule' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Automator type ID'), description: new TranslatableMarkup('In base mode, the automator type plugin ID whose tokens were listed. Empty in token mode.'), required: FALSE),
+    'token_type' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Token type'), description: new TranslatableMarkup('In token mode, the Token module type of the host entity (e.g. "node") whose [type:*] tokens were listed. Empty in base mode.'), required: FALSE),
   ],
 )]
 class ListTokens extends ToolBase {

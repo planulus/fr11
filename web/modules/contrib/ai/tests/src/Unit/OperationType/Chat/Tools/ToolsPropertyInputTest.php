@@ -4,6 +4,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\Chat\Tools;
 
 use Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the input functions function works.
@@ -11,6 +13,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::class)]
 class ToolsPropertyInputTest extends TestCase {
 
   /**
@@ -19,6 +23,7 @@ class ToolsPropertyInputTest extends TestCase {
    * @group ai
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::__construct
    */
+  #[Group('ai')]
   public function testConstructorWithName() {
     $input = new ToolsPropertyInput('name');
     $this->assertEquals('name', $input->getName());
@@ -31,6 +36,7 @@ class ToolsPropertyInputTest extends TestCase {
    * @group ai
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::__construct
    */
+  #[Group('ai')]
   public function testConstructorWithoutName() {
     $input = new ToolsPropertyInput();
     $this->assertEquals('', $input->getName());
@@ -43,6 +49,7 @@ class ToolsPropertyInputTest extends TestCase {
    * @group ai
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::__construct
    */
+  #[Group('ai')]
   public function testConstructorWithNameAndDescription() {
     $params['description'] = 'description';
     $input = new ToolsPropertyInput('name', $params);
@@ -56,6 +63,7 @@ class ToolsPropertyInputTest extends TestCase {
    * @group ai
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::__construct
    */
+  #[Group('ai')]
   public function testConstructorWithNameAndType() {
     $params['type'] = 'type';
     $input = new ToolsPropertyInput('name', $params);
@@ -69,6 +77,7 @@ class ToolsPropertyInputTest extends TestCase {
    * @group ai
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::__construct
    */
+  #[Group('ai')]
   public function testConstructorWithAllParams() {
     $subProperty = new ToolsPropertyInput('subProperty');
     $params = [
@@ -107,6 +116,7 @@ class ToolsPropertyInputTest extends TestCase {
    * @group ai
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::__construct
    */
+  #[Group('ai')]
   public function testAllSetMethods() {
     $input = new ToolsPropertyInput();
     $input->setName('name');
@@ -144,6 +154,7 @@ class ToolsPropertyInputTest extends TestCase {
    * @group ai
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::setName
    */
+  #[Group('ai')]
   public function testDifferentNames() {
     $input = new ToolsPropertyInput();
     foreach ([
@@ -181,6 +192,7 @@ class ToolsPropertyInputTest extends TestCase {
    * @group ai
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::setType
    */
+  #[Group('ai')]
   public function testDifferentTypes() {
     $input = new ToolsPropertyInput();
     foreach ([
@@ -244,6 +256,7 @@ class ToolsPropertyInputTest extends TestCase {
    * @group ai
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::setEnum
    */
+  #[Group('ai')]
   public function testEnum() {
     $input = new ToolsPropertyInput();
     // Normal array.
@@ -269,6 +282,7 @@ class ToolsPropertyInputTest extends TestCase {
    * @group ai
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::setProperties
    */
+  #[Group('ai')]
   public function testProperties() {
     $input = new ToolsPropertyInput();
     $subProperty = new ToolsPropertyInput('subProperty');
@@ -285,6 +299,7 @@ class ToolsPropertyInputTest extends TestCase {
    * @group ai
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput::renderPropertyArray
    */
+  #[Group('ai')]
   public function testRenderFromArray() {
     $input = new ToolsPropertyInput();
     $input->setName('name');

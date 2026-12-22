@@ -19,7 +19,7 @@ interface ImageToImageInterface extends OperationTypeInterface {
   /**
    * Generate image from image.
    *
-   * @param string|array|\Drupal\ai\Operation\ImageToImage\ImageToImageInput $input
+   * @param string|array|\Drupal\ai\OperationType\ImageToImage\ImageToImageInput $input
    *   The image to generate image from or a binary.
    * @param string $model_id
    *   The model id to use.

@@ -55,8 +55,8 @@ function gin_form_system_theme_settings_alter(&$form, FormStateInterface $form_s
    * Logo settings.
    * * ////////////////////////
    */
-  if (isset($form['logo']['settings']['logo_upload']['#upload_validators']['file_validate_extensions'])) {
-    $form['logo']['settings']['logo_upload']['#upload_validators'] = ['file_validate_extensions' => ['png gif jpg jpeg apng svg']];
+  if (isset($form['logo']['settings']['logo_upload']['#upload_validators']['FileExtension']['extensions'])) {
+    $form['logo']['settings']['logo_upload']['#upload_validators']['FileExtension']['extensions'] = 'png gif jpg jpeg apng svg webp';
   }
 
   // Upgrade path:
@@ -65,6 +65,15 @@ function gin_form_system_theme_settings_alter(&$form, FormStateInterface $form_s
     $form['logo']['default_logo']['#default_value'] = FALSE;
     $form['logo']['settings']['logo_path']['#default_value'] = $settings->getDefault('icon_path');
     $form['#submit'][] = '_gin_form_system_theme_settings_form_submit';
+  }
+
+  /*
+   * //////////////////////////
+   * Switch to Default Admin.
+   * * ////////////////////////
+   */
+  if (($form['config_key']['#value'] ?? NULL) === 'gin.settings' && _gin_default_admin_switch_access()) {
+    _gin_default_admin_switch_settings_form($form, $form_state);
   }
 
   // Attach custom library.

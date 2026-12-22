@@ -13,6 +13,7 @@ use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that un-analyzable images force the limit-exceeded (flag) state.
@@ -23,6 +24,7 @@ use Drupal\Tests\UnitTestCase;
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
 class RichTextImageDescriptionFailureTest extends UnitTestCase {
 
   /**
@@ -30,8 +32,8 @@ class RichTextImageDescriptionFailureTest extends UnitTestCase {
    */
   protected function setUp(): void {
     parent::setUp();
-    $logger = $this->createMock(LoggerChannelInterface::class);
-    $factory = $this->createMock(LoggerChannelFactoryInterface::class);
+    $logger = $this->createStub(LoggerChannelInterface::class);
+    $factory = $this->createStub(LoggerChannelFactoryInterface::class);
     $factory->method('get')->willReturn($logger);
     $container = new ContainerBuilder();
     $container->set('logger.factory', $factory);
@@ -122,7 +124,7 @@ class RichTextImageDescriptionFailureTest extends UnitTestCase {
     $rule->summary = $summary;
     $rule->chatResult = $chatResult;
     $rule->fetchSucceeds = $fetchSucceeds;
-    $rule->entity = $this->createMock(ContentEntityInterface::class);
+    $rule->entity = $this->createStub(ContentEntityInterface::class);
     $rule->setStringTranslation($this->getStringTranslationStub());
     return $rule;
   }

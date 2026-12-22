@@ -12,6 +12,9 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Tests\UnitTestCase;
 use Masterminds\HTML5;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that streamed HTML output is not corrupted by mid-element flushing.
@@ -36,6 +39,8 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  * @covers \Drupal\ai\OperationType\Chat\StreamedChatMessageIterator
  * @see https://www.drupal.org/project/ai/issues/3586558
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\Chat\StreamedChatMessageIterator::class)]
 class StreamedHtmlIntegrityTest extends UnitTestCase {
 
   /**
@@ -49,7 +54,7 @@ class StreamedHtmlIntegrityTest extends UnitTestCase {
     // that corrupts a partial fragment, so a test fails if the iterator hands
     // it unbalanced HTML, and passes once the buffer is held until balanced.
     $html5 = new HTML5();
-    $hostname_filter = $this->createMock(HostnameFilter::class);
+    $hostname_filter = $this->createStub(HostnameFilter::class);
     $hostname_filter->method('filterText')
       ->willReturnCallback(static fn(string $text): string => $html5->saveHTML($html5->loadHTMLFragment($text)));
 
@@ -108,6 +113,7 @@ class StreamedHtmlIntegrityTest extends UnitTestCase {
    *
    * @dataProvider providerRealisticHtml
    */
+  #[DataProvider('providerRealisticHtml')]
   public function testRealisticStreamedHtmlIntegrity(string $html, array $intact_phrases): void {
     // Chunk sizes chosen to land inside tags and to straddle the 100-character
     // flush buffer: 1 (extreme token-per-char), and a few odd sizes that never
@@ -204,7 +210,7 @@ class StreamedHtmlIntegrityTest extends UnitTestCase {
    */
   public function testHtmlHoldIsSkippedWhenGuardrailRegistered(): void {
     $iterator = new MockStreamedChatIterator(new MockIterator([]));
-    $iterator->addStreamingGuardrail($this->createMock(StreamableGuardrailInterface::class));
+    $iterator->addStreamingGuardrail($this->createStub(StreamableGuardrailInterface::class));
     // Ends inside an open <strong> but has a newline: with a guardrail present
     // the HTML hold is bypassed and the newline triggers the flush.
     $this->setBuffer($iterator, "<p>text</p>\n<strong>bold");
@@ -223,7 +229,7 @@ class StreamedHtmlIntegrityTest extends UnitTestCase {
    */
   private function streamChunks(array $chunks): string {
     $message = new MockStreamedChatIterator(new MockIterator($chunks));
-    $message->setEventDispatcher($this->createMock(EventDispatcherInterface::class));
+    $message->setEventDispatcher($this->createStub(EventDispatcherInterface::class));
 
     $output = '';
     foreach ($message as $part) {
@@ -284,7 +290,6 @@ class StreamedHtmlIntegrityTest extends UnitTestCase {
    */
   private function setBuffer(MockStreamedChatIterator $iterator, string $buffer): void {
     $property = new \ReflectionProperty($iterator, 'buffer');
-    $property->setAccessible(TRUE);
     $property->setValue($iterator, $buffer);
   }
 
@@ -299,7 +304,6 @@ class StreamedHtmlIntegrityTest extends UnitTestCase {
    */
   private function invokeShouldFlush(MockStreamedChatIterator $iterator): bool {
     $method = new \ReflectionMethod($iterator, 'shouldFlush');
-    $method->setAccessible(TRUE);
     return $method->invoke($iterator);
   }
 

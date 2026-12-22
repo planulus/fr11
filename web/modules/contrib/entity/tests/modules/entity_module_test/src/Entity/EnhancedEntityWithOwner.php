@@ -2,11 +2,25 @@
 
 namespace Drupal\entity_module_test\Entity;
 
+use Drupal\Core\Entity\Attribute\ContentEntityType;
+use Drupal\Core\Entity\ContentEntityForm;
+use Drupal\Core\Entity\EntityDeleteForm;
 use Drupal\Core\Entity\EntityPublishedInterface;
 use Drupal\Core\Entity\EntityPublishedTrait;
 use Drupal\Core\Entity\EntityTypeInterface;
+use Drupal\Core\Entity\Form\DeleteMultipleForm;
+use Drupal\Core\Entity\Sql\SqlContentEntityStorage;
 use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\entity\BulkFormEntityListBuilder;
+use Drupal\entity\EntityViewsData;
+use Drupal\entity\Menu\EntityCollectionLocalActionProvider;
+use Drupal\entity\QueryAccess\UncacheableQueryAccessHandler;
 use Drupal\entity\Revision\RevisionableContentEntityBase;
+use Drupal\entity\Routing\DefaultHtmlRouteProvider;
+use Drupal\entity\Routing\RevisionRouteProvider;
+use Drupal\entity\UncacheableEntityAccessControlHandler;
+use Drupal\entity\UncacheableEntityPermissionProvider;
 use Drupal\user\EntityOwnerInterface;
 use Drupal\user\EntityOwnerTrait;
 
@@ -32,6 +46,7 @@ use Drupal\user\EntityOwnerTrait;
  *       "add" = "\Drupal\Core\Entity\ContentEntityForm",
  *       "edit" = "\Drupal\Core\Entity\ContentEntityForm",
  *       "delete" = "\Drupal\Core\Entity\EntityDeleteForm",
+ *       "delete-multiple-confirm" = "\Drupal\Core\Entity\Form\DeleteMultipleForm",
  *     },
  *     "route_provider" = {
  *       "html" = "\Drupal\entity\Routing\DefaultHtmlRouteProvider",
@@ -77,6 +92,68 @@ use Drupal\user\EntityOwnerTrait;
  *   },
  * )
  */
+#[ContentEntityType(
+  id: 'entity_test_enhanced_with_owner',
+  label: new TranslatableMarkup('Enhanced entity with owner'),
+  label_collection: new TranslatableMarkup('Enhanced entities with owner'),
+  label_singular: new TranslatableMarkup('enhanced entity with owner'),
+  label_plural: new TranslatableMarkup('enhanced entities with owner'),
+  entity_keys: [
+    'id' => 'id',
+    'bundle' => 'type',
+    'revision' => 'vid',
+    'langcode' => 'langcode',
+    'label' => 'name',
+    'owner' => 'user_id',
+    'published' => 'status',
+  ],
+  handlers: [
+    'storage' => SqlContentEntityStorage::class,
+    'access' => UncacheableEntityAccessControlHandler::class,
+    'query_access' => UncacheableQueryAccessHandler::class,
+    'permission_provider' => UncacheableEntityPermissionProvider::class,
+    'form' => [
+      'add' => ContentEntityForm::class,
+      'edit' => ContentEntityForm::class,
+      'delete' => EntityDeleteForm::class,
+      'delete-multiple-confirm' => DeleteMultipleForm::class,
+    ],
+    'route_provider' => [
+      'html' => DefaultHtmlRouteProvider::class,
+      'revision' => RevisionRouteProvider::class,
+    ],
+    'local_action_provider' => [
+      'collection' => EntityCollectionLocalActionProvider::class,
+    ],
+    'list_builder' => BulkFormEntityListBuilder::class,
+    'views_data' => EntityViewsData::class,
+  ],
+  links: [
+    'add-page' => '/entity_test_enhanced_with_owner/add',
+    'add-form' => '/entity_test_enhanced_with_owner/add/{type}',
+    'edit-form' => '/entity_test_enhanced_with_owner/{entity_test_enhanced_with_owner}/edit',
+    'duplicate-form' => '/entity_test_enhanced/{entity_test_enhanced}/duplicate',
+    'canonical' => '/entity_test_enhanced_with_owner/{entity_test_enhanced_with_owner}',
+    'collection' => '/entity_test_enhanced_with_owner',
+    'delete-multiple-form' => '/entity_test_enhanced_with_owner/delete',
+  ],
+  admin_permission: 'administer entity_test_enhanced_with_owner',
+  permission_granularity: 'bundle',
+  base_table: 'entity_test_enhanced_with_owner',
+  data_table: 'entity_test_enhanced_with_owner_field_data',
+  revision_table: 'entity_test_enhanced_with_owner_revision',
+  revision_data_table: 'entity_test_enhanced_with_owner_field_revision',
+  translatable: TRUE,
+  label_count: [
+    'singular' => '@count enhanced entity',
+    'plural' => '@count enhanced entities',
+  ],
+  revision_metadata_keys: [
+    'revision_user' => 'revision_user',
+    'revision_created' => 'revision_created',
+    'revision_log_message' => 'revision_log_message',
+  ],
+)]
 class EnhancedEntityWithOwner extends RevisionableContentEntityBase implements EntityOwnerInterface, EntityPublishedInterface {
 
   use EntityOwnerTrait, EntityPublishedTrait;

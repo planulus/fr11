@@ -10,6 +10,9 @@ use Drupal\webprofiler\Entity\EntityTypeManagerWrapper;
 use Drupal\webprofiler_entity_handler_test\FinalTestStorage;
 use Drupal\webprofiler_entity_handler_test\HandlerTestStorage;
 use Drupal\webprofiler_entity_handler_test\HandlerTestViewBuilder;
+use Drupal\webprofiler_entity_handler_test\NarrowTestStorage;
+use Drupal\webprofiler_entity_handler_test\TypedTestStorage;
+use Drupal\webprofiler_entity_handler_test\TypedTestViewBuilder;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -52,6 +55,50 @@ class EntityHandlerDecoratorTest extends KernelTestBase {
     $loaded = $entity_type_manager->getLoaded('config', 'webprofiler_handler_test');
     self::assertNotNull($loaded);
     self::assertSame(['first'], \array_keys($loaded->getEntities()));
+  }
+
+  /**
+   * Tests a storage whose load methods declare return types.
+   *
+   * @see https://www.drupal.org/project/webprofiler/issues/3579685
+   */
+  public function testStorageWithReturnTypes(): void {
+    $entity_type_manager = $this->container->get('entity_type.manager');
+    \assert($entity_type_manager instanceof EntityTypeManagerWrapper);
+
+    $storage = $entity_type_manager->getStorage('webprofiler_typed_test');
+    self::assertInstanceOf(TypedTestStorage::class, $storage);
+    self::assertInstanceOf(EntitiesCollectionDecoratorInterface::class, $storage);
+
+    foreach (['first' => 'First', 'second' => 'Second', 'third' => 'Third'] as $id => $label) {
+      $storage->create(['id' => $id, 'label' => $label])->save();
+    }
+    $storage->resetCache();
+    $storage->load('first');
+    $storage->loadMultiple(['second']);
+    $storage->loadByProperties(['label' => 'Third']);
+
+    $loaded = $entity_type_manager->getLoaded('config', 'webprofiler_typed_test');
+    self::assertNotNull($loaded);
+    self::assertSame(['first', 'second', 'third'], \array_keys($loaded->getEntities()));
+  }
+
+  /**
+   * Tests handlers whose methods the decorators cannot override.
+   *
+   * @see https://www.drupal.org/project/webprofiler/issues/3579686
+   */
+  public function testIncompatibleHandlers(): void {
+    $entity_type_manager = $this->container->get('entity_type.manager');
+    \assert($entity_type_manager instanceof EntityTypeManagerWrapper);
+
+    $storage = $entity_type_manager->getStorage('webprofiler_narrow_test');
+    self::assertSame(NarrowTestStorage::class, \get_class($storage));
+    self::assertNull($entity_type_manager->getLoaded('config', 'webprofiler_narrow_test'));
+
+    $view_builder = $entity_type_manager->getViewBuilder('webprofiler_narrow_test');
+    self::assertSame(TypedTestViewBuilder::class, \get_class($view_builder));
+    self::assertNull($entity_type_manager->getRendered('webprofiler_narrow_test'));
   }
 
   /**

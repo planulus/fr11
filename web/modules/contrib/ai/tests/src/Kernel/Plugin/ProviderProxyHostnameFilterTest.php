@@ -9,6 +9,8 @@ use Drupal\ai\Dto\HostnameFilterDto;
 use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\ChatOutput;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that ProviderProxy applies HostnameFilterDto to tool results.
@@ -21,6 +23,8 @@ use Drupal\ai\OperationType\Chat\ChatOutput;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class ProviderProxyHostnameFilterTest extends KernelTestBase {
 
   /**

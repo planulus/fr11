@@ -11,6 +11,8 @@ use Drupal\ai\OperationType\Chat\ChatMessage;
  */
 trait RichTextImageDescriptionTrait {
 
+  use HtmlDecodeTrait;
+
   /**
    * Collected image description metadata for current generation.
    *
@@ -72,7 +74,8 @@ trait RichTextImageDescriptionTrait {
    */
   protected function appendImageDescriptionsToTokens(ContentEntityInterface $entity, array $automatorConfig, int $delta, array $tokens): array {
     $rawContext = (string) ($tokens['raw_context'] ?? '');
-    $context = (string) ($tokens['context'] ?? strip_tags($rawContext));
+    // The fallback decodes like RuleBase::generateTokens() does.
+    $context = (string) ($tokens['context'] ?? $this->stripTagsAndDecode($rawContext));
     $imageDescriptions = '';
 
     if ($this->shouldIncludeRichTextImageDescriptions($entity, $automatorConfig, $delta)) {

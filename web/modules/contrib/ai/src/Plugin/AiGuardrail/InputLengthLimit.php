@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace Drupal\ai\Plugin\AiGuardrail;
 
 use Drupal\ai\Attribute\AiGuardrail;
+use Drupal\ai\Entity\AiGuardrailModeEnum;
+use Drupal\ai\Exception\AiSetupFailureException;
 use Drupal\ai\Guardrail\AiGuardrailPluginBase;
+use Drupal\ai\Guardrail\DecisionGuardrailInterface;
 use Drupal\ai\Guardrail\Result\GuardrailResultInterface;
 use Drupal\ai\Guardrail\Result\PassResult;
 use Drupal\ai\Guardrail\Result\StopResult;
 use Drupal\ai\Guardrail\UserMessageSelectionTrait;
 use Drupal\ai\OperationType\Chat\ChatInput;
+use Drupal\ai\OperationType\Decision\DecisionInput;
+use Drupal\ai\OperationType\Decision\DecisionOutput;
 use Drupal\ai\OperationType\InputInterface;
 use Drupal\ai\OperationType\OutputInterface;
 use Drupal\ai\Utility\TokenizerInterface;
@@ -33,7 +38,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
   label: new TranslatableMarkup('Input Length Limit'),
   description: new TranslatableMarkup('Blocks input that exceeds a configurable character or token count limit.'),
 )]
-class InputLengthLimit extends AiGuardrailPluginBase implements ConfigurableInterface, PluginFormInterface, ContainerFactoryPluginInterface {
+class InputLengthLimit extends AiGuardrailPluginBase implements ConfigurableInterface, PluginFormInterface, ContainerFactoryPluginInterface, DecisionGuardrailInterface {
 
   use StringTranslationTrait;
   use UserMessageSelectionTrait;
@@ -127,6 +132,49 @@ class InputLengthLimit extends AiGuardrailPluginBase implements ConfigurableInte
    * {@inheritdoc}
    */
   public function processOutput(OutputInterface $output): GuardrailResultInterface {
+    return new PassResult('Output processing is not applicable for this guardrail.', $this);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function supportsOperation(string $operation_type, AiGuardrailModeEnum $phase): bool {
+    if ($phase !== AiGuardrailModeEnum::PreGenerate || !in_array($operation_type, ['chat', 'decision'], TRUE)) {
+      return FALSE;
+    }
+    if ($operation_type === 'decision') {
+      if (!empty($this->configuration['use_tokens'])) {
+        throw new AiSetupFailureException('Token-based length limits are unsupported for Decision checks; count characters instead.');
+      }
+      if ((int) ($this->configuration['max_length'] ?? 0) <= 0) {
+        throw new AiSetupFailureException('Decision length limits require a maximum length.');
+      }
+    }
+    return TRUE;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function processDecisionInput(DecisionInput $input): GuardrailResultInterface {
+    // State, every question and file metadata count; file contents do not.
+    $count = mb_strlen($input->toString());
+    $max_length = (int) ($this->configuration['max_length'] ?? 0);
+    if ($count > $max_length) {
+      $message = $this->configuration['violation_message'] ?? 'Decision input has @count @unit; maximum @max.';
+      return new StopResult(strtr($message, [
+        '@count' => (string) $count,
+        '@unit' => 'characters',
+        '@max' => (string) $max_length,
+      ]), $this);
+    }
+    return new PassResult('Decision content passed the check.', $this);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function processDecisionOutput(DecisionOutput $output): GuardrailResultInterface {
     return new PassResult('Output processing is not applicable for this guardrail.', $this);
   }
 

@@ -3,7 +3,9 @@
 namespace Drupal\Tests\ai_search\Kernel\Update;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests ai_search_post_update_results_cache_mode().
@@ -11,6 +13,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai_search
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_search')]
 class ResultsCacheModePostUpdateTest extends KernelTestBase {
 
   /**
@@ -73,6 +76,7 @@ class ResultsCacheModePostUpdateTest extends KernelTestBase {
    *
    * @covers ::ai_search_post_update_results_cache_mode
    */
+  #[Test]
   public function testSetsModeFromAccessProcessors(): void {
     $this->createIndexConfig('content_access_index', 'ai_server', ['content_access']);
     $this->createIndexConfig('both_index', 'ai_server', ['content_access', 'role_access']);
@@ -106,6 +110,7 @@ class ResultsCacheModePostUpdateTest extends KernelTestBase {
    *
    * @covers ::ai_search_post_update_results_cache_mode
    */
+  #[Test]
   public function testDoesNotOverrideExistingMode(): void {
     $this->createIndexConfig('configured_index', 'ai_server', ['content_access']);
     \Drupal::configFactory()->getEditable('ai_search.index.configured_index')

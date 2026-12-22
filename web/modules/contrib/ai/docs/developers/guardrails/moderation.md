@@ -22,9 +22,13 @@ Use this guardrail to:
 
 ## How Moderation Works
 
-The guardrail only applies to chat input; any other input type passes straight through. It selects the user messages to check — by default just the latest user message, or every user turn when **Scan all user messages** is enabled — and sends each one to the configured provider's moderation endpoint. If the endpoint flags a message, the guardrail returns a stop result carrying the configured **flagged message**, with the verbose moderation details attached to the result metadata under `moderation_information`. If no message is flagged, the request proceeds.
+The guardrail only applies to chat input and [Decision requests](#decision-requests); any other input type passes straight through. It selects the user messages to check — by default just the latest user message, or every user turn when **Scan all user messages** is enabled — and sends each one to the configured provider's moderation endpoint. If the endpoint flags a message, the guardrail returns a stop result carrying the configured **flagged message**, with the verbose moderation details attached to the result metadata under `moderation_information`. If no message is flagged, the request proceeds.
 
 Unlike the [Restrict to Topic](restrict_to_topic.md) guardrail, which issues a classification prompt to a chat model, this guardrail calls the provider's dedicated `moderation` operation, so only providers that support that operation type appear in the provider/model select.
+
+## Decision Requests
+
+On [Decision](../call_decision.md#decision-guardrails) requests the guardrail runs before generation only and moderates the state and each question's instructions and criteria in one call; structured values are sent as JSON. Moderation is text-only, so a request with image files is stopped rather than passed unmoderated.
 
 ## Example Configuration
 

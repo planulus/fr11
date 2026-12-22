@@ -19,6 +19,23 @@ enum AiModelCapability: string {
   case ChatTools = 'chat_tools';
   case ChatCombinedToolsAndStructuredResponse = 'chat_combined_tools_and_structured_response';
 
+  // Decision capabilities.
+  case DecisionNoul = 'decision_noul';
+  case DecisionChoice = 'decision_choice';
+  case DecisionScore = 'decision_score';
+  case DecisionMultipleQuestions = 'decision_multiple_questions';
+  case DecisionStructuredState = 'decision_structured_state';
+  case DecisionStructuredInstructions = 'decision_structured_instructions';
+  case DecisionNoulCriteria = 'decision_noul_criteria';
+  case DecisionStructuredNoulCriteria = 'decision_structured_noul_criteria';
+  case DecisionChoiceDescriptions = 'decision_choice_descriptions';
+  case DecisionStructuredChoiceDescriptions = 'decision_structured_choice_descriptions';
+  case DecisionStructuredScoreLevels = 'decision_structured_score_levels';
+  case DecisionImageFiles = 'decision_image_files';
+  case DecisionBox = 'decision_box';
+  // An output capability: never required by a request.
+  case DecisionRefusals = 'decision_refusals';
+
   // Image to Image capabilities.
   case ImageToImageUpscale = 'image_to_image_upscale';
   case ImageToImageOutpaint = 'image_to_image_outpaint';
@@ -48,6 +65,20 @@ enum AiModelCapability: string {
       self::ChatWithPdf,
       self::ChatSystemRole,
       self::ChatJsonOutput => 'chat',
+      self::DecisionNoul,
+      self::DecisionChoice,
+      self::DecisionScore,
+      self::DecisionMultipleQuestions,
+      self::DecisionStructuredState,
+      self::DecisionStructuredInstructions,
+      self::DecisionNoulCriteria,
+      self::DecisionStructuredNoulCriteria,
+      self::DecisionChoiceDescriptions,
+      self::DecisionStructuredChoiceDescriptions,
+      self::DecisionStructuredScoreLevels,
+      self::DecisionImageFiles,
+      self::DecisionBox,
+      self::DecisionRefusals => 'decision',
       self::ImageToImageUpscale,
       self::ImageToImageOutpaint,
       self::ImageToImageInpaint,
@@ -78,6 +109,20 @@ enum AiModelCapability: string {
       self::ChatStructuredResponse => 'Chat Structured Response',
       self::ChatTools => 'Chat with Tools/Function Calling',
       self::ChatCombinedToolsAndStructuredResponse => 'Chat with Tools and Structured Response',
+      self::DecisionNoul => 'Decision noul (true/false)',
+      self::DecisionChoice => 'Decision choice',
+      self::DecisionScore => 'Decision score',
+      self::DecisionMultipleQuestions => 'Multiple Decision questions',
+      self::DecisionStructuredState => 'Structured Decision state',
+      self::DecisionStructuredInstructions => 'Structured Decision instructions',
+      self::DecisionNoulCriteria => 'Custom noul criteria',
+      self::DecisionStructuredNoulCriteria => 'Structured noul criteria',
+      self::DecisionChoiceDescriptions => 'Choice descriptions',
+      self::DecisionStructuredChoiceDescriptions => 'Structured choice descriptions',
+      self::DecisionStructuredScoreLevels => 'Structured score levels',
+      self::DecisionImageFiles => 'Image files',
+      self::DecisionBox => 'Box questions (image regions)',
+      self::DecisionRefusals => 'Decision refusals',
       self::ImageToImageUpscale => 'Image to Image Upscale',
       self::ImageToImageOutpaint => 'Image to Image Outpaint',
       self::ImageToImageInpaint => 'Image to Image Inpaint',
@@ -108,6 +153,20 @@ enum AiModelCapability: string {
       self::ChatStructuredResponse => 'Is set if the chat model can do structured responses.',
       self::ChatTools => 'Is set if the chat model can use tools or function calling.',
       self::ChatCombinedToolsAndStructuredResponse => 'Is set if the chat model can use tools and do structured responses in the same request.',
+      self::DecisionNoul => 'Answers noul (true/false) questions with the probability of true.',
+      self::DecisionChoice => 'Selects from supplied choice keys and returns their probabilities.',
+      self::DecisionScore => 'Scores described ordered levels and returns their probabilities.',
+      self::DecisionMultipleQuestions => 'Accepts multiple questions in one Decision request.',
+      self::DecisionStructuredState => 'Accepts state as a JSON object or array.',
+      self::DecisionStructuredInstructions => 'Accepts question instructions as an object or array.',
+      self::DecisionNoulCriteria => 'Uses supplied descriptions of true and false outcomes.',
+      self::DecisionStructuredNoulCriteria => 'Accepts structured descriptions of true and false outcomes.',
+      self::DecisionChoiceDescriptions => 'Uses supplied descriptions of choice options.',
+      self::DecisionStructuredChoiceDescriptions => 'Accepts structured descriptions of choice options.',
+      self::DecisionStructuredScoreLevels => 'Accepts structured descriptions of score levels.',
+      self::DecisionImageFiles => 'Accepts image files with the request, in order (for example a reference and a target photo).',
+      self::DecisionBox => 'Answers box questions: locates one target in an image file and returns its edges as fractions of the image size. Requires image files.',
+      self::DecisionRefusals => 'May decline individual questions; a refused question has no answer.',
       self::ImageToImageUpscale => 'Is set if the image model can do upscaling.',
       self::ImageToImageOutpaint => 'Is set if the image model can do outpainting.',
       self::ImageToImageInpaint => 'Is set if the image model can do inpainting.',

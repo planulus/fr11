@@ -95,7 +95,7 @@
     width: 100%;
     padding-block: .3125rem var(--gin-spacing-l);
     padding-inline: var(--gin-spacing-xs);
-    margin-block-end: calc(var(--gin-spacing-xl) * -1);
+    margin-block-end: calc(var(--gin-spacing-l) * -1);
     overflow-x: auto;
   }
 
@@ -168,6 +168,12 @@
 .is-horizontal .tabs--secondary .horizontal-tab-button:focus-within::after,
 .horizontal-tabs ul.horizontal-tabs-list .horizontal-tab-button:focus-within::after {
   background: var(--gin-bg-layer);
+}
+
+@media (min-width: 48em) {
+  header.content-header .is-horizontal .tabs--primary {
+    margin-block-end: 0;
+  }
 }
 
 .horizontal-tabs ul.horizontal-tabs-list::before {

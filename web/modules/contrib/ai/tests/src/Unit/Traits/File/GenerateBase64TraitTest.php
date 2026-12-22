@@ -4,6 +4,8 @@ namespace Drupal\Tests\ai\Unit\Traits\File;
 
 use Drupal\ai\OperationType\GenericType\ImageFile;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests to generate base64 encoded string trait.
@@ -11,6 +13,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\Traits\File\GenerateBase64Trait
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Traits\File\GenerateBase64Trait::class)]
 class GenerateBase64TraitTest extends TestCase {
 
   /**

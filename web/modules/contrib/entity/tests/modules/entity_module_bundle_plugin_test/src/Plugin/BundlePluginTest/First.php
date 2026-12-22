@@ -2,18 +2,19 @@
 
 namespace Drupal\entity_module_bundle_plugin_test\Plugin\BundlePluginTest;
 
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\entity\BundleFieldDefinition;
 use Drupal\Core\Plugin\PluginBase;
+use Drupal\entity_module_bundle_plugin_test\Attribute\BundleTestPlugin;
 
 /**
  * Provides the first bundle plugin.
- *
- * @BundlePluginTest(
- *   id = "first",
- *   label = @Translation("First"),
- *   description = @Translation("Some description"),
- * )
  */
+#[BundleTestPlugin(
+  id: 'first',
+  label: new TranslatableMarkup('First'),
+  description: new TranslatableMarkup('Some description'),
+)]
 class First extends PluginBase implements BundlePluginTestInterface {
 
   /**

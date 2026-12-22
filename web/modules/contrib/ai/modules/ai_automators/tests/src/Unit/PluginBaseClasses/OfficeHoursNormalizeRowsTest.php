@@ -6,6 +6,7 @@ namespace Drupal\Tests\ai_automators\Unit\PluginBaseClasses;
 
 use Drupal\ai_automators\PluginBaseClasses\OfficeHours;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests office hours row normalization.
@@ -18,6 +19,7 @@ use Drupal\Tests\UnitTestCase;
  * @group ai_automators
  * @coversDefaultClass \Drupal\ai_automators\PluginBaseClasses\OfficeHours
  */
+#[Group('ai_automators')]
 class OfficeHoursNormalizeRowsTest extends UnitTestCase {
 
   /**
@@ -47,9 +49,9 @@ class OfficeHoursNormalizeRowsTest extends UnitTestCase {
     $this->assertSame([['day' => '4']], $rows);
     $this->assertFalse(
       $this->rule()->verifyValue(
-        $this->createMock('Drupal\Core\Entity\ContentEntityInterface'),
+        $this->createStub('Drupal\Core\Entity\ContentEntityInterface'),
         $rows[0],
-        $this->createMock('Drupal\Core\Field\FieldDefinitionInterface'),
+        $this->createStub('Drupal\Core\Field\FieldDefinitionInterface'),
         [],
       ),
       'A row without hours is rejected by verifyValue(), not by a fatal error.',
@@ -88,7 +90,6 @@ class OfficeHoursNormalizeRowsTest extends UnitTestCase {
    */
   private function normalize(array $rows): array {
     $method = new \ReflectionMethod(OfficeHours::class, 'normalizeRows');
-    $method->setAccessible(TRUE);
     return $method->invoke($this->rule(), $rows);
   }
 

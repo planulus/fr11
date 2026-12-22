@@ -1,0 +1,10 @@
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - ai_prompt_test
+id: test_tags
+label: 'Test tags'
+variables: {  }
+tokens: {  }

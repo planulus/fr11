@@ -2,6 +2,7 @@
 
 namespace Drupal\ai_search\Form;
 
+use League\CommonMark\CommonMarkConverter;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\TypedData\ComplexDataInterface;
@@ -374,7 +375,7 @@ class AiSearchIndexFieldsForm extends IndexFieldsForm {
       // Ignore the non-use statement loading since this dependency may not
       // exist.
       // @codingStandardsIgnoreLine
-      $converter = new \League\CommonMark\CommonMarkConverter([
+      $converter = new CommonMarkConverter([
         'html_input' => 'strip',
         'allow_unsafe_links' => FALSE,
       ]);

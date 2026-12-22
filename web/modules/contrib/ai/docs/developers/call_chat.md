@@ -141,5 +141,19 @@ Some of the providers support running the requests in Fibers, meaning that you c
 
 The providers that support this will realize that they are running in a fiber and start a fiber for each request. See the tests/src/AiLlm/FiberTest.php for an example of how to do this.
 
+Inside a Fiber, providers built on `OpenAiBasedProviderClientBase` send the request over streamed transport so they can suspend while waiting for the response. The stream is consumed by the provider and you still get a normal, complete `ChatOutput` back. Drupal runs controllers and AJAX callbacks inside a Fiber, so this also applies to most calls made while a page or form is processed.
+
+If a call must use a plain synchronous request, for example because the provider's streaming endpoint is broken, set it on the input:
+
+```php
+$input = new ChatInput($messages);
+$input->setForceSynchronous(TRUE);
+$output = $provider->chat($input, $model_id, ['my-module']);
+```
+
+This only works with providers that use the `chat()` method of `OpenAiBasedProviderClientBase`. A provider that overrides `chat()`, for example the OpenAI provider, decides on its own whether to use streamed transport in a Fiber and may ignore this setting.
+
+A provider can opt out for all calls by leaving `AiProviderCapability::ChatFiberSupport` out of its `getSupportedCapabilities()`.
+
 ### Getting rate limits from the provider
 If your provider has rate limits, you can set them on the `ChatOutput` object returned by the `chat` method using `setRateLimits()`. This lets your provider return a `ChatProviderLimitsDto` object with values such as maximum requests, remaining requests, and reset time. Consumers can then read this data with `getRateLimits()` to manage and display provider rate limit status.

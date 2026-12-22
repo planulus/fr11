@@ -10,11 +10,16 @@ use Drupal\ai\AiServiceProvider;
 use Drupal\ai\Service\HtmlToMarkdown\HtmlToMarkdownConverter;
 use Drupal\ai\Service\HtmlToMarkdown\MarkdownifyHtmlToMarkdownAdapter;
 use Symfony\Component\DependencyInjection\Reference;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * @coversDefaultClass \Drupal\ai\AiServiceProvider
  * @group ai
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\AiServiceProvider::class, 'alter')]
 class AiServiceProviderTest extends UnitTestCase {
 
   /**
@@ -30,6 +35,7 @@ class AiServiceProviderTest extends UnitTestCase {
   /**
    * @covers ::alter
    */
+  #[Test]
   public function testDefaultConverterIsKeptWhenMarkdownifyIsNotInstalled(): void {
     $container = $this->createContainer();
 
@@ -42,6 +48,7 @@ class AiServiceProviderTest extends UnitTestCase {
   /**
    * @covers ::alter
    */
+  #[Test]
   public function testConverterIsSwappedForMarkdownifyAdapterWhenInstalled(): void {
     $container = $this->createContainer();
     $container->register('markdownify.html_converter', 'Drupal\markdownify\Service\MarkdownifyHtmlConverter');

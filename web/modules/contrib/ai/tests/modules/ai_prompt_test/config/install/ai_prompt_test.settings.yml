@@ -1,1 +1,3 @@
 my_prompt_value: 'Hello prompt'
+tags_prompt: test_tags__test_tags_default
+vocabulary_prompt: test_vocabulary__test_vocabulary_default

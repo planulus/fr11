@@ -10,7 +10,9 @@ use Drupal\field_widget_actions\FieldWidgetActionBase;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\taxonomy\Entity\Vocabulary;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\Yaml\Yaml;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the result message an automator action reports to the author.
@@ -21,6 +23,9 @@ use Symfony\Component\Yaml\Yaml;
  * @group ai_automators
  * @group 3585987
  */
+#[Group('ai_automators')]
+#[Group('3585987')]
+#[RunTestsInSeparateProcesses]
 class AutomatorResultMessageTest extends BaseClassFunctionalJavascriptTests {
 
   /**

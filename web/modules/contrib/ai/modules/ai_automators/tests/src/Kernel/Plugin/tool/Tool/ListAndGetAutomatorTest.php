@@ -6,6 +6,8 @@ namespace Drupal\Tests\ai_automators\Kernel\Plugin\tool\Tool;
 
 use Drupal\ai_automators\Entity\AiAutomator;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the ai_automator:list_automators and ai_automator:get_automator tools.
@@ -15,6 +17,9 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @covers \Drupal\ai_automators\Plugin\tool\Tool\GetAutomator
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_automators')]
+#[CoversClass(\Drupal\ai_automators\Plugin\tool\Tool\ListAutomators::class)]
+#[CoversClass(\Drupal\ai_automators\Plugin\tool\Tool\GetAutomator::class)]
 class ListAndGetAutomatorTest extends AutomatorToolTestBase {
 
   /**

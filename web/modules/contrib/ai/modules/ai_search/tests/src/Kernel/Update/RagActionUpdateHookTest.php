@@ -3,6 +3,10 @@
 namespace Drupal\Tests\ai_search\Kernel\Update;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\CoversFunction;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests ai_search_update_10008() — the RAG access-control migration.
@@ -16,6 +20,9 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group ai_search
  */
+#[Group('ai_search')]
+#[CoversFunction('ai_search_update_10008')]
+#[RunTestsInSeparateProcesses]
 class RagActionUpdateHookTest extends KernelTestBase {
 
   /**
@@ -58,6 +65,7 @@ class RagActionUpdateHookTest extends KernelTestBase {
    *
    * @covers ::ai_search_update_10008
    */
+  #[Test]
   public function testBypassConfigIsForcedToSafeDefault(): void {
     \Drupal::configFactory()
       ->getEditable('ai_assistant_api.ai_assistant.test_unsafe')
@@ -78,6 +86,7 @@ class RagActionUpdateHookTest extends KernelTestBase {
    *
    * @covers ::ai_search_update_10008
    */
+  #[Test]
   public function testEnforceConfigIsMigratedToSafeDefault(): void {
     \Drupal::configFactory()
       ->getEditable('ai_assistant_api.ai_assistant.test_safe')
@@ -98,6 +107,7 @@ class RagActionUpdateHookTest extends KernelTestBase {
    *
    * @covers ::ai_search_update_10008
    */
+  #[Test]
   public function testConfigWithoutRagActionIsUnchanged(): void {
     $original = ['other_action' => ['key' => 'value']];
 
@@ -119,6 +129,7 @@ class RagActionUpdateHookTest extends KernelTestBase {
    *
    * @covers ::ai_search_update_10008
    */
+  #[Test]
   public function testAlreadyMigratedConfigIsUnchanged(): void {
     $original = [
       'rag_action' => [

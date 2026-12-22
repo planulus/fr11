@@ -177,6 +177,21 @@ trait ViewsBulkOperationsFormTrait {
    */
   public function cancelForm(array &$form, FormStateInterface $form_state): void {
     $form_data = $form_state->get('views_bulk_operations');
+
+    // Keep the selection only.
+    $tempstore_data = $this->getTempstoreData($form_data['view_id'], $form_data['display_id']);
+    if ($tempstore_data !== NULL) {
+      unset(
+        $tempstore_data['action_id'],
+        $tempstore_data['action_label'],
+        $tempstore_data['preconfiguration'],
+        $tempstore_data['confirm_route'],
+        $tempstore_data['configuration'],
+        $tempstore_data['execute_url'],
+      );
+      $this->setTempstoreData($tempstore_data);
+    }
+
     $this->messenger()->addMessage($this->t('Canceled "%action".', ['%action' => $form_data['action_label']]));
     $form_state->setRedirectUrl($form_data['redirect_url']);
   }

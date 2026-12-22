@@ -1,6 +1,8 @@
 .form-element {
   color: var(--gin-color-text);
   line-height: var(--input-line-height);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0;
   padding-block: calc(var(--input-padding-vertical) - 1px);
   padding-inline: var(--input-padding-horizontal);
   min-height: calc((var(--input-padding-vertical) * 2) + var(--input-line-height));
@@ -45,6 +47,7 @@
 
   textarea {
     max-width: 100%;
+    hyphens: none;
   }
 }
 
@@ -456,7 +459,7 @@ fieldset:not(.fieldgroup) {
   margin-block-start: var(--gin-spacing-xs);
 }
 
-html.js .form-autocomplete {
+.form-autocomplete:is(html.js *) {
   padding-inline-end: 36px;
 }
 
@@ -495,7 +498,7 @@ html.js .form-autocomplete {
 }
 
 // Autocomplete field
-html.js input.form-linkit-autocomplete {
+input.form-linkit-autocomplete:is(html.js *) {
   padding-inline-end: var(--gin-spacing-xl);
   background-position: right 8px center;
 }

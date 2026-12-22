@@ -4,6 +4,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\Embeddings;
 
 use Drupal\ai\OperationType\Embeddings\EmbeddingsOutput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the output functions function works.
@@ -11,6 +13,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\Embeddings\EmbeddingsInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\Embeddings\EmbeddingsInput::class)]
 class EmbeddingsOutputTest extends TestCase {
 
   /**

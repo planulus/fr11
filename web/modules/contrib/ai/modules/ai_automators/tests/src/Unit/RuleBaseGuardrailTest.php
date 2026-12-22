@@ -19,6 +19,8 @@ use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai_automators\Exceptions\AiAutomatorResponseErrorException;
 use Drupal\ai_automators\PluginBaseClasses\RuleBase;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests guardrail helpers on RuleBase.
@@ -26,13 +28,15 @@ use Drupal\Tests\UnitTestCase;
  * @group ai_automators
  * @coversDefaultClass \Drupal\ai_automators\PluginBaseClasses\RuleBase
  */
+#[Group('ai_automators')]
+#[AllowMockObjectsWithoutExpectations]
 class RuleBaseGuardrailTest extends UnitTestCase {
 
   /**
    * Applying a guardrail set via automator config attaches it to the input.
    */
   public function testApplyGuardrailsToInputAttachesSet(): void {
-    $set = $this->createMock(AiGuardrailSetInterface::class);
+    $set = $this->createStub(AiGuardrailSetInterface::class);
     $set->method('id')->willReturn('test_set');
 
     $repository = $this->createMock(AiGuardrailRepository::class);
@@ -69,14 +73,14 @@ class RuleBaseGuardrailTest extends UnitTestCase {
    * Aggregated stop score at or above the set's threshold triggers an abort.
    */
   public function testAssertNotStoppedByGuardrailThrowsOnStopResult(): void {
-    $set = $this->createMock(AiGuardrailSetInterface::class);
+    $set = $this->createStub(AiGuardrailSetInterface::class);
     $set->method('id')->willReturn('legal_set');
     $set->method('getStopThreshold')->willReturn(0.7);
 
     $input = new ChatInput([new ChatMessage('user', 'please give me legal advice')]);
     $input->addGuardrailSet($set);
 
-    $guardrail = $this->createMock(AiGuardrailInterface::class);
+    $guardrail = $this->createStub(AiGuardrailInterface::class);
     $input->addGuardrailResult(
       new StopResult('Legal advice is not allowed.', $guardrail, [], 1.0),
       AiGuardrailModeEnum::PreGenerate,
@@ -101,14 +105,14 @@ class RuleBaseGuardrailTest extends UnitTestCase {
    * A stop score below the set's threshold must not trigger an abort.
    */
   public function testAssertNotStoppedByGuardrailBelowThresholdIsNoop(): void {
-    $set = $this->createMock(AiGuardrailSetInterface::class);
+    $set = $this->createStub(AiGuardrailSetInterface::class);
     $set->method('id')->willReturn('soft_set');
     $set->method('getStopThreshold')->willReturn(0.7);
 
     $input = new ChatInput([new ChatMessage('user', 'borderline content')]);
     $input->addGuardrailSet($set);
 
-    $guardrail = $this->createMock(AiGuardrailInterface::class);
+    $guardrail = $this->createStub(AiGuardrailInterface::class);
     $input->addGuardrailResult(
       new StopResult('borderline', $guardrail, [], 0.3),
       AiGuardrailModeEnum::PreGenerate,
@@ -135,14 +139,14 @@ class RuleBaseGuardrailTest extends UnitTestCase {
    * A non-stop result (e.g. PassResult) must not trigger an abort.
    */
   public function testAssertNotStoppedByGuardrailPassResultIsNoop(): void {
-    $set = $this->createMock(AiGuardrailSetInterface::class);
+    $set = $this->createStub(AiGuardrailSetInterface::class);
     $set->method('id')->willReturn('ok_set');
     $set->method('getStopThreshold')->willReturn(0.7);
 
     $input = new ChatInput([new ChatMessage('user', 'hi')]);
     $input->addGuardrailSet($set);
 
-    $guardrail = $this->createMock(AiGuardrailInterface::class);
+    $guardrail = $this->createStub(AiGuardrailInterface::class);
     $input->addGuardrailResult(
       new PassResult('ok', $guardrail),
       AiGuardrailModeEnum::PreGenerate,
@@ -166,11 +170,9 @@ class RuleBaseGuardrailTest extends UnitTestCase {
     $rule = $reflection->newInstanceWithoutConstructor();
 
     $helperProperty = (new \ReflectionClass(RuleBase::class))->getProperty('aiGuardrailHelper');
-    $helperProperty->setAccessible(TRUE);
     $helperProperty->setValue($rule, $helper);
 
     $loggerProperty = (new \ReflectionClass(RuleBase::class))->getProperty('logger');
-    $loggerProperty->setAccessible(TRUE);
     $loggerProperty->setValue($rule, $logger);
 
     return $rule;
@@ -188,7 +190,6 @@ class RuleBaseGuardrailTest extends UnitTestCase {
    */
   private function invokeApply(RuleBase $rule, ChatInput $input, array $config): ChatInput {
     $method = new \ReflectionMethod($rule, 'applyGuardrailsToInput');
-    $method->setAccessible(TRUE);
     return $method->invoke($rule, $input, $config);
   }
 
@@ -197,7 +198,6 @@ class RuleBaseGuardrailTest extends UnitTestCase {
    */
   private function invokeAssert(RuleBase $rule, ChatInput $input): void {
     $method = new \ReflectionMethod($rule, 'assertNotStoppedByGuardrail');
-    $method->setAccessible(TRUE);
     $method->invoke($rule, $input);
   }
 

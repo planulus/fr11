@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\webprofiler\Entity;
 
+use Drupal\Core\Entity\EntityInterface;
+
 /**
  * Records the entities an entity storage loads.
  *
@@ -34,7 +36,7 @@ trait EntityStorageDecoratorTrait {
    * @return array<int|string, \Drupal\Core\Entity\EntityInterface>
    *   An array of entity objects indexed by their IDs.
    */
-  public function loadMultiple(?array $ids = NULL) {
+  public function loadMultiple(?array $ids = NULL): array {
     $entities = parent::loadMultiple($ids);
 
     $this->webprofilerEntities = \array_merge($this->webprofilerEntities, $entities);
@@ -48,7 +50,7 @@ trait EntityStorageDecoratorTrait {
    * @return \Drupal\Core\Entity\EntityInterface|null
    *   An entity object. NULL if no matching entity is found.
    */
-  public function load($id) {
+  public function load($id): ?EntityInterface {
     $entity = parent::load($id);
 
     $this->webprofilerEntities[$id] = $entity;
@@ -66,7 +68,7 @@ trait EntityStorageDecoratorTrait {
    * @return array<int|string, \Drupal\Core\Entity\EntityInterface>
    *   An array of entity objects indexed by their IDs.
    */
-  public function loadByProperties(array $values = []) {
+  public function loadByProperties(array $values = []): array {
     $entities = parent::loadByProperties($values);
 
     $this->webprofilerEntities = \array_merge($this->webprofilerEntities, $entities);

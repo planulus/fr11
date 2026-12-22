@@ -19,12 +19,21 @@ use Drupal\ai\Service\HtmlToMarkdown\HtmlToMarkdownConverter;
  * Implements hook_modules_installed().
  */
 function ai_modules_installed(array $modules) {
+  // Installed modules can alter the operation types.
+  \Drupal::cache('discovery')->delete('ai_operation_types');
   // Clear the provider cache when a module is installed.
   \Drupal::cache('discovery')->delete('ai_provider_plugins');
 
   if (in_array('markdownify', $modules, TRUE)) {
     _ai_sync_markdownify_league_settings();
   }
+}
+
+/**
+ * Implements hook_modules_uninstalled().
+ */
+function ai_modules_uninstalled(array $modules): void {
+  \Drupal::cache('discovery')->delete('ai_operation_types');
 }
 
 /**
@@ -110,12 +119,16 @@ function ai_theme() {
     'html__admin__config__ai__tools' => [
       'template' => 'html--admin--config--ai--tools',
       'render element' => 'html',
-      'preprocess functions' => ['template_preprocess_html'],
+      // Only the core preprocess runs for the iframe templates. The service
+      // is internal, so it is named as a string.
+      'initial preprocess' => 'Drupal\Core\Theme\ThemePreprocess:preprocessHtml',
+      'preprocess functions' => [],
     ],
     'page__admin__config__ai__tools' => [
       'template' => 'page--admin--config--ai--tools',
       'render element' => 'html',
-      'preprocess functions' => ['template_preprocess_page'],
+      'initial preprocess' => 'Drupal\Core\Theme\ThemePreprocess:preprocessPage',
+      'preprocess functions' => [],
     ],
     'ai_tools_library_item' => [
       'variables' => [

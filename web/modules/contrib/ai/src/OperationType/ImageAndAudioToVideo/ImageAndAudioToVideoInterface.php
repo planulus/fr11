@@ -19,7 +19,7 @@ interface ImageAndAudioToVideoInterface extends OperationTypeInterface {
   /**
    * Generate video from image and audio.
    *
-   * @param string|array|\Drupal\ai\Operation\ImageAndAudioToVideo\ImageAndAudioToVideoInput $input
+   * @param string|array|\Drupal\ai\OperationType\ImageAndAudioToVideo\ImageAndAudioToVideoInput $input
    *   The image to generate video from or a binary.
    * @param string $model_id
    *   The model id to use.

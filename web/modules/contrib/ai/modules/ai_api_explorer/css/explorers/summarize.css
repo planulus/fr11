@@ -1,0 +1,48 @@
+/**
+ * @file
+ * Styles of the summarize explorer.
+ */
+
+.aie-summarize__presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -8px 0 0;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-summarize__presets [aria-pressed="true"] {
+  border-color: var(--aie-primary);
+  background: var(--aie-primary-soft);
+}
+
+/* The hint and the usage note are shared, see explorer-ui.css. */
+.aie-summarize__none {
+  color: var(--aie-muted);
+  font-weight: 500;
+  font-style: italic;
+}
+
+.aie-summarize__text {
+  line-height: 1.65;
+}
+
+.aie-summarize__length {
+  max-width: 520px;
+}
+
+.aie-summarize__length .aie-bar {
+  grid-template-columns: minmax(0, 72px) minmax(0, 1fr) 96px;
+  font-size: 12px;
+}
+
+.aie-summarize__length .aie-bar__track {
+  height: 8px;
+}
+
+/* The source is the reference: gray, but visible on the track in dark mode. */
+.aie-summarize__length .aie-bar:first-child .aie-bar__fill {
+  background: color-mix(in srgb, var(--aie-muted) 45%, var(--aie-layer2));
+}

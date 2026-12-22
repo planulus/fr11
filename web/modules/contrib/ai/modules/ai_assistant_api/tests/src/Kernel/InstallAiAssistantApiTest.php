@@ -3,12 +3,16 @@
 namespace Drupal\Tests\ai_assistant_api\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests enabling ai_assistant_api and its dependencies.
  *
  * @group ai_assistant_api
  */
+#[Group('ai_assistant_api')]
+#[RunTestsInSeparateProcesses]
 class InstallAiAssistantApiTest extends KernelTestBase {
 
   /**

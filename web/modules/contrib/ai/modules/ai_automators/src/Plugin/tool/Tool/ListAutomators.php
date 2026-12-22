@@ -7,7 +7,6 @@ namespace Drupal\ai_automators\Plugin\tool\Tool;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Plugin\Context\ContextDefinition;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\tool\Attribute\Tool;
@@ -15,6 +14,7 @@ use Drupal\tool\ExecutableResult;
 use Drupal\tool\Tool\ToolBase;
 use Drupal\tool\Tool\ToolOperation;
 use Drupal\tool\TypedData\InputDefinition;
+use Drupal\tool\TypedData\OutputDefinition;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -49,7 +49,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
     ),
   ],
   output_definitions: [
-    'automators' => new ContextDefinition(data_type: 'any', label: new TranslatableMarkup('Automators'), required: FALSE),
+    'automators' => new OutputDefinition(data_type: 'any', label: new TranslatableMarkup('Automators'), description: new TranslatableMarkup('The matching automators, as summaries.'), required: FALSE),
   ],
 )]
 class ListAutomators extends ToolBase {

@@ -238,7 +238,7 @@ abstract class SearchToReference extends RuleBase {
       [$provider_id, $model_id] = explode('__', $backend_config['embeddings_engine']);
       $embedding_llm = $this->aiProviderManager->createInstance($provider_id);
       $input = new EmbeddingsInput($value);
-      $params['vector_input'] = $embedding_llm->embeddings($input, $model_id)->getNormalized();
+      $params['vector_input'] = $embedding_llm->embeddings($input, $model_id, ['ai_automator', 'search_query'])->getNormalized();
 
       // Get VDB client and perform search.
       $vdb_client = $this->vdbProviderManager->createInstance($backend_config['database']);

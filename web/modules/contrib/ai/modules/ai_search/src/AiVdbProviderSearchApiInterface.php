@@ -83,7 +83,13 @@ interface AiVdbProviderSearchApiInterface extends PluginInspectionInterface {
    *   The embedding strategy.
    *
    * @return array
-   *   The successfully indexed item IDs.
+   *   The successfully indexed item IDs. Items that failed to embed are left
+   *   out, so Search API retries them on a later run.
+   *
+   * @throws \Drupal\ai_search\Plugin\Exception\EmbeddingStrategyException
+   *   When the embeddings provider hit a rate limit or quota, or when no item
+   *   was indexed because several items in a row or every item failed to
+   *   embed.
    */
   public function indexItems(
     array $configuration,

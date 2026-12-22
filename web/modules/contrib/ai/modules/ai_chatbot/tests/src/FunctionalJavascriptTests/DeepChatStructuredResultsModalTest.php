@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\ai_chatbot\FunctionalJavascriptTests;
 
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
@@ -27,6 +28,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3586670
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_chatbot')]
+#[Group('3586670')]
 class DeepChatStructuredResultsModalTest extends BaseClassFunctionalJavascriptTests {
 
   use DeepChatTestTrait;

@@ -7,12 +7,16 @@ namespace Drupal\Tests\ai\Kernel\Service\FunctionCalling;
 use Drupal\ai\OperationType\Chat\Tools\ToolsFunctionOutput;
 use Drupal\ai_test\Plugin\AiFunctionCall\UrlTest;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests for the UrlTest function call plugin.
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 final class UrlTestFunctionCallTest extends KernelTestBase {
 
   /**

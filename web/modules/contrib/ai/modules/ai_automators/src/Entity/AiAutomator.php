@@ -158,7 +158,12 @@ final class AiAutomator extends ConfigEntityBase implements AiAutomatorInterface
    * {@inheritdoc}
    */
   public function calculateDependencies() {
-    $dependencies = parent::calculateDependencies();
+    parent::calculateDependencies();
+    // Rules supplied by optional modules must participate in config removal.
+    $definition = \Drupal::service('plugin.manager.ai_automator')->getDefinition($this->rule, FALSE);
+    if (!empty($definition['provider'])) {
+      $this->addDependency('module', $definition['provider']);
+    }
     // Set the dependencies its connected to.
     $this->addDependency('config', 'field.field.' . $this->entity_type . '.' . $this->bundle . '.' . $this->field_name);
     if (!empty($this->guardrail_set_id)) {
@@ -169,7 +174,7 @@ final class AiAutomator extends ConfigEntityBase implements AiAutomatorInterface
         $this->addDependency($guardrail_set->getConfigDependencyKey(), $guardrail_set->getConfigDependencyName());
       }
     }
-    return $dependencies;
+    return $this;
   }
 
 }

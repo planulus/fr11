@@ -1,0 +1,36 @@
+{#
+/**
+ * @file
+ * Before and after images, with a slider or side by side.
+ *
+ * Available variables:
+ * - id: The element ID.
+ * - before_url, after_url: The image URLs.
+ * - before_label, after_label: Their labels.
+ * - alt: The alternative text of the result.
+ * - ratio: The aspect ratio, when known.
+ * - transparent: Whether to show a checkerboard behind the images.
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="aie-compare-wrap" id="{{ id }}" data-aie-compare>
+  <div class="aie-compare__modes" role="group" aria-label="{{ 'Compare as'|t }}">
+    <button type="button" aria-pressed="true" data-aie-compare-mode="slider">{{ 'Slider'|t }}</button>
+    <button type="button" aria-pressed="false" data-aie-compare-mode="side">{{ 'Side by side'|t }}</button>
+  </div>
+  <div class="aie-compare{{ transparent ? ' aie-checker' : '' }}" style="--aie-pos: 50%;{% if ratio %} aspect-ratio: {{ ratio }};{% endif %}" data-aie-compare-slider>
+    <img src="{{ after_url }}" alt="{{ alt }}">
+    <div class="aie-compare__before">
+      <img src="{{ before_url }}" alt="{{ before_label }}">
+    </div>
+    <span class="aie-compare__tag aie-compare__tag--left" aria-hidden="true">{{ before_label }}</span>
+    <span class="aie-compare__tag aie-compare__tag--right" aria-hidden="true">{{ after_label }}</span>
+    <span class="aie-compare__line" aria-hidden="true"><span class="aie-compare__knob"></span></span>
+    <input type="range" min="0" max="100" value="50" class="aie-compare__range" data-aie-compare-range aria-label="{{ 'Show more of @before or @after'|t({'@before': before_label, '@after': after_label}) }}">
+  </div>
+  <div class="aie-compare__side" data-aie-compare-side hidden>
+    <figure{% if transparent %} class="aie-checker"{% endif %}><img src="{{ before_url }}" alt="{{ before_label }}"><figcaption>{{ before_label }}</figcaption></figure>
+    <figure{% if transparent %} class="aie-checker"{% endif %}><img src="{{ after_url }}" alt="{{ alt }}"><figcaption>{{ after_label }}</figcaption></figure>
+  </div>
+</div>

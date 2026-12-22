@@ -10,6 +10,7 @@ use Drupal\ai_assistant_api\Entity\AiAssistant;
 use Drupal\ai_assistant_api\Plugin\ChatMemory\PrivateTempStoreChatMemory;
 use Drupal\ai_assistant_api\Plugin\ChatMemory\PrivateTempStorePoolChatMemory;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests assistants that still carry the pre-ChatMemory settings.
@@ -23,6 +24,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai_assistant_api
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_assistant_api')]
 class LegacyChatMemorySettingsTest extends KernelTestBase {
 
   use SchemaCheckTestTrait;

@@ -33,15 +33,15 @@ class EntityAccessControlHandler extends EntityAccessControlHandlerBase {
     /** @var \Drupal\user\EntityOwnerInterface $entity */
     if ($operation === 'view') {
       if ($entity instanceof EntityPublishedInterface && !$entity->isPublished()) {
-        if ($account->id() != $entity->getOwnerId()) {
-          // There's no permission for viewing other user's unpublished entity.
-          return AccessResult::neutral()->cachePerUser();
+        $permissions = [
+          "view any unpublished {$entity->getEntityTypeId()}",
+        ];
+
+        if ($account->id() == $entity->getOwnerId()) {
+          $permissions[] = "view own unpublished {$entity->getEntityTypeId()}";
         }
 
-        $permissions = [
-          "view own unpublished {$entity->getEntityTypeId()}",
-        ];
-        $result = AccessResult::allowedIfHasPermissions($account, $permissions)->cachePerUser();
+        $result = AccessResult::allowedIfHasPermissions($account, $permissions, 'OR')->cachePerUser();
       }
       else {
         $result = AccessResult::allowedIfHasPermissions($account, [

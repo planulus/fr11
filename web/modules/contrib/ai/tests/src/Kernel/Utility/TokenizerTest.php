@@ -7,6 +7,10 @@ namespace Drupal\Tests\ai\Kernel\Utility;
 use Drupal\ai\Utility\Tokenizer;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\ai\Kernel\TiktokenCacheIsolationTrait;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests the Tokenizer utility.
@@ -15,6 +19,12 @@ use Drupal\Tests\ai\Kernel\TiktokenCacheIsolationTrait;
  *
  * @group ai
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Utility\Tokenizer::class, 'getTokens')]
+#[CoversMethod(\Drupal\ai\Utility\Tokenizer::class, 'setModel')]
+#[CoversMethod(\Drupal\ai\Utility\Tokenizer::class, 'countTokens')]
+#[CoversMethod(\Drupal\ai\Utility\Tokenizer::class, '__construct')]
+#[RunTestsInSeparateProcesses]
 class TokenizerTest extends KernelTestBase {
 
   use TiktokenCacheIsolationTrait;
@@ -54,6 +64,7 @@ class TokenizerTest extends KernelTestBase {
    * @covers ::getTokens
    * @covers ::setModel
    */
+  #[Test]
   public function testTokenizationIsConsistent(): void {
     $this->tokenizer->setModel('gpt-4');
 
@@ -70,6 +81,7 @@ class TokenizerTest extends KernelTestBase {
    *
    * @covers ::getTokens
    */
+  #[Test]
   public function testDifferentInputsProduceDifferentTokens(): void {
     $this->tokenizer->setModel('gpt-4');
 
@@ -84,6 +96,7 @@ class TokenizerTest extends KernelTestBase {
    *
    * @covers ::countTokens
    */
+  #[Test]
   public function testCountTokensReturnsPositiveInt(): void {
     $this->tokenizer->setModel('gpt-4');
 
@@ -97,6 +110,7 @@ class TokenizerTest extends KernelTestBase {
    *
    * @covers ::countTokens
    */
+  #[Test]
   public function testEmptyStringProducesZeroTokens(): void {
     $this->tokenizer->setModel('gpt-4');
 
@@ -109,6 +123,7 @@ class TokenizerTest extends KernelTestBase {
    *
    * @covers ::getTokens
    */
+  #[Test]
   public function testGetTokensWithoutModelThrows(): void {
     // Create a fresh tokenizer that has no model set. The uninitialized typed
     // property triggers an Error before the explicit exception check.
@@ -122,6 +137,7 @@ class TokenizerTest extends KernelTestBase {
    *
    * @covers ::setModel
    */
+  #[Test]
   public function testFallbackEncoderForUnknownModel(): void {
     $this->tokenizer->setModel('some-nonexistent-model-xyz');
 
@@ -135,6 +151,7 @@ class TokenizerTest extends KernelTestBase {
    *
    * @covers ::__construct
    */
+  #[Test]
   public function testVocabCacheStoredInTempDirectory(): void {
     $temp_dir = \Drupal::service('file_system')->getTempDirectory();
 

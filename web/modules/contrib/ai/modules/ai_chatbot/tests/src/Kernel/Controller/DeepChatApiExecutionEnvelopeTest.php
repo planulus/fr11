@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests execution-envelope field handling on the deepchat API boundary.
@@ -18,6 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
  * @group ai_chatbot
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_chatbot')]
 final class DeepChatApiExecutionEnvelopeTest extends KernelTestBase {
 
   /**

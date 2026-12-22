@@ -8,11 +8,16 @@ use Drupal\ai\Plugin\Validation\Constraint\ProviderModelDependencyConstraint;
 use Drupal\ai\Plugin\Validation\Constraint\ProviderModelDependencyConstraintValidator;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * @coversDefaultClass \Drupal\ai\Plugin\Validation\Constraint\ProviderModelDependencyConstraintValidator
  * @group ai
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Plugin\Validation\Constraint\ProviderModelDependencyConstraintValidator::class, 'validate')]
 class ProviderModelDependencyConstraintValidatorTest extends TestCase {
 
   /**
@@ -49,13 +54,13 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
     // Use reflection to set the protected context property.
     $reflection = new \ReflectionClass($this->validator);
     $property = $reflection->getProperty('context');
-    $property->setAccessible(TRUE);
     $property->setValue($this->validator, $this->context);
   }
 
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithBothFieldsSet(): void {
     $value = [
       'provider' => 'openai',
@@ -69,6 +74,7 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithNeitherFieldSet(): void {
     $value = [
       'use_default' => TRUE,
@@ -81,6 +87,7 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithEmptyArray(): void {
     $value = [];
 
@@ -91,6 +98,7 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithModelButNoProvider(): void {
     $value = [
       'model' => 'gpt-4',
@@ -106,6 +114,7 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithProviderButNoModel(): void {
     $value = [
       'provider' => 'openai',
@@ -121,6 +130,7 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithEmptyStrings(): void {
     $value = [
       'provider' => '',
@@ -134,6 +144,7 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithNullValue(): void {
     $this->context->expects($this->never())->method('addViolation');
     $this->validator->validate(NULL, $this->constraint);
@@ -142,6 +153,7 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithNonArrayValue(): void {
     $this->context->expects($this->never())->method('addViolation');
     $this->validator->validate('string', $this->constraint);
@@ -150,6 +162,7 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithEmptyModelButSetProvider(): void {
     $value = [
       'provider' => 'openai',
@@ -166,6 +179,7 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithEmptyProviderButSetModel(): void {
     $value = [
       'provider' => '',
@@ -182,6 +196,7 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithNullProviderButSetModel(): void {
     $value = [
       'provider' => NULL,
@@ -198,6 +213,7 @@ class ProviderModelDependencyConstraintValidatorTest extends TestCase {
   /**
    * @covers ::validate
    */
+  #[Test]
   public function testValidateWithNullModelButSetProvider(): void {
     $value = [
       'provider' => 'openai',

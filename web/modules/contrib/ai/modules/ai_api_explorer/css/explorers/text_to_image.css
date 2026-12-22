@@ -1,0 +1,519 @@
+/**
+ * @file
+ * Styles of the text to image explorer.
+ */
+
+/* Prompt: the keyboard hint and Clear under the text. */
+.aie-text-to-image__prompt-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-text-to-image__clear {
+  padding: 0;
+  cursor: pointer;
+  color: var(--aie-primary-text);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.aie-text-to-image__clear:hover {
+  text-decoration: underline;
+}
+
+/* The hint is shared, see explorer-ui.css. */
+.aie-text-to-image__hint--warning .aie-icon {
+  color: var(--aie-warning);
+}
+
+/* How long the last run took, under the Generate button. */
+.aie-text-to-image__last {
+  justify-content: center;
+  margin: 0;
+}
+
+/* Size: shape tiles, three to a row. The hidden radio and the selected state
+   are shared with the other card pickers, see explorer-ui.css. */
+fieldset.aie-text-to-image__sizes {
+  margin-block: 0 !important;
+}
+
+.aie-text-to-image__sizes .form-radios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+/* Gin spaces radios with an ID-strength selector. */
+.aie-text-to-image__sizes .form-item {
+  position: relative;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0;
+}
+
+.aie-text-to-image__sizes label {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+  min-height: 78px;
+  margin: 0;
+  padding: 10px 4px 8px;
+  cursor: pointer;
+  text-align: center;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-border);
+  border-radius: 10px;
+  background: var(--aie-layer);
+}
+
+.aie-text-to-image__sizes label::before,
+.aie-text-to-image__sizes label::after {
+  display: none !important;
+}
+
+.aie-text-to-image__sizes label:hover {
+  border-color: var(--aie-primary-line);
+}
+
+.aie-text-to-image__sizes input:focus-visible + label {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+.aie-text-to-image__sizes input:disabled + label {
+  cursor: not-allowed;
+  opacity: 0.45;
+  border-color: var(--aie-border);
+}
+
+.aie-text-to-image__shape {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 6px;
+  border: 1.5px solid var(--aie-muted);
+  border-radius: 3px;
+}
+
+.aie-text-to-image__shape--auto {
+  border-style: dashed;
+}
+
+.aie-text-to-image__shape--portrait {
+  width: 16px;
+  height: 24px;
+}
+
+.aie-text-to-image__shape--landscape {
+  width: 24px;
+  height: 16px;
+}
+
+.aie-text-to-image__shape--tall {
+  width: 13px;
+  height: 24px;
+}
+
+.aie-text-to-image__shape--wide {
+  width: 24px;
+  height: 13px;
+}
+
+input:checked + label .aie-text-to-image__shape {
+  border-color: var(--aie-primary-text);
+  background: var(--aie-primary-soft);
+}
+
+.aie-text-to-image__size-label {
+  overflow: hidden;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--aie-title);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.aie-text-to-image__size-dims {
+  color: var(--aie-muted);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+/* Images and quality side by side, quality below on narrow panels. */
+.aie-text-to-image__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.aie-text-to-image__row > .form-item {
+  flex: none;
+  margin: 0 !important;
+}
+
+.aie-text-to-image__row > fieldset.form-item {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.aie-text-to-image__row .aie-seg .form-radios {
+  flex-wrap: nowrap;
+}
+
+.aie-text-to-image__row .aie-seg .form-item {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.aie-text-to-image__row .aie-seg label {
+  padding: 0 6px;
+}
+
+.aie-text-to-image__image > [data-drupal-selector="edit-format"] {
+  margin-top: 16px !important;
+}
+
+/* The number of images as a stepper. */
+.aie-text-to-image__stepper {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  border: 1px solid var(--aie-form);
+  border-radius: 8px;
+  background: var(--aie-input);
+}
+
+.aie-text-to-image__stepper:focus-within {
+  border-color: var(--aie-primary);
+}
+
+.aie-text-to-image__step {
+  display: grid;
+  width: 40px;
+  height: 38px;
+  padding: 0;
+  cursor: pointer;
+  color: var(--aie-text);
+  border: 0;
+  background: none;
+  place-items: center;
+}
+
+.aie-text-to-image__step:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.aie-text-to-image__stepper .aie-text-to-image__count {
+  width: 36px;
+  min-width: 0;
+  height: 38px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  color: var(--aie-title);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+
+.aie-text-to-image__stepper .aie-text-to-image__count::-webkit-inner-spin-button,
+.aie-text-to-image__stepper .aie-text-to-image__count::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+/* Phones: a one-line summary opens the settings in a bottom sheet. */
+.aie-text-to-image__summary {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.aie-text-to-image__chips {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.aie-text-to-image__sheet {
+  width: 100vw;
+  max-width: 100vw;
+  height: 88vh;
+  max-height: 88vh;
+  margin: auto 0 0;
+  padding: 0 16px 28px;
+  color: var(--aie-text);
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--aie-layer);
+  box-shadow: var(--aie-shadow2);
+}
+
+.aie-text-to-image__sheet::backdrop {
+  background: rgba(10, 12, 20, 0.45);
+}
+
+.aie-text-to-image__sheet-head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 -16px;
+  padding: 0 8px 4px 16px;
+  background: var(--aie-layer);
+}
+
+.aie-text-to-image__grab {
+  width: 40px;
+  height: 4px;
+  margin: 8px auto 4px;
+  border-radius: 2px;
+  background: var(--aie-border);
+}
+
+.aie-text-to-image__sheet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--aie-title);
+}
+
+.aie-text-to-image__sheet .aie-text-to-image__settings > :first-child {
+  margin-top: 4px;
+}
+
+/* Results: the images of a run, at one height. */
+.aie-text-to-image__shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.aie-text-to-image__shots > .aie-text-to-image__fit {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.aie-text-to-image__shots .aie-image {
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  height: 240px;
+}
+
+.aie-text-to-image__shots .aie-image:not([style]) {
+  aspect-ratio: 1;
+}
+
+.aie-text-to-image__shots .aie-image__open img {
+  object-fit: cover;
+}
+
+.aie-text-to-image__shots .aie-lightbox__actions .aie-btn {
+  justify-content: center;
+  width: 100%;
+}
+
+/* "Use as source" is a small button elsewhere; here all actions match. */
+.aie-text-to-image__shots .aie-lightbox__actions .aie-btn--sm {
+  gap: 8px;
+  height: 36px;
+  font-size: 13.5px;
+}
+
+.aie-text-to-image__shots .aie-lightbox__actions .aie-text-to-image__media-type {
+  width: 100%;
+  margin: 0;
+}
+
+.aie-text-to-image__shots .aie-lightbox__actions .aie-text-to-image__hint {
+  margin: -2px 0 0;
+}
+
+.aie-text-to-image__gone {
+  margin: 0;
+  color: var(--aie-muted);
+  font-size: 13px;
+}
+
+/* Grid view: every image of every run in columns. */
+[data-aie-view-t2i-results="grid"] [data-aie-runs] {
+  display: block;
+  column-gap: 12px;
+  columns: 3 220px;
+}
+
+[data-aie-view-t2i-results="grid"] .aie-run,
+[data-aie-view-t2i-results="grid"] .aie-run__body,
+[data-aie-view-t2i-results="grid"] .aie-text-to-image__shots {
+  display: contents;
+}
+
+[data-aie-view-t2i-results="grid"] .aie-text-to-image__shots > .aie-text-to-image__fit {
+  display: none;
+}
+
+[data-aie-view-t2i-results="grid"] .aie-run > :not(.aie-run__body),
+[data-aie-view-t2i-results="grid"] .aie-run--error,
+[data-aie-view-t2i-results="grid"] .aie-text-to-image__gone {
+  display: none;
+}
+
+[data-aie-view-t2i-results="grid"] .aie-text-to-image__shots .aie-image {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin: 0 0 12px;
+  break-inside: avoid;
+}
+
+/* Running: a placeholder per image. The wrapping of the progress card is
+   with .aie-progress in explorer-ui.css. */
+.aie-text-to-image__took {
+  display: block;
+  font-size: 12.5px;
+}
+
+.aie-text-to-image__skeletons {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.aie-text-to-image__skeleton {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 240px;
+  border-radius: 10px;
+  background: var(--aie-layer2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.aie-text-to-image__skeleton::before {
+  position: absolute;
+  content: "";
+  animation: aie-text-to-image-shimmer 1.6s infinite;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.4) 50%, transparent 70%);
+  inset: 0;
+}
+
+.gin--dark-mode .aie-text-to-image__skeleton::before,
+.dark-mode .aie-text-to-image__skeleton::before {
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.07) 50%, transparent 70%);
+}
+
+@keyframes aie-text-to-image-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aie-text-to-image__skeleton::before {
+    animation: none;
+  }
+}
+
+@container (max-width: 1100px) {
+  .aie-text-to-image__shots .aie-image,
+  .aie-text-to-image__skeleton {
+    height: 200px;
+  }
+}
+
+@container (max-width: 640px) {
+  .aie-text-to-image__keys {
+    display: none;
+  }
+
+  .aie-text-to-image--sheet .aie-text-to-image__summary {
+    display: flex;
+  }
+
+  .aie-text-to-image--sheet .aie-panel .aie-text-to-image__settings {
+    display: none;
+  }
+
+  .aie-text-to-image__step {
+    width: 44px;
+    height: 42px;
+  }
+
+  .aie-text-to-image__stepper {
+    height: 44px;
+  }
+
+  .aie-text-to-image__shots,
+  .aie-text-to-image__skeletons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .aie-text-to-image__shots .aie-image,
+  .aie-text-to-image__skeleton {
+    width: 100%;
+    height: auto;
+  }
+
+  .aie-text-to-image__shots .aie-image__bar {
+    padding-left: 4px;
+  }
+
+  .aie-text-to-image__shots .aie-image__info {
+    display: none;
+  }
+
+  .aie-text-to-image__shots > :only-child,
+  .aie-text-to-image__skeleton:only-child {
+    grid-column: 1 / -1;
+  }
+
+  [data-aie-view-t2i-results="grid"] [data-aie-runs] {
+    column-gap: 8px;
+    columns: 2;
+  }
+
+  [data-aie-view-t2i-results="grid"] .aie-text-to-image__shots .aie-image {
+    margin-bottom: 8px;
+  }
+}

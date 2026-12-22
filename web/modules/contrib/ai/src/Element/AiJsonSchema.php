@@ -3,9 +3,12 @@
 namespace Drupal\ai\Element;
 
 use Drupal\Component\Utility\Html;
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Attribute\FormElement;
 use Drupal\Core\Render\Element\FormElementBase;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\Url;
 
 /**
  * Provides a form element for editing JSON schemas with CodeMirror.
@@ -21,6 +24,9 @@ use Drupal\Core\Render\Element\FormElementBase;
  *     '#title' => t('JSON Schema'),
  *     '#default_value' => '{}',
  *     '#description' => t('Enter a valid JSON schema.'),
+ *     // Optional: offer "Create with AI", starting from the last answer.
+ *     '#ai_generate' => TRUE,
+ *     '#ai_generate_answer' => $last_answer,
  *   ];
  * @endcode
  */
@@ -35,9 +41,15 @@ class AiJsonSchema extends FormElementBase {
     return [
       '#input' => TRUE,
       '#process' => [
-              [$class, 'processElement'],
+        [$class, 'processElement'],
       ],
       '#theme_wrappers' => ['form_element'],
+      // Whether to offer "Create with AI", which writes the schema from a
+      // plain description with the default chat model.
+      '#ai_generate' => FALSE,
+      // An answer the host can offer as a start for "Create with AI", such
+      // as the last answer in a chat.
+      '#ai_generate_answer' => '',
     ];
   }
 
@@ -122,6 +134,43 @@ class AiJsonSchema extends FormElementBase {
 
     // Attach the library.
     $element['#attached']['library'][] = 'ai/json_schema_editor';
+
+    if (!empty($element['#ai_generate'])) {
+      $answer = (string) ($element['#ai_generate_answer'] ?? '');
+      $query = ['target' => $element_id];
+      if (trim($answer) !== '') {
+        $query['answer'] = 1;
+      }
+      $url = Url::fromRoute('ai.json_schema_generate', [], ['query' => $query]);
+      $access = $url->access(NULL, TRUE);
+      CacheableMetadata::createFromRenderArray($element)->addCacheableDependency($access)->applyTo($element);
+      if ($access->isAllowed()) {
+        $element['#wrapper_attributes']['class'][] = 'ai-json-schema--generate';
+        $element['generate'] = [
+          '#type' => 'link',
+          '#title' => new TranslatableMarkup('Create with AI'),
+          '#url' => $url,
+          '#attributes' => [
+            'class' => ['use-ajax', 'button', 'button--small', 'ai-json-schema-generate-button'],
+            'data-ai-json-schema-generate' => $element_id,
+            'data-dialog-type' => 'modal',
+            'data-dialog-options' => json_encode([
+              'width' => 640,
+              'title' => (string) new TranslatableMarkup('Create a schema with AI'),
+              // Full width at the bottom of the screen on phones.
+              'classes' => ['ui-dialog' => 'ai-json-schema-generate-dialog'],
+            ]),
+          ],
+          // Shown next to the label, before the editor.
+          '#weight' => -10,
+          '#attached' => ['library' => ['core/drupal.dialog.ajax', 'ai/json_schema_generate']],
+        ];
+        if (isset($query['answer'])) {
+          // Read by the dialog when people start from the last answer.
+          $element['generate']['#attributes']['data-ai-json-schema-answer'] = $answer;
+        }
+      }
+    }
 
     return $element;
   }

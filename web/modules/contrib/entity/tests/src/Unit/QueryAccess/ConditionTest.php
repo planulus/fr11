@@ -4,11 +4,21 @@ namespace Drupal\Tests\entity\Unit\QueryAccess;
 
 use Drupal\entity\QueryAccess\Condition;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * @coversDefaultClass \Drupal\entity\QueryAccess\Condition
  * @group entity
  */
+#[Group('entity')]
+#[CoversClass(Condition::class)]
+#[CoversMethod(Condition::class, 'getField')]
+#[CoversMethod(Condition::class, 'getValue')]
+#[CoversMethod(Condition::class, 'getOperation')]
+#[CoversMethod(Condition::class, '__toString')]
+#[CoversMethod(Condition::class, '__construct')]
 class ConditionTest extends UnitTestCase {
 
   /**

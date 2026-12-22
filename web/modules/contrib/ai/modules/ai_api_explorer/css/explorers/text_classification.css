@@ -1,0 +1,43 @@
+/**
+ * @file
+ * Styles of the text classification explorer.
+ */
+
+/* Presets below the labels, see ExplorerUi::labelChips(). */
+.aie-text-classification__presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-text-classification__presets .aie-btn[aria-pressed="true"] {
+  color: var(--aie-primary-text);
+  border-color: var(--aie-primary);
+  background: var(--aie-primary-soft);
+}
+
+/* The hint below the run button, centred in the row of actions. */
+.aie-text-classification__usage {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+/* The run title says which label won, quieter than a prompt. */
+[data-aie-explorer="text_classification_generator"] .aie-run__title {
+  color: var(--aie-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 26px;
+}
+
+[data-aie-explorer="text_classification_generator"] .aie-run__title strong {
+  color: var(--aie-title);
+  font-weight: 700;
+}

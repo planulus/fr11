@@ -8,6 +8,8 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\Dto\HostnameFilterDto;
 use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
@@ -16,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
 class ProviderProxyStructuredJsonFilterTest extends KernelTestBase {
 
   /**
@@ -55,6 +58,7 @@ class ProviderProxyStructuredJsonFilterTest extends KernelTestBase {
    *
    * @dataProvider structuredResponseProvider
    */
+  #[DataProvider('structuredResponseProvider')]
   public function testStructuredResponse(string $trigger, string $expected, ?bool $json_mode = NULL): void {
     $filter = $this->container->get('ai.hostname_filter_service');
     $filter->setAllowedDomains(['example.com']);

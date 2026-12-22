@@ -9,6 +9,7 @@ use Drupal\Tests\SchemaCheckTestTrait;
 use Drupal\ai_assistant_api\Entity\AiAssistant;
 use Drupal\block\Entity\Block;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the ai_chatbot_post_update_chat_processor() post update hook.
@@ -16,6 +17,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai_chatbot
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_chatbot')]
 class ChangeToChatProcessorTest extends KernelTestBase {
 
   use SchemaCheckTestTrait;

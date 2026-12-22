@@ -17,7 +17,7 @@ Use the `FixedValue` constraint when a parameter must have a specific value that
   description: 'The entity type to interact with.',
   required: TRUE,
   constraints: [
-    'FixedValue' => 'node',
+    'FixedValue' => ['value' => 'node'],
   ],
 ),
 ```
@@ -35,7 +35,7 @@ For parameters that must be one of a predefined set of values, use the `Choice` 
   description: 'The content type to use.',
   required: TRUE,
   constraints: [
-    'Choice' => ['article', 'page', 'blog'],
+    'Choice' => ['choices' => ['article', 'page', 'blog']],
   ],
 ),
 ```
@@ -102,7 +102,7 @@ Here's a complete example of a function call plugin using various constraints:
       description: 'The entity type (always "node").',
       required: TRUE,
       constraints: [
-        'FixedValue' => 'node',
+        'FixedValue' => ['value' => 'node'],
       ],
     ),
     'bundle' => new ContextDefinition(
@@ -111,7 +111,7 @@ Here's a complete example of a function call plugin using various constraints:
       description: 'The content type to create.',
       required: TRUE,
       constraints: [
-        'Choice' => ['article', 'page', 'blog'],
+        'Choice' => ['choices' => ['article', 'page', 'blog']],
       ],
     ),
     'title' => new ContextDefinition(

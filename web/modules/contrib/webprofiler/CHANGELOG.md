@@ -11,6 +11,16 @@ The `11.x` and `10.x` branches are maintained in parallel: `11.x` targets Drupal
 
 ## [Unreleased]
 
+## [11.3.1] - 2026-12-17
+
+### Fixed
+
+- Sites with a config entity storage whose load methods declare return types,
+  such as the one of Simple XML Sitemap, no longer stop with a fatal error.
+- A config entity storage or an entity view builder with a method that the
+  WebProfiler decorators cannot override keeps its own class instead of
+  stopping the site with a fatal error.
+
 ## [11.3.0] - 2026-12-14
 
 ### Added
@@ -393,7 +403,8 @@ available on drupal.org.
 - `8.x-1.1-beta2` - 2014-10-13
 - `8.x-1.1-beta1` - 2014-09-30
 
-[Unreleased]: https://git.drupalcode.org/project/webprofiler/-/compare/11.3.0...11.0.x
+[Unreleased]: https://git.drupalcode.org/project/webprofiler/-/compare/11.3.1...11.0.x
+[11.3.1]: https://git.drupalcode.org/project/webprofiler/-/compare/11.3.0...11.3.1
 [11.3.0]: https://git.drupalcode.org/project/webprofiler/-/compare/11.2.3...11.3.0
 [11.2.3]: https://git.drupalcode.org/project/webprofiler/-/compare/11.2.2...11.2.3
 [11.2.2]: https://git.drupalcode.org/project/webprofiler/-/compare/11.2.1...11.2.2

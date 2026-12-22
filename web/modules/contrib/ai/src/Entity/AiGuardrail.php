@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\ai\Entity;
 
 use Drupal\ai\Guardrail\AiGuardrailInterface;
+use Drupal\ai\Guardrail\GuardrailEntityIdAwareInterface;
 use Drupal\Component\Plugin\Exception\PluginException;
 use Drupal\Core\Config\Entity\ConfigEntityBase;
 use Drupal\ai\Guardrail\AiGuardrailEntityInterface;
@@ -164,6 +165,10 @@ final class AiGuardrail extends ConfigEntityBase implements AiGuardrailEntityInt
     }
     catch (PluginException) {
       return NULL;
+    }
+
+    if ($plugin instanceof GuardrailEntityIdAwareInterface) {
+      $plugin->setGuardrailEntityId($this->id());
     }
 
     return $plugin instanceof AiGuardrailInterface ? $plugin : NULL;

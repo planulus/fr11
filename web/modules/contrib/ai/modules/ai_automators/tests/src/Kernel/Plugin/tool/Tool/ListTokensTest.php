@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Drupal\Tests\ai_automators\Kernel\Plugin\tool\Tool;
 
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the ai_automator:list_tokens tool plugin.
@@ -13,6 +15,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @covers \Drupal\ai_automators\Plugin\tool\Tool\ListTokens
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_automators')]
+#[CoversClass(\Drupal\ai_automators\Plugin\tool\Tool\ListTokens::class)]
 class ListTokensTest extends AutomatorToolTestBase {
 
   /**

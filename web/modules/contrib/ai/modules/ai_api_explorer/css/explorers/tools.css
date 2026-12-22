@@ -1,0 +1,516 @@
+/**
+ * @file
+ * Styles of the tools explorer.
+ */
+
+/* The picked tool. */
+.aie-tools__card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--aie-border);
+  border-radius: var(--aie-radius);
+  background: var(--aie-bg);
+}
+
+.aie-tools__card--empty {
+  border-style: dashed;
+}
+
+.aie-tools__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.aie-tools__card-name {
+  color: var(--aie-title);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.aie-tools__card-fn,
+.aie-tools__row-id,
+.aie-tools__type,
+.aie-tools__mono,
+.aie-tools__call {
+  font-family: var(--aie-mono);
+}
+
+.aie-tools__card-fn {
+  overflow-wrap: anywhere;
+  hyphens: none;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie .aie-tools__card-desc {
+  margin: 0;
+  color: var(--aie-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Search and the grouped list of tools. */
+.aie-tools__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  margin: 12px 0 10px;
+  padding: 0 12px;
+  color: var(--aie-muted);
+  border: 1px solid var(--aie-form);
+  border-radius: 8px;
+  background: var(--aie-input);
+}
+
+.aie-tools__search:focus-within {
+  border-color: var(--aie-primary);
+  box-shadow: 0 0 0 3px var(--aie-primary-soft);
+}
+
+.aie-tools__search input {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  color: var(--aie-text);
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: 14px;
+}
+
+.aie-tools__group {
+  border: 1px solid var(--aie-soft);
+  border-radius: 10px;
+  background: var(--aie-bg);
+}
+
+.aie-tools__group + .aie-tools__group {
+  margin-top: 8px;
+}
+
+/* Admin themes style every summary as a details header; these are small. */
+.aie .aie-tools__group > summary,
+.aie .aie-tools__limits > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  margin: 0;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--aie-title);
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.aie .aie-tools__group > summary:hover,
+.aie .aie-tools__limits > summary:hover {
+  background: var(--aie-layer2);
+}
+
+.aie .aie-tools__group > summary:focus-visible,
+.aie .aie-tools__limits > summary:focus-visible {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+.aie-tools__group > summary::-webkit-details-marker,
+.aie-tools__limits > summary::-webkit-details-marker {
+  display: none;
+}
+
+.aie-tools__group > summary::before,
+.aie-tools__group > summary::after,
+.aie-tools__limits > summary::before,
+.aie-tools__limits > summary::after {
+  display: none !important;
+}
+
+.aie-tools__group > summary .aie-icon,
+.aie-tools__limits > summary .aie-icon {
+  flex: none;
+  transition: transform 0.15s ease;
+  color: var(--aie-muted);
+}
+
+.aie-tools__group[open] > summary .aie-icon,
+.aie-tools__limits[open] > summary .aie-icon {
+  transform: rotate(90deg);
+}
+
+.aie-tools__group-name {
+  flex: 1;
+}
+
+.aie-tools__rows {
+  padding-bottom: 6px;
+}
+
+/* Gin and Claro space radios with an ID-strength selector. */
+.aie .aie-tools__row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 !important;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+
+.aie .aie-tools__row:hover,
+.aie .aie-tools__row:has(input:checked) {
+  background: var(--aie-layer2);
+}
+
+.aie .aie-tools__row:has(input:checked) {
+  box-shadow: inset 3px 0 0 var(--aie-primary);
+}
+
+.aie .aie-tools__row[hidden] {
+  display: none;
+}
+
+.aie .aie-tools__row input {
+  flex: none;
+  margin: 2px 0 0;
+}
+
+.aie .aie-tools__row label {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  color: var(--aie-text);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.aie .aie-tools__row label::after {
+  /* Gin and Claro put a required star or a check box here. */
+  display: none;
+}
+
+.aie-tools__row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.aie-tools__row-name .aie-chip {
+  height: 20px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.aie-tools__row-id {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--aie-muted);
+  font-size: 11.5px;
+}
+
+.aie-tools__show {
+  margin: 2px 12px 4px 38px;
+}
+
+.aie .aie-tools__link {
+  min-height: 0;
+  margin-block: 0;
+  padding: 0;
+  cursor: pointer;
+  color: var(--aie-primary-text);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.aie .aie-tools__link:hover {
+  text-decoration: underline;
+}
+
+.aie .aie-tools__link:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+/* Arguments. */
+.aie .aie-tools__field label,
+.aie .aie-tools__field legend .fieldset__label,
+.aie .aie-tools__field > legend {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+}
+
+.aie-tools__arg-label {
+  color: var(--aie-title);
+  font-weight: 600;
+}
+
+.aie-tools__req {
+  color: var(--aie-danger-text);
+  font-weight: 700;
+}
+
+.aie-tools__type {
+  margin-left: auto;
+  color: var(--aie-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.aie .aie-tools__field input.form-text,
+.aie .aie-tools__field textarea {
+  width: 100%;
+}
+
+.aie-tools__none {
+  margin: 0;
+  color: var(--aie-muted);
+  font-size: 13px;
+}
+
+.aie-tools__limits {
+  margin-top: 16px;
+  border: 1px solid var(--aie-soft);
+  border-radius: 10px;
+}
+
+.aie-tools__limits-body {
+  padding: 0 12px 12px;
+}
+
+.aie .aie-tools__limits-intro {
+  margin: 0 0 10px;
+  color: var(--aie-muted);
+  font-size: 12.5px;
+}
+
+.aie .aie-tools__limit + .aie-tools__limit {
+  margin-top: 12px;
+}
+
+.aie .aie-tools__limit .form-item {
+  margin-block: 4px;
+}
+
+/* Run as. */
+.aie .aie-tools__run-as {
+  margin-top: 0;
+}
+
+.aie .aie-tools__run-as select {
+  width: 100%;
+  max-width: none;
+}
+
+/* Panel foot: confirmation and hint. */
+.aie-tools__confirm:empty {
+  display: none;
+}
+
+.aie .aie-tools__confirm .form-item {
+  margin: 0;
+}
+
+.aie .aie-tools__hint {
+  flex-basis: 100%;
+  margin: 8px 0 0;
+  text-align: center;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+/* A run: call line, output views and table. */
+.aie-tools__call {
+  font-size: 13px;
+  font-weight: 500;
+  hyphens: none;
+}
+
+.aie-tools__key {
+  color: var(--aie-muted);
+}
+
+.aie-tools__arg {
+  color: var(--aie-green-text);
+}
+
+.aie-tools__views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.aie .aie-tools__seg button {
+  white-space: nowrap;
+}
+
+.aie-tools__summary {
+  flex: 1;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-tools__table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--aie-soft);
+  border-radius: 10px;
+}
+
+.aie-tools__table-wrap:focus-visible {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+.aie .aie-tools__table {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-collapse: collapse;
+  background: none;
+  font-size: 12.5px;
+}
+
+.aie .aie-tools__table tr {
+  border: 0;
+  background: none;
+}
+
+.aie .aie-tools__table tr[hidden] {
+  display: none;
+}
+
+.aie .aie-tools__table th {
+  padding: 8px 10px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--aie-muted);
+  border-bottom: 1px solid var(--aie-border);
+  background: var(--aie-bg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.aie .aie-tools__table td {
+  height: auto;
+  padding: 7px 10px;
+  color: var(--aie-text);
+  vertical-align: top;
+  border-bottom: 1px solid var(--aie-soft);
+  overflow-wrap: break-word;
+}
+
+.aie .aie-tools__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.aie .aie-tools__table td.aie-tools__mono {
+  color: var(--aie-title);
+  font-size: 12px;
+}
+
+.aie-tools__notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 10px;
+  color: var(--aie-muted);
+  font-size: 12.5px;
+}
+
+.aie .aie-tools__raw {
+  overflow: auto;
+  max-height: 420px;
+  margin: 0;
+  padding: 12px 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-soft);
+  border-radius: 10px;
+  background: var(--aie-code);
+  font-family: var(--aie-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.aie .aie-tools__raw[hidden] {
+  display: none;
+}
+
+.aie-tools__raw:focus-visible {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+.aie-tools__text {
+  position: relative;
+}
+
+.aie-tools__text > .aie-icon-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.aie-tools__text .aie-tools__raw {
+  padding-right: 48px;
+}
+
+.aie .aie-tools__empty,
+.aie .aie-tools__note {
+  margin: 0;
+  color: var(--aie-muted);
+  font-size: 13px;
+}
+
+/* The line that replaces the tool list when the search finds nothing. */
+.aie [data-aie-tools-empty] {
+  margin: 8px 0;
+}
+
+.aie .aie-tools__note {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.aie-tools__help {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--aie-muted);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aie-tools__group > summary .aie-icon,
+  .aie-tools__limits > summary .aie-icon {
+    transition: none;
+  }
+}

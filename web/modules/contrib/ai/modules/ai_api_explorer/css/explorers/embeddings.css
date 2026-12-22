@@ -1,0 +1,398 @@
+/**
+ * @file
+ * Styles of the embeddings explorer.
+ */
+
+/* Set up: texts, one per row. */
+.aie-embeddings__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.aie-embeddings__head .aie-section-title {
+  margin: 0;
+}
+
+.aie-embeddings__head fieldset,
+.aie-embeddings__head .form-item,
+.aie-embeddings__head .fieldset__wrapper {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.aie-embeddings__texts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aie-embeddings__row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 32px;
+  align-items: start;
+  gap: 8px;
+}
+
+.aie-embeddings__row .form-item {
+  margin: 0;
+}
+
+.aie-embeddings__row textarea {
+  min-height: 38px;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.aie-embeddings__num {
+  display: grid;
+  height: 38px;
+  color: var(--aie-title);
+  border-radius: 8px;
+  background: var(--aie-layer2);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  place-items: center;
+}
+
+.aie-embeddings__remove {
+  margin-top: 3px;
+}
+
+.aie-embeddings__add {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.aie-embeddings__hint {
+  margin: 6px 0 0;
+  color: var(--aie-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.aie-embeddings__texts .aie-embeddings__hint {
+  margin: 0;
+}
+
+/* One text: one bigger box, no rows to add or remove. */
+[data-aie-embeddings-mode="one"] .aie-embeddings__row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-aie-embeddings-mode="one"] .aie-embeddings__row:not(:first-child),
+[data-aie-embeddings-mode="one"] .aie-embeddings__num,
+[data-aie-embeddings-mode="one"] .aie-embeddings__remove,
+[data-aie-embeddings-mode="one"] .aie-embeddings--compare,
+[data-aie-embeddings-mode="compare"] .aie-embeddings--one {
+  display: none;
+}
+
+[data-aie-embeddings-mode="one"] .aie-embeddings__row textarea {
+  min-height: 110px;
+  font-size: 14.5px;
+}
+
+/* One text: an optional image, off for models that read text only. */
+.aie-embeddings__image {
+  margin-top: 8px;
+}
+
+.aie-embeddings__image fieldset:disabled {
+  opacity: 0.6;
+}
+
+/* Model. */
+.aie-embeddings__facts {
+  margin: -4px 0 0;
+}
+
+.aie-embeddings__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.aie-embeddings__chips:empty {
+  display: none;
+}
+
+/* Results: one vector, and the image embedded with it. */
+.aie-embeddings__run-image {
+  max-width: 240px;
+  margin-bottom: 10px;
+}
+
+.aie-embeddings__vector {
+  margin: 0;
+  padding: 10px 12px;
+  word-break: break-word;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-soft);
+  border-radius: 10px;
+  background: var(--aie-code);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.aie-embeddings__vector code {
+  font-family: var(--aie-mono);
+}
+
+.aie-embeddings__about {
+  color: var(--aie-muted);
+  font-family: inherit;
+}
+
+/* Results: comparison. */
+.aie-embeddings__heat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 20px;
+}
+
+.aie-embeddings__matrix-wrap {
+  overflow-x: auto;
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.aie .aie-embeddings__matrix {
+  width: calc(32px + var(--aie-cols, 5) * 60px);
+  min-width: calc(32px + var(--aie-cols, 5) * 36px);
+  max-width: 100%;
+  margin: 0;
+  table-layout: fixed;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 2px;
+  background: none;
+}
+
+.aie .aie-embeddings__matrix tr {
+  border: 0;
+  background: none;
+}
+
+.aie .aie-embeddings__matrix tr > :first-child {
+  width: 32px;
+}
+
+.aie .aie-embeddings__matrix th,
+.aie .aie-embeddings__matrix td {
+  height: auto;
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+  border: 0;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.aie .aie-embeddings__matrix th {
+  height: 28px;
+  color: var(--aie-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* The heat stops at 35% of the accent, where the title colour still reaches
+   4.5:1 with Gin's preset accents. Past that, neither the title colour nor the
+   button text does. */
+.aie .aie-embeddings__matrix td {
+  height: 44px;
+  color: var(--aie-title);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--aie-primary) calc(var(--aie-heat, 6%) * 0.35), transparent);
+  font-size: 12px;
+}
+
+.aie .aie-embeddings__matrix thead td {
+  height: 28px;
+  background: none;
+}
+
+.aie .aie-embeddings__matrix td.aie-embeddings__hi {
+  font-weight: 700;
+}
+
+.aie .aie-embeddings__matrix td.aie-embeddings__self {
+  color: var(--aie-muted);
+  border: 1px dashed var(--aie-border);
+  background: none;
+}
+
+.aie-embeddings__key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-embeddings__ramp {
+  width: 120px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, color-mix(in srgb, var(--aie-primary) 2%, transparent), color-mix(in srgb, var(--aie-primary) 35%, transparent));
+}
+
+.aie-embeddings__legend {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aie-embeddings__legend li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.aie-embeddings__tn {
+  color: var(--aie-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.aie-embeddings__tt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--aie-text);
+}
+
+.aie-embeddings__tk {
+  white-space: nowrap;
+  color: var(--aie-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.aie-embeddings__near-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 10px;
+}
+
+.aie .aie-embeddings__near-head .aie-subtitle {
+  margin: 0;
+}
+
+.aie-embeddings__anchor {
+  max-width: 100%;
+}
+
+.aie-embeddings__near {
+  max-width: 640px;
+}
+
+.aie-embeddings__near .aie-bar {
+  grid-template-columns: minmax(0, 1fr) 56px;
+  row-gap: 4px;
+  font-size: 13px;
+}
+
+.aie-embeddings__near .aie-bar__label {
+  grid-column: 1 / -1;
+}
+
+.aie-embeddings__scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.aie .aie-embeddings__vectors {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-collapse: collapse;
+  background: none;
+  font-size: 12.5px;
+}
+
+.aie .aie-embeddings__vectors tr {
+  border: 0;
+  background: none;
+}
+
+.aie .aie-embeddings__vectors th,
+.aie .aie-embeddings__vectors td {
+  height: auto;
+  padding: 7px 8px;
+  text-align: left;
+  vertical-align: top;
+  border: 0;
+  border-bottom: 1px solid var(--aie-soft);
+  background: none;
+}
+
+.aie .aie-embeddings__vectors thead th {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  color: var(--aie-muted);
+  border-bottom-color: var(--aie-border);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.aie .aie-embeddings__vectors tbody th {
+  width: 40px;
+  color: var(--aie-muted);
+  font-weight: 700;
+}
+
+.aie .aie-embeddings__vectors .aie-embeddings__v {
+  white-space: nowrap;
+  color: var(--aie-text);
+  font-family: var(--aie-mono);
+  font-size: 11.5px;
+}
+
+.aie .aie-embeddings__vectors .aie-embeddings__k {
+  white-space: nowrap;
+  text-align: right;
+  color: var(--aie-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 640px) {
+  .aie .aie-embeddings__vectors .aie-embeddings__k {
+    display: none;
+  }
+
+  .aie .aie-embeddings__matrix td {
+    height: 36px;
+    font-size: 11px;
+  }
+}
+
+/* The full vector or embeddings matrix, on request. */
+.aie-embeddings__full {
+  margin-top: 8px;
+}
+
+.aie-embeddings__full pre {
+  max-height: 320px;
+  overflow: auto;
+}

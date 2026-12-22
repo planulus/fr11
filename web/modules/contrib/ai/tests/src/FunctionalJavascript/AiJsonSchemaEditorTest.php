@@ -6,6 +6,7 @@ namespace Drupal\Tests\ai\FunctionalJavascript;
 
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the ai_json_schema CodeMirror editor behavior in the browser.
@@ -14,6 +15,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3586536
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[Group('3586536')]
 class AiJsonSchemaEditorTest extends BaseClassFunctionalJavascriptTests {
 
   /**

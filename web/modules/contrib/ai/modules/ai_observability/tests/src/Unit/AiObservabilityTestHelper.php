@@ -23,12 +23,14 @@ use OpenTelemetry\SDK\Trace\SpanLimitsBuilder;
 use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
 use OpenTelemetry\SDK\Trace\Tracer;
 use OpenTelemetry\SDK\Trace\TracerSharedState;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Helper class for AI observability unit tests.
  *
  * @group ai_observability
  */
+#[Group('ai_observability')]
 class AiObservabilityTestHelper {
 
   /**

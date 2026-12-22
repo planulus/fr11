@@ -1,0 +1,121 @@
+/**
+ * @file
+ * Styles of the image to video explorer.
+ */
+
+/* What the video will be, before running. */
+.aie-image-to-video__out {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--aie-layer2);
+  font-size: 13px;
+}
+
+.aie-image-to-video__out-line {
+  margin: 0;
+}
+
+/* On layer 2, where Gin's dark muted text is below 4.5:1. */
+.aie-image-to-video__out-line span {
+  display: inline-block;
+  min-width: 56px;
+  color: var(--aie-muted-strong);
+}
+
+.aie-image-to-video__out-line b {
+  color: var(--aie-title);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The hint is shared, see explorer-ui.css. */
+
+/* A run: the video next to what it was made from. */
+.aie-image-to-video__run {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(180px, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.aie-image-to-video__videos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* What it was made from: the image and the prompt. */
+.aie-image-to-video__inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.aie-image-to-video__input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--aie-muted);
+  font-size: 12.5px;
+}
+
+.aie-image-to-video__input .aie-image {
+  width: 100%;
+  max-width: 240px;
+  margin: 0;
+}
+
+.aie-image-to-video__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--aie-muted);
+  border-radius: 8px;
+  background: var(--aie-layer2);
+}
+
+.aie-image-to-video__input-text {
+  min-width: 0;
+}
+
+.aie-image-to-video__input-text b,
+.aie-image-to-video__input-text span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aie-image-to-video__input-text b {
+  color: var(--aie-title);
+  font-weight: 600;
+}
+
+.aie-image-to-video__prompt {
+  margin: 0;
+  white-space: pre-wrap;
+  color: var(--aie-text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.aie-image-to-video__prompt--none {
+  color: var(--aie-muted);
+  font-style: italic;
+}
+
+@container (max-width: 640px) {
+  .aie-image-to-video__run {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}

@@ -4,6 +4,7 @@ namespace Drupal\Tests\ai_search\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests enabling ai_search and its dependencies.
@@ -11,6 +12,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai_search
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_search')]
 class InstallAiSearchTest extends KernelTestBase {
 
   /**

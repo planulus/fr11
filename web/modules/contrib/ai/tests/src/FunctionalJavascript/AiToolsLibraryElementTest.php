@@ -7,6 +7,7 @@ namespace Drupal\Tests\ai\FunctionalJavascript;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
 use Drupal\user\UserInterface;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests removing tools from the AI Tools Library form element.
@@ -15,6 +16,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3586058
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[Group('3586058')]
 class AiToolsLibraryElementTest extends BaseClassFunctionalJavascriptTests {
 
   /**

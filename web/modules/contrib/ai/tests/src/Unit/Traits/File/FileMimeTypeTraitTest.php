@@ -6,6 +6,8 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\File\MimeType\MimeTypeGuesser;
 use Drupal\ai\Traits\File\FileMimeTypeTrait;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the FileMimeTypeTrait trait works correctly.
@@ -13,6 +15,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\Traits\File\FileMimeTypeTrait
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Traits\File\FileMimeTypeTrait::class)]
 class FileMimeTypeTraitTest extends TestCase {
 
   use FileMimeTypeTrait;
@@ -20,7 +24,7 @@ class FileMimeTypeTraitTest extends TestCase {
   /**
    * The mime type guesser mock.
    *
-   * @var \Drupal\Core\File\MimeType\MimeTypeGuesser|\PHPUnit\Framework\MockObject\MockObject
+   * @var \Drupal\Core\File\MimeType\MimeTypeGuesser|\PHPUnit\Framework\MockObject\Stub
    */
   protected $mimeTypeGuesser;
 
@@ -30,7 +34,7 @@ class FileMimeTypeTraitTest extends TestCase {
   protected function setUp(): void {
     parent::setUp();
     // Create a mock for the MimeTypeGuesser.
-    $this->mimeTypeGuesser = $this->createMock(MimeTypeGuesser::class);
+    $this->mimeTypeGuesser = $this->createStub(MimeTypeGuesser::class);
 
     // Create a container and set the 'file.mime_type.guesser' service.
     $container = new ContainerBuilder();

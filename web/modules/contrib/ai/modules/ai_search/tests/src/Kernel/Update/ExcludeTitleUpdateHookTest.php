@@ -4,6 +4,9 @@ namespace Drupal\Tests\ai_search\Kernel\Update;
 
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\CoversFunction;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests ai_search_update_10010() — the exclude_title re-application.
@@ -16,6 +19,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai_search
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_search')]
+#[CoversFunction('ai_search_update_10010')]
 class ExcludeTitleUpdateHookTest extends KernelTestBase {
 
   /**
@@ -37,6 +42,7 @@ class ExcludeTitleUpdateHookTest extends KernelTestBase {
    *
    * @covers ::ai_search_update_10010
    */
+  #[Test]
   public function testMissingExcludeTitleGetsDefault(): void {
     \Drupal::configFactory()
       ->getEditable('ai_search.index.test_index')
@@ -55,6 +61,7 @@ class ExcludeTitleUpdateHookTest extends KernelTestBase {
    *
    * @covers ::ai_search_update_10010
    */
+  #[Test]
   public function testExistingExcludeTitleIsUntouched(): void {
     \Drupal::configFactory()
       ->getEditable('ai_search.index.test_standalone')
@@ -74,6 +81,7 @@ class ExcludeTitleUpdateHookTest extends KernelTestBase {
    *
    * @covers ::ai_search_update_10010
    */
+  #[Test]
   public function testHookIsIdempotent(): void {
     \Drupal::configFactory()
       ->getEditable('ai_search.index.test_repeat')
@@ -94,6 +102,7 @@ class ExcludeTitleUpdateHookTest extends KernelTestBase {
    *
    * @covers ::ai_search_update_10010
    */
+  #[Test]
   public function testNoIndexConfigsIsNoOp(): void {
     ai_search_update_10010();
     $this->assertSame([], \Drupal::configFactory()->listAll('ai_search.index.'), 'No configuration may be created by the hook.');

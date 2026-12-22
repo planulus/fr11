@@ -11,6 +11,8 @@ use Drupal\ai\OperationType\GenericType\ImageFile;
 use Drupal\ai\OperationType\ImageClassification\ImageClassificationInput;
 use Drupal\ai\OperationType\ImageClassification\ImageClassificationItem;
 use Drupal\ai\OperationType\ImageClassification\ImageClassificationOutput;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * This tests the Image classification calling.
@@ -19,6 +21,8 @@ use Drupal\ai\OperationType\ImageClassification\ImageClassificationOutput;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class ImageClassificationInterfaceTest extends KernelTestBase {
 
   use MediaTypeCreationTrait;

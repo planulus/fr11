@@ -1,0 +1,24 @@
+{#
+/**
+ * @file
+ * An empty state, such as no runs yet.
+ *
+ * Available variables:
+ * - title: The title.
+ * - text: The explanation.
+ * - icon_svg: The icon.
+ * - actions: Buttons or links.
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="aie-empty">
+  <span class="aie-empty__icon">{{ icon_svg }}</span>
+  <p class="aie-empty__title">{{ title }}</p>
+  {% if text %}
+    <div class="aie-empty__text">{{ text }}</div>
+  {% endif %}
+  {% if actions %}
+    <div class="aie-empty__actions">{{ actions }}</div>
+  {% endif %}
+</div>

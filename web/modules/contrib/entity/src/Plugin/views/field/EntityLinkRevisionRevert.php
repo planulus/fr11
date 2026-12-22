@@ -2,6 +2,7 @@
 
 namespace Drupal\entity\Plugin\views\field;
 
+use Drupal\views\Attribute\ViewsField;
 use Drupal\views\Plugin\views\field\EntityLink;
 use Drupal\views\ResultRow;
 
@@ -9,9 +10,8 @@ use Drupal\views\ResultRow;
  * Field handler to present a link to revert an entity to a revision.
  *
  * @ingroup views_field_handlers
- *
- * @ViewsField("entity_link_revision_revert")
  */
+#[ViewsField('entity_link_revision_revert')]
 class EntityLinkRevisionRevert extends EntityLink {
 
   /**

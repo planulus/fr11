@@ -9,6 +9,8 @@ use Drupal\ai_test\Mock\MockIterator;
 use Drupal\ai_test\Mock\MockStreamedChatIterator;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -22,6 +24,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  * @group ai
  * @covers \Drupal\ai\OperationType\Chat\StreamedChatMessageIterator
  */
+#[Group('ai')]
 class StreamedMarkdownLinkFlushTest extends UnitTestCase {
 
   /**
@@ -38,7 +41,7 @@ class StreamedMarkdownLinkFlushTest extends UnitTestCase {
     parent::setUp();
 
     // A pass-through filter double that records every fragment it is given.
-    $hostname_filter = $this->createMock(HostnameFilter::class);
+    $hostname_filter = $this->createStub(HostnameFilter::class);
     $hostname_filter->method('filterText')
       ->willReturnCallback(function (string $text): string {
         $this->filtered[] = $text;
@@ -60,6 +63,7 @@ class StreamedMarkdownLinkFlushTest extends UnitTestCase {
    *
    * @dataProvider providerMarkdownLinks
    */
+  #[DataProvider('providerMarkdownLinks')]
   public function testLinkDestinationIsNotSplitAcrossFlushes(string $markdown, string $destination): void {
     foreach ([1, 3, 7, 10, 23, 57, 100] as $size) {
       $this->filtered = [];
@@ -113,7 +117,7 @@ class StreamedMarkdownLinkFlushTest extends UnitTestCase {
    */
   private function streamChunks(array $chunks): string {
     $message = new MockStreamedChatIterator(new MockIterator($chunks));
-    $message->setEventDispatcher($this->createMock(EventDispatcherInterface::class));
+    $message->setEventDispatcher($this->createStub(EventDispatcherInterface::class));
 
     $output = '';
     foreach ($message as $part) {

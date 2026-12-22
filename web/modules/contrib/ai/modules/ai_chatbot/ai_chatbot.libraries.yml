@@ -15,6 +15,7 @@ form-stream:
   dependencies:
     - core/jquery
     - core/drupal
+    - core/drupalSettings
     - core/once
 deepchat:
   js:
@@ -41,6 +42,7 @@ sticky-chatbot:
     js/sticky-chatbot.js: {}
   dependencies:
     - core/drupal
+    - core/drupalSettings
     - core/once
 toolbar-chatbot:
   css:

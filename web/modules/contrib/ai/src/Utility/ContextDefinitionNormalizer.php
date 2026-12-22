@@ -108,6 +108,11 @@ class ContextDefinitionNormalizer {
         }
       }
 
+      // Tracks whether the property has already been turned into an array
+      // with a known item schema below. If it has, the isMultiple() handling
+      // further down must not wrap it a second time.
+      $is_list = FALSE;
+
       // Dumb undefined lists are always strings.
       if ($definition->getDataType() === 'list') {
         $property->setType('array');
@@ -115,28 +120,44 @@ class ContextDefinitionNormalizer {
         if ($property->isRequired()) {
           $property->setMinItems(1);
         }
+        $is_list = TRUE;
       }
 
       // Simple lists.
       if (isset($constraints['SimpleToolItems'])) {
         $property->setType('array');
         $property->setItems($constraints['SimpleToolItems']);
+        if ($property->isRequired()) {
+          $property->setMinItems(1);
+        }
+        $is_list = TRUE;
       }
 
       // Complex lists.
       if (isset($constraints['ComplexToolItems'])) {
         $property->setType('array');
-        $sub_item = $this->getFunctionCallPluginManager()->getFunctionCallFromClass($constraints['ComplexToolItems']);
+        $tool_class = $constraints['ComplexToolItems'];
+        if (is_array($tool_class)) {
+          $tool_class = $tool_class['value'];
+        }
+        $sub_item = $this->getFunctionCallPluginManager()->getFunctionCallFromClass($tool_class);
         $normalized = $sub_item->normalize()->renderFunctionArray();
         // We only care about parameters.
         $property->setItems($normalized['parameters'] ?? []);
+        if ($property->isRequired()) {
+          $property->setMinItems(1);
+        }
+        $is_list = TRUE;
       }
 
       // Add a hook alter here to allow other modules to modify the property.
       $this->moduleHandler->alter('ai_tools_property', $property, $definition);
 
-      // If multiple, wrap in array.
-      if ($definition->isMultiple()) {
+      // If multiple, wrap in array. Properties that one of the branches above
+      // already expanded into an array are skipped, otherwise they would be
+      // advertised as an array of arrays while the tools that consume them
+      // read a flat list.
+      if ($definition->isMultiple() && !$is_list) {
         $array_property = new ToolsPropertyInput($key);
         $array_property->setType('array');
         $array_property->setDescription($property->getDescription());

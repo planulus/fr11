@@ -4,6 +4,7 @@ namespace Drupal\ai_automators\Plugin\AiAutomatorProcess;
 
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\TranslatableInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Queue\QueueFactory;
@@ -76,15 +77,20 @@ class QueueWorkerProcessor implements AiAutomatorFieldProcessInterface, Containe
       return TRUE;
     }
 
-    $queue = $this->queueFactory->get('ai_automator_field_modifier');
-    $queue->createItem([
+    $item = [
       'entity_id' => $entity->id(),
       'entity_type' => $entity->getEntityTypeId(),
       'fieldDefinition' => $fieldDefinition,
       'automatorConfig' => $automatorConfig,
       // The worker runs as this user, see AutomatorFieldData::processItem().
       'uid' => $this->getRunAsUid(),
-    ]);
+    ];
+    // The worker processes this translation, see AutomatorFieldData.
+    $langcode = $this->getLangcode($entity);
+    if ($langcode !== NULL) {
+      $item['langcode'] = $langcode;
+    }
+    $this->queueFactory->get('ai_automator_field_modifier')->createItem($item);
     return TRUE;
   }
 
@@ -107,7 +113,20 @@ class QueueWorkerProcessor implements AiAutomatorFieldProcessInterface, Containe
   }
 
   /**
-   * Checks whether a queue item for this entity/field combination exists.
+   * Gets the langcode of the translation being saved.
+   *
+   * @param \Drupal\Core\Entity\EntityInterface $entity
+   *   The entity.
+   *
+   * @return string|null
+   *   The langcode, or NULL if the entity is not translatable.
+   */
+  protected function getLangcode(EntityInterface $entity): ?string {
+    return $entity instanceof TranslatableInterface ? $entity->language()->getId() : NULL;
+  }
+
+  /**
+   * Checks whether a queue item for this entity/field/translation exists.
    */
   protected function isAlreadyQueued(EntityInterface $entity, FieldDefinitionInterface $fieldDefinition): bool {
     try {
@@ -124,11 +143,15 @@ class QueueWorkerProcessor implements AiAutomatorFieldProcessInterface, Containe
       return FALSE;
     }
 
+    $langcode = $this->getLangcode($entity);
+    // Items queued before the langcode was stored are for the original.
+    $default_langcode = $entity instanceof TranslatableInterface ? $entity->getUntranslated()->language()->getId() : NULL;
     foreach ($result as $record) {
       $data = unserialize($record->data, ['allowed_classes' => FALSE]);
       if (($data['entity_type'] ?? NULL) === $entity->getEntityTypeId()
         && ($data['entity_id'] ?? NULL) == $entity->id()
-        && ($data['automatorConfig']['field_name'] ?? NULL) === $fieldDefinition->getName()) {
+        && ($data['automatorConfig']['field_name'] ?? NULL) === $fieldDefinition->getName()
+        && ($data['langcode'] ?? $default_langcode) === $langcode) {
         return TRUE;
       }
     }

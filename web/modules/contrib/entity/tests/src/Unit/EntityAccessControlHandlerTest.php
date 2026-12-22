@@ -13,16 +13,26 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Language\Language;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Tests\UnitTestCase;
 use Drupal\entity\EntityAccessControlHandler;
 use Drupal\entity\EntityPermissionProvider;
-use Drupal\Tests\UnitTestCase;
 use Drupal\user\EntityOwnerInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\Argument;
 
 /**
  * @coversDefaultClass \Drupal\entity\EntityAccessControlHandler
  * @group entity
  */
+#[CoversClass(EntityAccessControlHandler::class)]
+#[CoversMethod(EntityAccessControlHandler::class, 'checkAccess')]
+#[CoversMethod(EntityAccessControlHandler::class, 'checkEntityPermissions')]
+#[CoversMethod(EntityAccessControlHandler::class, 'checkEntityOwnerPermissions')]
+#[CoversMethod(EntityAccessControlHandler::class, 'checkCreateAccess')]
+#[Group('entity')]
 class EntityAccessControlHandlerTest extends UnitTestCase {
 
   /**
@@ -50,6 +60,7 @@ class EntityAccessControlHandlerTest extends UnitTestCase {
    *
    * @dataProvider accessProvider
    */
+  #[DataProvider('accessProvider')]
   public function testAccess(array $entity_mock_args, $operation, array $user_mock_args, $allowed, $cache_contexts) {
 
     $entity_type = $this->prophesize(ContentEntityTypeInterface::class);
@@ -73,6 +84,7 @@ class EntityAccessControlHandlerTest extends UnitTestCase {
    *
    * @dataProvider createAccessProvider
    */
+  #[DataProvider('createAccessProvider')]
   public function testCreateAccess($bundle, array $account_mock_args, $allowed, $cache_contexts) {
 
     $entity_type = $this->prophesize(ContentEntityTypeInterface::class);
@@ -187,11 +199,13 @@ class EntityAccessControlHandlerTest extends UnitTestCase {
     $first_user_mock_args = [9, 'view green_entity'];
     $second_user_mock_args = [10, 'view first green_entity'];
     $third_user_mock_args = [14, 'view own unpublished green_entity'];
-    $fourth_user_mock_args = [14, 'access content'];
+    $fourth_user_mock_args = [15, 'view any unpublished green_entity'];
+    $fifth_user_mock_args = [14, 'access content'];
 
     $first_entity_mock_args = [1, 'first'];
     $second_entity_mock_args = [1, 'second'];
     $third_entity_mock_args = [14, 'first', FALSE];
+    $fourth_entity_mock_args = [9999, 'first', FALSE];
 
     // The first user can view the two published entities.
     $data['first user, view, first entity'] = [
@@ -213,7 +227,7 @@ class EntityAccessControlHandlerTest extends UnitTestCase {
       'view',
       $first_user_mock_args,
       FALSE,
-      ['user'],
+      ['user', 'user.permissions'],
     ];
 
     // The second user can only view published entities of bundle "first".
@@ -236,7 +250,7 @@ class EntityAccessControlHandlerTest extends UnitTestCase {
       'view',
       $second_user_mock_args,
       FALSE,
-      ['user'],
+      ['user', 'user.permissions'],
     ];
 
     // The third user can view their own unpublished entity.
@@ -261,8 +275,15 @@ class EntityAccessControlHandlerTest extends UnitTestCase {
       TRUE,
       ['user', 'user.permissions'],
     ];
+    $data['third user, view, fourth entity'] = [
+      $fourth_entity_mock_args,
+      'view',
+      $third_user_mock_args,
+      FALSE,
+      ['user', 'user.permissions'],
+    ];
 
-    // The fourth user can't view anything.
+    // The fourth user can view any unpublished entity of bundle "first".
     $data['fourth user, view, first entity'] = [
       $first_entity_mock_args,
       'view',
@@ -281,6 +302,36 @@ class EntityAccessControlHandlerTest extends UnitTestCase {
       $third_entity_mock_args,
       'view',
       $fourth_user_mock_args,
+      TRUE,
+      ['user', 'user.permissions'],
+    ];
+    $data['fourth user, view, fourth entity'] = [
+      $fourth_entity_mock_args,
+      'view',
+      $fourth_user_mock_args,
+      TRUE,
+      ['user', 'user.permissions'],
+    ];
+
+    // The fifth user can't view anything.
+    $data['fifth user, view, first entity'] = [
+      $first_entity_mock_args,
+      'view',
+      $fifth_user_mock_args,
+      FALSE,
+      ['user.permissions'],
+    ];
+    $data['fifth user, view, second entity'] = [
+      $second_entity_mock_args,
+      'view',
+      $fifth_user_mock_args,
+      FALSE,
+      ['user.permissions'],
+    ];
+    $data['fifth user, view, third entity'] = [
+      $third_entity_mock_args,
+      'view',
+      $fifth_user_mock_args,
       FALSE,
       ['user', 'user.permissions'],
     ];

@@ -66,7 +66,7 @@ import { jsonParseLinter } from '@codemirror/lang-json';
                     }
                 });
 
-                new EditorView({
+                const view = new EditorView({
                     doc: initialValue,
                     extensions: [
                         basicSetup,
@@ -75,6 +75,21 @@ import { jsonParseLinter } from '@codemirror/lang-json';
                         updateListener,
                     ],
                     parent: editorContainer,
+                });
+
+                // Show values set from outside the editor, such as a schema
+                // from "Create with AI".
+                hiddenInput.addEventListener('ai-json-schema:set', (event) => {
+                    let value = event.detail && typeof event.detail.value === 'string' ? event.detail.value : hiddenInput.value;
+                    try {
+                        value = JSON.stringify(JSON.parse(value), null, 2);
+                    }
+                    catch (e) {
+                        // Keep the value as it is when it is not valid JSON.
+                    }
+                    view.dispatch({
+                        changes: { from: 0, to: view.state.doc.length, insert: value },
+                    });
                 });
             });
         },

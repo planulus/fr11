@@ -1,0 +1,7 @@
+ai_prompt_test.element_form:
+  path: '/admin/config/ai/prompt-element-test'
+  defaults:
+    _form: '\Drupal\ai_prompt_test\Form\AiPromptElementTestForm'
+    _title: 'AI Prompt element test'
+  requirements:
+    _permission: 'manage ai prompts'

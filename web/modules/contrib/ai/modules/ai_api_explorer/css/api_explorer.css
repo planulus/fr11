@@ -45,11 +45,14 @@ code.ai-code {
 }
 
 .gin--dark-mode .ai-three-info,
-.gin--dark-mode .ai-left-side {
+.gin--dark-mode .ai-left-side,
+.dark-mode .ai-three-info,
+.dark-mode .ai-left-side {
   background: #c5c5c512;
 }
 
-.gin--dark-mode .ai-code-wrapper {
+.gin--dark-mode .ai-code-wrapper,
+.dark-mode .ai-code-wrapper {
   background: #000;
 }
 

@@ -9,6 +9,8 @@ use Drupal\ai\OperationType\Chat\Tools\ToolsInput;
 use Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput;
 use Drupal\ai\OperationType\GenericType\ImageFile;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the normalization of the ChatInput and ChatOutput works.
@@ -16,6 +18,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\Chat\ChatInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\Chat\ChatInput::class)]
 class ChatArrayTest extends TestCase {
 
   /**

@@ -81,3 +81,37 @@ function my_module_callback_function(ChatMessage $message) {
 ## Event Dispatching
 
 There also exists an event that is dispatched after the streaming is done. This event is called `PostStreamingResponseEvent` and it contains the request thread ID, the ChatOutput object, and any additional data that you want to pass along.
+
+## Implementation details for providers
+
+If you are a provider developer and you want to implement your own `StreamedChatMessageIterator`, you should extend the `StreamedChatMessageIterator` class and implement the `doIterate()` method.
+
+The `doIterate()` method should be a generator that yields `StreamedChatMessageInterface` objects.
+
+```php
+  /**
+   * {@inheritdoc}
+   */
+  public function doIterate(): \Generator {
+    foreach ($this->iterator->getIterator() as $data) {
+      // Logic to parse the chunk and create a message.
+      $message = $this->createStreamedChatMessage(
+        'assistant',
+        $data['content'] ?? '',
+        $data['metadata'] ?? [],
+        $data['tool_calls'] ?? NULL,
+        $data,
+      );
+      yield $message;
+    }
+  }
+```
+
+If you are using an OpenAI compatible provider, you can use the `OpenAiTypeStreamedChatMessageIterator` helper class which handles the parsing for you.
+
+```php
+use Drupal\ai\OperationType\Chat\OpenAiTypeStreamedChatMessageIterator;
+
+// In your chat() method:
+return new ChatOutput(new OpenAiTypeStreamedChatMessageIterator($response), $response, []);
+```

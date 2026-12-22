@@ -56,13 +56,15 @@ class HelloWorld extends FunctionCallBase implements ExecutableFunctionCallInter
   /**
    * {@inheritdoc}
    */
-  public function execute() {
+  public function execute(?object $object = NULL) {
     $name = $this->getContextValue('name');
     $this->setOutput("Hello, $name! Welcome to Drupal.");
   }
 
 }
 ```
+
+The `?object $object = NULL` parameter of `execute()` is not used, but Drupal 12 requires it in the method signature. It also works on Drupal 11.
 
 After creating the file, rebuild the cache so Drupal can discover the new plugin:
 
@@ -118,7 +120,7 @@ You can add constraints to parameters to limit what the LLM can pass. See [Funct
 This is where your logic goes. Use `$this->getContextValue('parameter_name')` to read the values provided by the LLM, and `$this->setOutput()` to set the text result that will be returned.
 
 ```php
-public function execute() {
+public function execute(?object $object = NULL) {
   $name = $this->getContextValue('name');
   // Your logic here...
   $this->setOutput("Hello, $name!");
@@ -144,7 +146,7 @@ use Drupal\ai\Service\FunctionCalling\StructuredExecutableFunctionCallInterface;
 
 class MyPlugin extends FunctionCallBase implements StructuredExecutableFunctionCallInterface {
 
-  public function execute() {
+  public function execute(?object $object = NULL) {
     $city = $this->getContextValue('city');
     $this->setOutput("The weather in $city is 20°C.");
   }

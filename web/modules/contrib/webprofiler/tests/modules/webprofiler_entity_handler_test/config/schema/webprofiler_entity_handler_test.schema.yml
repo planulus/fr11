@@ -19,3 +19,25 @@ webprofiler_entity_handler_test.final.*:
     label:
       type: label
       label: Label
+
+webprofiler_entity_handler_test.typed.*:
+  type: config_entity
+  label: 'Typed storage test'
+  mapping:
+    id:
+      type: string
+      label: ID
+    label:
+      type: label
+      label: Label
+
+webprofiler_entity_handler_test.narrow.*:
+  type: config_entity
+  label: 'Narrow handlers test'
+  mapping:
+    id:
+      type: string
+      label: ID
+    label:
+      type: label
+      label: Label

@@ -1,0 +1,73 @@
+{#
+/**
+ * @file
+ * One run of an explorer, shown in the results.
+ *
+ * Available variables:
+ * - attributes: HTML attributes for the card.
+ * - badge: A short label, such as the task or the languages.
+ * - title: The prompt or input summary.
+ * - meta: Short facts, such as the model and the duration.
+ * - time: When the run happened.
+ * - status: One of ok, error or running.
+ * - modifier: An extra class suffix for the card, such as "flagged".
+ * - status_pill: The status, when a status label was given.
+ * - actions: Buttons in the header.
+ * - content: The output.
+ * - error: An array with a title, a message and actions, when it failed.
+ * - code: The code panel, hidden until the Code button is pressed.
+ * - code_id: The ID of the code panel.
+ * - code_toggle: The Code button.
+ * - extra: Anything shown below the output.
+ *
+ * @ingroup themeable
+ */
+#}
+<article{{ attributes.addClass('aie-run', status == 'error' ? 'aie-run--error', modifier ? 'aie-run--' ~ modifier|clean_class) }}>
+  <header class="aie-run__head">
+    {% if badge %}
+      <span class="aie-badge">{{ badge }}</span>
+    {% endif %}
+    {% if title %}
+      <p class="aie-run__title">{{ title }}</p>
+    {% endif %}
+    {% if actions or code_toggle %}
+      <div class="aie-run__actions">
+        {{ actions }}
+        {{ code_toggle }}
+      </div>
+    {% endif %}
+  </header>
+  {% if meta or time or status_pill %}
+    <div class="aie-run__meta">
+      {{ status_pill }}
+      {% for item in meta %}
+        <span class="aie-chip">{{ item }}</span>
+      {% endfor %}
+      {% if time %}
+        <span class="aie-run__time">{{ time }}</span>
+      {% endif %}
+    </div>
+  {% endif %}
+  {% if error %}
+    <div class="aie-run-error" role="alert">
+      {{ icon('ai_api_explorer', 'warning', {size: 18}) }}
+      <div>
+        <strong>{{ error.title }}</strong>
+        {% if error.message %}
+          <code>{{ error.message }}</code>
+        {% endif %}
+        {{ error.actions }}
+      </div>
+    </div>
+  {% endif %}
+  {% if content %}
+    <div class="aie-run__body">{{ content }}</div>
+  {% endif %}
+  {% if extra %}
+    <div class="aie-run__extra">{{ extra }}</div>
+  {% endif %}
+  {% if code %}
+    <div class="aie-run__extra" id="{{ code_id }}" data-aie-run-code hidden>{{ code }}</div>
+  {% endif %}
+</article>

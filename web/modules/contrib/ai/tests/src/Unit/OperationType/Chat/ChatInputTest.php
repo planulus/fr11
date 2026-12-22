@@ -5,6 +5,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\Chat;
 use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the input functions function works.
@@ -12,6 +14,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\Chat\ChatInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\Chat\ChatInput::class)]
 class ChatInputTest extends TestCase {
 
   /**
@@ -49,6 +53,18 @@ class ChatInputTest extends TestCase {
     $input->setAllRequestMetadata(['other_key' => 'other_value']);
     $this->assertNull($input->getRequestMetadataValue('entity_context'));
     $this->assertSame('other_value', $input->getRequestMetadataValue('other_key'));
+  }
+
+  /**
+   * Test that forceSynchronous defaults to FALSE and can be toggled.
+   */
+  public function testForceSynchronous(): void {
+    $input = $this->getInput();
+    $this->assertFalse($input->isForceSynchronous());
+    $input->setForceSynchronous(TRUE);
+    $this->assertTrue($input->isForceSynchronous());
+    $input->setForceSynchronous(FALSE);
+    $this->assertFalse($input->isForceSynchronous());
   }
 
   /**

@@ -44,6 +44,13 @@
       if (actionButtons.length > 0) {
         const formId = form.getAttribute('id');
         once('ginSyncActionButtons-' + formId, actionButtons).forEach((el) => {
+          // Handle dropbutton wrappers (e.g. Workbench Moderation): the
+          // data-drupal-selector lives on the inner <ul>, not the wrapper <div>.
+          if (!el.dataset.drupalSelector && el.classList.contains('dropbutton-wrapper')) {
+            this.syncDropbuttonActions(newParent, el, formId);
+            return;
+          }
+
           const formElement = el.dataset.drupalSelector;
           const buttonDrupalDataSelector = el.getAttribute('data-drupal-selector');
           const buttonSelector = newParent.querySelector(`[data-drupal-selector="gin-sticky-${formElement}"]`);
@@ -63,11 +70,43 @@
       }
     },
 
+    syncDropbuttonActions: function (newParent, dropbuttonWrapper, formId) {
+      // Find the inner element with data-drupal-selector (the <ul>).
+      const innerList = dropbuttonWrapper.querySelector('[data-drupal-selector]');
+      if (!innerList) {
+        return;
+      }
+
+      const formElement = innerList.dataset.drupalSelector;
+      const stickyList = newParent.querySelector(`[data-drupal-selector="gin-sticky-${formElement}"]`);
+      if (!stickyList) {
+        return;
+      }
+
+      // Match each sticky submit button to its real counterpart by DOM order.
+      const realSubmits = dropbuttonWrapper.querySelectorAll('.dropbutton__item:not(.dropbutton-toggle) input[type="submit"]');
+      const stickySubmits = stickyList.querySelectorAll('.dropbutton__item:not(.dropbutton-toggle) input[type="submit"]');
+
+      stickySubmits.forEach((stickyBtn, i) => {
+        const realBtn = realSubmits[i];
+        if (!realBtn) {
+          return;
+        }
+        stickyBtn.setAttribute('form', formId);
+        stickyBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          // Additionally trigger mouse down event in case of AJAX.
+          once.filter('drupal-ajax', realBtn).length && realBtn.dispatchEvent(new Event('mousedown'));
+          realBtn.click();
+        });
+      });
+    },
+
     actionButtonEventListener: function (e) {
       const stickyButton = e.currentTarget;
       const buttonDrupalDataSelector = stickyButton.getAttribute('data-gin-sticky-form-selector');
       const formId = stickyButton.getAttribute('form');
-      const button = document.querySelector(`#${formId} [data-drupal-selector="${buttonDrupalDataSelector}"]`);
+      const button = document.querySelector(`#${formId} .gin-sticky-form-actions [data-drupal-selector="${buttonDrupalDataSelector}"]`);
       if (button === null) {
         return;
       }
@@ -86,10 +125,11 @@
         newParent.querySelector(focusableElements).focus();
 
         // Add temporary element to handle moving focus back to end of form.
-        const markup = '<a href="#" class="visually-hidden" role="button" gin-move-focus-to-end-of-form>Moves focus back to form</a>';
+        const markup = '<a href="#" class="visually-hidden" role="button" gin-move-focus-to-end-of-form></a>';
         let element = document.createElement('div');
         element.style.display = 'contents';
         element.innerHTML = markup;
+        element.querySelector('[gin-move-focus-to-end-of-form]').textContent = Drupal.t('Moves focus back to form');
         newParent.appendChild(element);
 
         document.querySelector('[gin-move-focus-to-end-of-form]').addEventListener('focus', eof => {

@@ -1,0 +1,23 @@
+ai_api_explorer.settings:
+  type: config_object
+  label: 'AI API Explorer settings'
+  mapping:
+    history:
+      type: mapping
+      label: 'Run history'
+      mapping:
+        enabled:
+          type: boolean
+          label: 'Keep a history of explorer runs'
+        max_runs:
+          type: integer
+          label: 'Runs kept per explorer per user, 0 for no limit'
+          constraints:
+            Range:
+              min: 0
+        max_age:
+          type: integer
+          label: 'Days runs are kept, 0 for no limit'
+          constraints:
+            Range:
+              min: 0

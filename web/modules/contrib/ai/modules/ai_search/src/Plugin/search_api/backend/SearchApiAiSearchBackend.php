@@ -4,6 +4,7 @@ namespace Drupal\ai_search\Plugin\search_api\backend;
 
 use Drupal\Component\Plugin\Exception\PluginException;
 use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\TranslatableInterface;
@@ -473,7 +474,7 @@ class SearchApiAiSearchBackend extends AiSearchBackendPluginBase implements Plug
       ->condition('index_id', $index->id())
       ->condition('item_id', $item_ids, 'IN')
       ->execute()
-      ->fetchAllAssoc('item_id', \PDO::FETCH_ASSOC);
+      ->fetchAllAssoc('item_id', FetchAs::Associative);
 
     // Items already in progress must not be deleted before re-indexing —
     // doing so would erase chunks from previous batch runs.

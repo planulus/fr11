@@ -6,12 +6,14 @@ namespace Drupal\Tests\ai_observability\Unit;
 
 use Drupal\ai_observability\GenAiAttributeMapper;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the GenAiAttributeMapper class.
  *
  * @group ai_observability
  */
+#[Group('ai_observability')]
 class GenAiAttributeMapperTest extends UnitTestCase {
 
   /**

@@ -534,6 +534,9 @@ abstract class AiProviderClientBase implements AiProviderInterface, ContainerFac
         $config['model_id'] = $model_id;
         $config['label'] = $this->getConfiguredModels($operation_type)[$model_id];
         foreach (AiModelCapability::cases() as $capability) {
+          if ($capability->getBaseOperationType() !== $operation_type) {
+            continue;
+          }
           $config[$capability->value] = $this->modelSupportsCapabilities($operation_type, $model_id, [$capability]);
         }
         $config['max_input_tokens'] = $this->getMaxInputTokens($model_id);

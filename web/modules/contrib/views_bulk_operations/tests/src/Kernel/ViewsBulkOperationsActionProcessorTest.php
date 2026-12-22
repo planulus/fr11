@@ -106,6 +106,21 @@ final class ViewsBulkOperationsActionProcessorTest extends ViewsBulkOperationsKe
     $this->executeAction($vbo_data);
 
     $this->assertNodeStatuses($vbo_data['list']);
+
+    // The total results count may be skipped ("Always hide" select all
+    // setting) and stored as 0. All selected items must still be processed,
+    // across multiple batches.
+    $vbo_data = [
+      'view_id' => 'views_bulk_operations_test',
+      'action_id' => 'views_bulk_operations_simple_test_action',
+      'configuration' => [
+        'preconfig' => 'test',
+      ],
+      'total_results' => 0,
+    ];
+    $vbo_data['list'] = $this->getResultsList($vbo_data, \range(0, 14));
+    $results = $this->executeAction($vbo_data);
+    self::assertEquals(15, $results['operations'][0]['count']);
   }
 
   /**

@@ -13,6 +13,11 @@ use Drupal\search_api\Datasource\DatasourceInterface;
 use Drupal\search_api\IndexInterface;
 use Drupal\search_api\Item\Field;
 use Drupal\search_api\Item\Item;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests that groupFieldData() correctly detects the title field.
@@ -20,6 +25,11 @@ use Drupal\search_api\Item\Item;
  * @coversDefaultClass \Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase
  * @group ai_search
  */
+#[Group('ai_search')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'groupFieldData')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'isTitleInContextual')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'computeItemChunks')]
+#[RunTestsInSeparateProcesses]
 class EmbeddingBaseGroupFieldDataTest extends KernelTestBase {
 
   /**
@@ -56,7 +66,7 @@ class EmbeddingBaseGroupFieldDataTest extends KernelTestBase {
   /**
    * A mock of the Search API datasource used in tests.
    *
-   * @var \PHPUnit\Framework\MockObject\MockObject|\Drupal\search_api\Datasource\DatasourceInterface
+   * @var \PHPUnit\Framework\MockObject\Stub|\Drupal\search_api\Datasource\DatasourceInterface
    */
   protected $datasource;
 
@@ -73,12 +83,12 @@ class EmbeddingBaseGroupFieldDataTest extends KernelTestBase {
     $manager = $this->container->get('ai_search.embedding_strategy');
     $this->embeddingStrategy = $manager->createInstance('contextual_chunks');
 
-    $this->datasource = $this->createMock(DatasourceInterface::class);
+    $this->datasource = $this->createStub(DatasourceInterface::class);
     $this->datasource->method('getEntityTypeId')->willReturn('entity_test');
 
     $this->index = $this->createMock(IndexInterface::class);
     $this->index->method('id')->willReturn('test_index');
-    $this->index->method('getDatasource')->with('entity:entity_test')->willReturn($this->datasource);
+    $this->index->expects($this->atLeastOnce())->method('getDatasource')->with('entity:entity_test')->willReturn($this->datasource);
 
     $this->embeddingStrategy->init('test_mysql_provider__test_model', 'gpt-3.5', [
       'chunk_size' => 250,
@@ -102,7 +112,7 @@ class EmbeddingBaseGroupFieldDataTest extends KernelTestBase {
    *   The constructed field.
    */
   protected function buildField(string $field_identifier, string $property_path, string $value): Field {
-    $data_definition = $this->createMock(DataDefinitionInterface::class);
+    $data_definition = $this->createStub(DataDefinitionInterface::class);
     $data_definition->method('getSettings')->willReturn([]);
     $data_definition->method('getDataType')->willReturn('string');
 
@@ -124,14 +134,13 @@ class EmbeddingBaseGroupFieldDataTest extends KernelTestBase {
    *   The indexing options, keyed by field identifier.
    */
   protected function setIndexingOptions(array $indexing_options): void {
-    $config = $this->createMock(ImmutableConfig::class);
+    $config = $this->createStub(ImmutableConfig::class);
     $config->method('getRawData')->willReturn(['indexing_options' => $indexing_options]);
     $configFactory = $this->createMock(ConfigFactoryInterface::class);
-    $configFactory->method('get')->with('ai_search.index.test_index')->willReturn($config);
+    $configFactory->expects($this->atLeastOnce())->method('get')->with('ai_search.index.test_index')->willReturn($config);
 
     $reflection = new \ReflectionClass(EmbeddingBase::class);
     $property = $reflection->getParentClass()->getProperty('configFactory');
-    $property->setAccessible(TRUE);
     $property->setValue($this->embeddingStrategy, $configFactory);
   }
 
@@ -167,6 +176,7 @@ class EmbeddingBaseGroupFieldDataTest extends KernelTestBase {
    * @covers ::groupFieldData
    * @dataProvider titleFieldDataProvider
    */
+  #[DataProvider('titleFieldDataProvider')]
   public function testTitleFieldDetection(string $field_identifier, string $property_path, bool $expected_title_detected): void {
     $this->setIndexingOptions([
       $field_identifier => ['indexing_option' => 'contextual_content'],
@@ -192,6 +202,7 @@ class EmbeddingBaseGroupFieldDataTest extends KernelTestBase {
    * @covers ::isTitleInContextual
    * @covers ::computeItemChunks
    */
+  #[Test]
   public function testTitleNotDuplicatedWhenFieldIdentifierDiffersFromPropertyPath(): void {
     $this->setIndexingOptions([
       'entity_title' => ['indexing_option' => 'contextual_content'],

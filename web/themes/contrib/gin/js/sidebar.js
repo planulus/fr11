@@ -10,7 +10,7 @@
   const resizer = document.getElementById('gin-sidebar-draggable');
   const resizable = document.getElementById('gin_sidebar');
   let isResizing = false;
-  let startX, startWidth;
+  let startX, startWidth, directionFactor;
 
   Drupal.behaviors.ginSidebar = {
     attach: function attach(context) {
@@ -39,17 +39,29 @@
         // Show navigation with shortcut:
         // OPTION + S (Mac) / ALT + S (Windows)
         document.addEventListener('keydown', e => {
+          // Skip events already handled, e.g. by an editor that offers its
+          // own shortcut, and while typing: on some keyboard layouts ALT + S
+          // produces a character, e.g. "ś" on Polish layouts.
+          if (e.defaultPrevented || e.target.matches('input, textarea, select') || e.target.isContentEditable) {
+            return;
+          }
+
           if (e.altKey === true && e.code === 'KeyS') {
             this.toggleSidebar();
           }
         });
 
-        // Resize observer.
-        const resizeHandler = new ResizeObserver(entries => {
-          for (let entry of entries) {
-            Drupal.debounce(this.handleResize(entry.contentRect), 150);
+        // Resize observer. Only react when the breakpoint is crossed, so a
+        // height change does not re-apply a state saved by another tab.
+        let lastWidth = null;
+        const resizeHandler = new ResizeObserver(Drupal.debounce(entries => {
+          const { contentRect } = entries[entries.length - 1];
+          const crossedBreakpoint = lastWidth === null || (lastWidth < breakpoint) !== (contentRect.width < breakpoint);
+          lastWidth = contentRect.width;
+          if (crossedBreakpoint) {
+            this.handleResize(contentRect);
           }
-        });
+        }, 150));
         resizeHandler.observe(document.querySelector('html'));
 
         // Init resizable sidebar.
@@ -92,7 +104,6 @@
       }
 
       sidebarTrigger.querySelector('span').innerHTML = hideLabel;
-      sidebarTrigger.setAttribute('title', hideLabel);
       if (sidebarTrigger.nextSibling) {
         sidebarTrigger.nextSibling.innerHTML = hideLabel;
       }
@@ -125,7 +136,6 @@
       }
 
       sidebarTrigger.querySelector('span').innerHTML = showLabel;
-      sidebarTrigger.setAttribute('title', showLabel);
       if (sidebarTrigger.nextSibling) {
         sidebarTrigger.nextSibling.innerHTML = showLabel;
       }
@@ -179,6 +189,8 @@
       isResizing = true;
       startX = e.clientX;
       startWidth = parseInt(document.defaultView.getComputedStyle(resizable).width, 10);
+      // The sidebar sits on the left in RTL, so dragging right widens it.
+      directionFactor = document.defaultView.getComputedStyle(resizable).direction === 'rtl' ? -1 : 1;
     },
 
     resizeEnd: () => {
@@ -192,7 +204,7 @@
 
     resizeWidth: (e) => {
       if (isResizing) {
-        let sidebarWidth = startWidth - (e.clientX - startX);
+        let sidebarWidth = startWidth - directionFactor * (e.clientX - startX);
 
         if (sidebarWidth <= 240) {
           sidebarWidth = 240;

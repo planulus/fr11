@@ -5,7 +5,7 @@ integrating various AI models and services into your Drupal site.
 
 ## Dependencies
 
-- Drupal ^10.3 || ^11
+- Drupal ^11.4 || ^12
 - [Key module](https://www.drupal.org/project/key)
 - Requires at least one AI Provider to be installed and configured
 

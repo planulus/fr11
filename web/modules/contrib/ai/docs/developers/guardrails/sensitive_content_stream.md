@@ -25,9 +25,9 @@ Both markers are automatically escaped with `preg_quote()` before use, so plain-
 ## How it Evaluates the Stream
 
 1. Chunks arriving before the start marker flow through to the consumer unchanged.
-2. Once the start marker is detected in the accumulated chunk buffer, the guardrail becomes **active** and starts holding all subsequent chunks.
-3. When the stop marker is detected, `processStreamedBuffer()` is called with everything buffered since activation. The replacement message is emitted in place of the suppressed content.
-4. Streaming continues normally after the stop marker.
+2. Once the start marker is detected in the accumulated chunk buffer, the text before it is passed through. The guardrail becomes **active** and holds everything from the start marker on.
+3. When the stop marker is detected, `processStreamedBuffer()` is called with the text from the start marker up to and including the stop marker. The replacement message is emitted in place of that text.
+4. Streaming continues normally after the stop marker. The rest of the chunk is checked again, so one response can hold several sensitive sections.
 5. If the buffer grows beyond `maxGuardrailBufferSize` (default 8,192 bytes) before the stop marker appears, the buffer is force-evaluated immediately to prevent unbounded memory growth — the replacement message is emitted and buffering resets.
 6. If the stream ends while the guardrail is still active (unclosed marker), the entire remaining buffer is passed to `processStreamedBuffer()` and the replacement message is emitted.
 
@@ -45,7 +45,7 @@ guardrail_settings:
 
 ## Registering on a Guardrail Set
 
-Streaming guardrails must be placed on the **post-generate** list of a guardrail set. The `GuardrailsEventSubscriber` automatically detects `StreamableGuardrailInterface` and routes the plugin to the stream iterator rather than the normal `processOutput()` path.
+Streaming guardrails must be placed on the **post-generate** list of a guardrail set. The `ChatGuardrailHandler` automatically detects `StreamableGuardrailInterface` and routes the plugin to the stream iterator rather than the normal `processOutput()` path.
 
 ```php
 $guardrail_helper = \Drupal::service('ai.guardrail_helper');

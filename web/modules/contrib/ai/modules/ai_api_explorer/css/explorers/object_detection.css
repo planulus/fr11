@@ -1,0 +1,80 @@
+/**
+ * @file
+ * Styles of the object detection explorer.
+ */
+
+/* The range and its value on one row, the label and help around them. */
+.aie-object-detection__min {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+}
+
+.aie-object-detection__min > label,
+.aie-object-detection__min > .form-item__description,
+.aie-object-detection__min > .description {
+  grid-column: 1 / -1;
+}
+
+.aie-object-detection__min input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--aie-primary);
+}
+
+.aie-object-detection__min-value {
+  min-width: 36px;
+  text-align: right;
+  color: var(--aie-title);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The hint and the note are shared, see explorer-ui.css. */
+.aie-object-detection__table {
+  overflow: auto;
+  border: 1px solid var(--aie-border);
+  border-radius: 10px;
+}
+
+.aie-object-detection__boxes-table {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.aie-object-detection__boxes-table th,
+.aie-object-detection__boxes-table td {
+  height: auto;
+  padding: 7px 10px;
+  white-space: nowrap;
+  text-align: left;
+  hyphens: manual;
+  border-bottom: 1px solid var(--aie-soft);
+}
+
+.aie-object-detection__boxes-table th {
+  color: var(--aie-muted);
+  border-bottom-color: var(--aie-border);
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.aie-object-detection__boxes-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.aie-object-detection__boxes-table tbody tr {
+  border: 0;
+  background: transparent;
+}
+
+.aie-object-detection__boxes-table .aie-object-detection__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

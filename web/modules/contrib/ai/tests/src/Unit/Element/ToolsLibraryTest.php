@@ -5,6 +5,9 @@ namespace Drupal\Tests\ai\Unit\Element;
 use Drupal\ai\Element\ToolsLibrary;
 use Drupal\Core\Form\FormState;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for the ai_tools_library form element.
@@ -12,6 +15,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\Element\ToolsLibrary
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Element\ToolsLibrary::class)]
 class ToolsLibraryTest extends TestCase {
 
   /**
@@ -24,6 +29,7 @@ class ToolsLibraryTest extends TestCase {
    *
    * @dataProvider providerProcessToolsIds
    */
+  #[DataProvider('providerProcessToolsIds')]
   public function testProcessToolsIds($ids, array $expected): void {
     $this->assertSame($expected, ToolsLibrary::processToolsIds($ids));
   }

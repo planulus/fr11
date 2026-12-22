@@ -1,0 +1,1596 @@
+/**
+ * @file
+ * Styles of the chat explorer: chats, thread and request settings.
+ */
+
+.aie-chat__ws {
+  position: relative;
+  display: grid;
+  /* Clip, not hidden: a hidden box can still be scrolled when something in
+     it gets focus, which shifted the whole chat out of place. */
+  overflow: hidden;
+  overflow: clip;
+  /* The script sets the settings width when the panel is resized. */
+  grid-template-columns: 272px minmax(0, 1fr) var(--aie-chat-settings-width, 420px);
+  height: max(560px, calc(100vh - var(--aie-offset) - 150px));
+  border: 1px solid var(--aie-soft);
+  border-radius: var(--aie-radius);
+  background: var(--aie-bg);
+  box-shadow: var(--aie-shadow);
+}
+
+/* Without history the chats column only holds the open chat. Narrower
+   containers show the chats as a drawer. */
+@container (min-width: 1181px) {
+  .aie-chat__ws:has(.aie-chat__chats--compact) {
+    grid-template-columns: 200px minmax(0, 1fr) var(--aie-chat-settings-width, 420px);
+  }
+}
+
+/* Chats. */
+/* The chats are a quiet list: no boxes, actions show on hover or focus. */
+.aie-chat__chats {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 10px 0;
+  background: var(--aie-layer);
+}
+
+.aie-chat__chats-head,
+.aie-chat__settings-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  padding: 0 4px 8px 8px;
+}
+
+.aie .aie-chat__chats-title,
+.aie .aie-chat__settings-title {
+  flex: 1;
+  margin: 0;
+  color: var(--aie-title);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+
+.aie .aie-chat__chats-head .aie-icon-btn {
+  width: 30px;
+  height: 30px;
+}
+
+.aie-chat__drawer-close,
+.aie-chat__show-chats,
+.aie-chat__show-settings,
+.aie-chat__scrim {
+  display: none !important;
+}
+
+.aie .aie-chat__new,
+.aie .aie-chat__new:hover {
+  text-decoration: none;
+}
+
+.aie-chat__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  margin: 0 0 4px;
+  padding: 0 10px;
+  color: var(--aie-muted);
+  border-radius: 8px;
+  background: var(--aie-layer2);
+}
+
+.aie-chat__search:focus-within {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: -2px;
+}
+
+.aie .aie-chat__search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  color: var(--aie-text);
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.aie-chat__list {
+  overflow: auto;
+  flex: 1;
+  padding: 0 0 12px;
+}
+
+.aie-chat__group {
+  margin: 0;
+  padding: 16px 10px 4px;
+  color: var(--aie-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.aie-chat__item {
+  display: block;
+  margin: 0;
+  padding: 7px 10px;
+  text-decoration: none;
+  color: var(--aie-text);
+  border-radius: 8px;
+}
+
+.aie-chat__item:hover,
+.aie-chat__item:focus {
+  text-decoration: none;
+  color: var(--aie-text);
+  background: var(--aie-layer2);
+}
+
+.aie-chat__item.is-current {
+  background: var(--aie-primary-soft);
+}
+
+.aie-chat__item-title {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--aie-title);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.aie-chat__item.is-current .aie-chat__item-title {
+  color: var(--aie-primary-text);
+}
+
+.aie-chat__item-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 1px;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-chat__err {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--aie-danger);
+}
+
+.aie-chat__empty {
+  margin: 0;
+  padding: 16px 10px;
+  color: var(--aie-muted);
+  font-size: 13px;
+}
+
+.aie-chat__chats-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+/* Thread. */
+.aie-chat__thread {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.aie-chat__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 62px;
+  padding: 10px 16px 10px 24px;
+  border-bottom: 1px solid var(--aie-soft);
+}
+
+.aie-chat__head .button {
+  margin: 0;
+}
+
+.aie-chat__titles {
+  min-width: 0;
+}
+
+.aie .aie-chat__title {
+  overflow: hidden;
+  margin: 0;
+  line-height: 1.3;
+  letter-spacing: normal;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--aie-title);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.aie-chat__chips {
+  display: flex;
+  overflow: hidden;
+  flex-wrap: wrap;
+  gap: 6px;
+  /* One row: a chip that does not fit wraps out of sight, instead of
+     showing cut off. */
+  max-height: 24px;
+  margin-top: 3px;
+}
+
+.aie-chat__chips > * {
+  flex: none;
+}
+
+.aie-chat__messages {
+  overflow: auto;
+  flex: 1;
+  padding: 24px 28px 28px;
+}
+
+.aie-chat__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.aie-chat__pending {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.aie-chat__pending > .aie-notice {
+  align-self: stretch;
+}
+
+.aie-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.aie-chat__role {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  color: var(--aie-title);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.aie-chat__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--aie-muted);
+}
+
+.aie-chat__dot--user {
+  background: var(--aie-primary);
+}
+
+.aie-chat__dot--assistant {
+  background: var(--aie-green);
+}
+
+.aie-chat__dot--tool {
+  background: var(--aie-warning);
+}
+
+.aie-chat__idx,
+.aie-chat__note {
+  color: var(--aie-muted);
+  font-weight: 500;
+}
+
+.aie-chat__note {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aie-chat__msg-actions {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  transition: opacity 0.15s;
+  opacity: 0;
+}
+
+.aie-chat__msg-actions .aie-icon-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.aie-msg:hover .aie-chat__msg-actions,
+.aie-msg:focus-within .aie-chat__msg-actions {
+  opacity: 1;
+}
+
+.aie-chat__system {
+  padding: 10px 14px;
+  white-space: pre-wrap;
+  color: var(--aie-muted);
+  border: 1px dashed var(--aie-border);
+  border-radius: 12px;
+  font-size: 13.5px;
+}
+
+.aie-chat__bubble {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 10px 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--aie-text);
+  border-radius: 12px;
+  background: var(--aie-primary-soft);
+  font-size: 14.5px;
+}
+
+.aie-chat__answer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--aie-text);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+/* Rendered Markdown supplies its own block and list spacing. */
+.aie-chat__answer--markdown {
+  overflow-x: auto;
+  white-space: normal;
+}
+
+.aie-chat__answer--markdown pre {
+  white-space: pre;
+}
+
+.aie-chat__answer--markdown table {
+  width: auto;
+  overflow-wrap: normal;
+  border-collapse: collapse;
+}
+
+.aie-chat__answer--markdown th,
+.aie-chat__answer--markdown td {
+  padding: 6px 10px;
+  border: 1px solid var(--aie-border);
+}
+
+.aie-chat__task-marker {
+  margin-inline-end: 0.35em;
+}
+
+/* A caret shows where the streamed answer grows. */
+.aie-chat__answer--streaming::after {
+  display: inline-block;
+  width: 7px;
+  height: 1.1em;
+  margin-left: 2px;
+  content: "";
+  vertical-align: text-bottom;
+  background: var(--aie-primary);
+  animation: aie-chat-caret 1s steps(2, start) infinite;
+}
+
+@keyframes aie-chat-caret {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aie-chat__answer--streaming::after {
+    animation: none;
+  }
+}
+
+/* Tool calls: one compact row per call inside the turn, which opens to
+   the arguments and the result. */
+.aie-chat__calls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aie-chat__call {
+  border: 1px solid var(--aie-soft);
+  border-radius: 10px;
+  background: var(--aie-layer);
+}
+
+.aie-chat__call.is-error {
+  border-color: var(--aie-danger-line);
+}
+
+/* Admin themes style every summary as a details header; these are small. */
+.aie .aie-chat__call-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 4px 10px 4px 6px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--aie-text);
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.aie .aie-chat__call-head:hover {
+  background: var(--aie-layer2);
+}
+
+.aie .aie-chat__call-head:focus-visible {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+.aie-chat__call-head::-webkit-details-marker {
+  display: none;
+}
+
+.aie-chat__call-head::before,
+.aie-chat__call-head::after {
+  display: none !important;
+}
+
+.aie-chat__chev {
+  display: grid;
+  flex: none;
+  transition: transform 0.15s ease;
+  color: var(--aie-muted);
+  place-items: center;
+}
+
+.aie-chat__call[open] > .aie-chat__call-head .aie-chat__chev {
+  transform: rotate(90deg);
+}
+
+/* Claro and Gin add a summary text to every details. */
+.aie-chat__call-head .claro-details__summary-summary {
+  display: none;
+}
+
+.aie-chat__call-icon {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--aie-warning-text);
+  border-radius: 6px;
+  background: var(--aie-warning-soft);
+  place-items: center;
+}
+
+.aie-chat__fn-name {
+  overflow: hidden;
+  flex: none;
+  max-width: 45%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--aie-title);
+  font-family: var(--aie-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.aie-chat__call-args {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--aie-muted);
+  font-family: var(--aie-mono);
+  font-size: 12px;
+}
+
+.aie-chat__call-head .aie-status {
+  flex: none;
+}
+
+.aie-chat__call-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 12px 12px;
+}
+
+.aie-chat__call-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-chat__call-id {
+  padding: 1px 6px;
+  white-space: nowrap;
+  border-radius: 6px;
+  background: var(--aie-layer2);
+  font-family: var(--aie-mono);
+  font-size: 11.5px;
+}
+
+.aie-chat__call-label {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 4px;
+  color: var(--aie-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.aie-chat__call-label > span {
+  flex: 1;
+}
+
+.aie-chat__call-label .aie-icon-btn {
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+}
+
+.aie-chat__args,
+.aie-chat__out {
+  overflow: auto;
+  max-height: 260px;
+  margin: 0;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--aie-text);
+  border-radius: 8px;
+  background: var(--aie-code);
+  font-family: var(--aie-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.aie-chat__call-fail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 4px;
+  color: var(--aie-danger);
+  font-size: 12.5px;
+}
+
+.aie-chat__call-fail > span:first-child {
+  flex: 1 1 220px;
+}
+
+.aie-chat__call-fail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* A failed request keeps its Retry next to the error. */
+.aie-chat__error .aie-btn {
+  flex: none;
+  align-self: center;
+}
+
+.aie-chat__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-chat__meta .aie-icon-btn {
+  width: 28px;
+  height: 28px;
+}
+
+/* The panels open below the toggles, whichever opens first. */
+.aie-chat__details,
+.aie-chat__raw {
+  flex-basis: 100%;
+  order: 1;
+  margin: 0;
+}
+
+.aie-chat__details .aie-kv {
+  max-width: 360px;
+}
+
+.aie-chat__file {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 6px 14px 6px 6px;
+  text-decoration: none;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-border);
+  border-radius: 10px;
+  background: var(--aie-layer);
+}
+
+.aie-chat__thumb {
+  display: grid;
+  overflow: hidden;
+  flex: none;
+  width: 64px;
+  height: 44px;
+  color: var(--aie-muted);
+  border-radius: 7px;
+  background: var(--aie-layer2);
+  place-items: center;
+}
+
+.aie-chat__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.aie-chat__file-name {
+  display: block;
+  color: var(--aie-title);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aie-chat__file-meta {
+  display: block;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+/* Composer. */
+.aie-chat__composer {
+  flex: none;
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--aie-soft);
+}
+
+.aie-chat__editing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 780px;
+  margin: 0 auto 8px;
+  color: var(--aie-warning-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aie-chat__box {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--aie-form);
+  border-radius: 14px;
+  background: var(--aie-layer);
+  box-shadow: var(--aie-shadow);
+}
+
+.aie-chat__box:focus-within {
+  border-color: var(--aie-primary);
+  box-shadow: 0 0 0 3px var(--aie-primary-soft);
+}
+
+.aie-chat__box .form-item {
+  margin: 0;
+}
+
+.aie-chat__composer-top,
+.aie-chat__composer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.aie .aie-chat__role-select {
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  height: 30px;
+  padding: 0 28px 0 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.aie-chat__composer-top input[type="text"] {
+  height: 30px;
+  min-height: 0;
+  font-family: var(--aie-mono);
+  font-size: 12.5px;
+}
+
+.aie-chat__kbd {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+/* The box around the composer shows hover and focus; Gin's own ring on the
+   textarea, set with an ID-strength selector, would sit under the role row. */
+.aie .aie-chat__input,
+.aie .aie-chat__input:hover,
+.aie .aie-chat__input:focus {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.aie-chat__box:hover:not(:focus-within) {
+  border-color: var(--aie-title);
+}
+
+.aie .aie-chat__input {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 4px 6px;
+  resize: none;
+  color: var(--aie-text);
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.aie-chat__composer-bottom .js-form-managed-file,
+.aie-chat__composer-bottom .form-managed-file {
+  font-size: 12.5px;
+}
+
+.aie .aie-chat__composer-bottom input[type="file"] {
+  max-width: 230px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie .aie-chat__composer-bottom input[type="file"]::file-selector-button {
+  margin-right: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+  border: 1px solid var(--aie-border);
+  border-radius: 8px;
+  background: var(--aie-layer);
+  color: var(--aie-text);
+  font: inherit;
+  font-weight: 600;
+}
+
+.aie .aie-chat__composer-bottom input[type="file"]::file-selector-button:hover {
+  border-color: var(--aie-primary);
+  color: var(--aie-primary-text);
+}
+
+.aie-chat__composer-bottom .button {
+  margin: 0;
+}
+
+/* The throbber covers the pressed button, so the controls keep their place. */
+.aie-chat__busy {
+  position: relative;
+  display: inline-flex;
+}
+
+.aie .aie-chat__busy > .ajax-progress {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  margin: 0;
+  pointer-events: none;
+}
+
+.aie .aie-chat__busy:has(> .ajax-progress) > .button {
+  color: transparent;
+}
+
+/* Settings. */
+.aie-chat__settings {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding-top: 14px;
+  border-left: 1px solid var(--aie-soft);
+  background: var(--aie-layer);
+}
+
+.aie-chat__settings-head {
+  padding: 0 16px 4px;
+}
+
+/* The handle on the left edge of the settings, added by the script. */
+.aie-chat__resize {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.aie-chat__resize::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  content: "";
+  transition: background-color 0.15s;
+}
+
+.aie-chat__resize:hover::after,
+.aie-chat__resize:focus-visible::after,
+.aie-chat--resizing .aie-chat__resize::after {
+  background: var(--aie-primary);
+}
+
+.aie-chat__resize:focus-visible {
+  outline: none;
+}
+
+/* The thread would select text while the pointer drags across it. */
+.aie-chat--resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.aie-chat__settings .aie-subtabs {
+  flex: none;
+  margin: 0;
+  padding: 0 12px;
+}
+
+.aie-chat__panel {
+  overflow: auto;
+  flex: 1;
+  padding: 16px 16px 28px;
+}
+
+.aie-chat__panel > .form-item:first-child,
+.aie-chat__panel > :first-child {
+  margin-top: 0;
+}
+
+/* The views of the Code tab fill the width of the panel. */
+.aie-chat__code-views {
+  display: flex;
+  margin: 0 0 12px;
+}
+
+.aie-chat__code-views button {
+  flex: 1;
+}
+
+/* Import dialog. */
+.aie-chat__import-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
+.aie .aie-chat__import-json {
+  font-family: var(--aie-mono);
+  font-size: 12px;
+}
+
+.aie-chat__import-preview {
+  min-height: 1.5em;
+  margin: 0 0 12px;
+  color: var(--aie-muted);
+  font-size: 13px;
+}
+
+.aie-chat__import-preview.is-error {
+  color: var(--aie-danger);
+}
+
+@container (max-width: 1180px) {
+  .aie-chat__ws {
+    grid-template-columns: minmax(0, 1fr) var(--aie-chat-settings-width, 380px);
+  }
+
+  .aie-chat__chats {
+    position: absolute;
+    z-index: 20;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 300px;
+    transition: transform 0.22s ease, visibility 0.22s;
+    transform: translateX(-102%);
+    visibility: hidden;
+    border-right: 0;
+    box-shadow: var(--aie-shadow2);
+  }
+
+  .aie-chat--chats .aie-chat__chats {
+    transform: none;
+    visibility: visible;
+  }
+
+  .aie-chat__show-chats,
+  .aie-chat--chats .aie-chat__chats .aie-chat__drawer-close {
+    display: inline-grid !important;
+  }
+
+  .aie-chat--chats .aie-chat__scrim,
+  .aie-chat--settings .aie-chat__scrim {
+    position: absolute;
+    z-index: 15;
+    inset: 0;
+    display: block !important;
+    margin: 0;
+    padding: 0;
+    cursor: default;
+    border: 0;
+    background: rgba(10, 12, 20, 0.45);
+  }
+}
+
+@container (max-width: 900px) {
+  .aie-chat__ws {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The settings are a drawer of a fixed width here. */
+  .aie-chat__resize {
+    display: none;
+  }
+
+  .aie-chat__settings {
+    position: absolute;
+    z-index: 20;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(380px, 92%);
+    transition: transform 0.22s ease, visibility 0.22s;
+    transform: translateX(102%);
+    visibility: hidden;
+    border-left: 0;
+    box-shadow: var(--aie-shadow2);
+  }
+
+  .aie-chat--settings .aie-chat__settings {
+    transform: none;
+    visibility: visible;
+  }
+
+  .aie-chat__show-settings,
+  .aie-chat--settings .aie-chat__settings .aie-chat__drawer-close {
+    display: inline-grid !important;
+  }
+
+  .aie-chat__messages {
+    padding: 20px;
+  }
+
+  .aie-chat__composer {
+    padding: 10px 16px 14px;
+  }
+}
+
+@container (max-width: 640px) {
+  .aie-chat__ws {
+    height: calc(100vh - var(--aie-offset));
+    border-radius: 0;
+  }
+
+  .aie-chat__chats {
+    width: 88%;
+  }
+
+  .aie-chat__settings {
+    top: auto;
+    left: 0;
+    width: auto;
+    height: 90%;
+    transform: translateY(102%);
+    border-radius: 16px 16px 0 0;
+  }
+
+  .aie-chat__head {
+    flex-wrap: wrap;
+    gap: 2px;
+    min-height: 58px;
+    padding: 6px 6px 6px 10px;
+  }
+
+  /* The chat actions move to a second row under the title. */
+  .aie-chat__head > .aie-grow {
+    flex-basis: 100%;
+  }
+
+  .aie-chat__kbd,
+  .aie-chat__chips .aie-chip + .aie-chip {
+    display: none !important;
+  }
+
+  .aie-chat__messages {
+    padding: 16px 14px 20px;
+  }
+
+  .aie-chat__msg-actions {
+    opacity: 1;
+  }
+
+  .aie-chat__composer {
+    padding: 8px 10px 10px;
+  }
+
+  .aie-chat__box {
+    padding: 6px 6px 6px 8px;
+    border-radius: 12px;
+  }
+
+  .aie-chat__item {
+    padding: 12px 10px;
+  }
+}
+
+/* Tools: the picked tools as chips, and every tool in its group. */
+.aie-chat__tools {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aie .aie-chat__tools-search {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--aie-form);
+  border-radius: 8px;
+  background: var(--aie-input);
+  font-size: 13.5px;
+}
+
+.aie-chat__block-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  color: var(--aie-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.aie-chat__link {
+  padding: 0;
+  cursor: pointer;
+  color: var(--aie-primary-text);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.aie-chat__link:hover {
+  text-decoration: underline;
+}
+
+.aie-chat__tchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aie-chat__tchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 4px 3px 10px;
+  color: var(--aie-primary-text);
+  border: 1px solid var(--aie-primary-line);
+  border-radius: 999px;
+  background: var(--aie-primary-soft);
+  font-family: var(--aie-mono);
+  font-size: 12px;
+}
+
+.aie-chat__tchip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aie-chat__tchip-remove {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  place-items: center;
+}
+
+.aie-chat__tchip-remove:hover {
+  background: var(--aie-primary-line);
+}
+
+.aie-chat__tool-group {
+  border: 1px solid var(--aie-soft);
+  border-radius: 10px;
+  background: var(--aie-bg);
+}
+
+.aie-chat__tool-group + .aie-chat__tool-group {
+  margin-top: 8px;
+}
+
+/* Admin themes style every summary as a details header; these are small. */
+.aie .aie-chat__tool-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--aie-title);
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.aie .aie-chat__tool-group > summary:hover {
+  background: var(--aie-layer2);
+}
+
+.aie .aie-chat__tool-group > summary:focus-visible {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+.aie-chat__tool-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.aie-chat__tool-group > summary::before,
+.aie-chat__tool-group > summary::after {
+  display: none !important;
+}
+
+.aie-chat__tool-group > summary .aie-icon {
+  flex: none;
+  transition: transform 0.15s ease;
+  color: var(--aie-muted);
+}
+
+.aie-chat__tool-group[open] > summary .aie-icon {
+  transform: rotate(90deg);
+}
+
+.aie-chat__tool-group-name {
+  flex: 1;
+}
+
+.aie-chat__tool-rows {
+  padding-bottom: 6px;
+}
+
+/* Gin and Claro space checkboxes with an ID-strength selector. */
+.aie .aie-chat__tool-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 !important;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.aie .aie-chat__tool-row:hover {
+  background: var(--aie-layer2);
+}
+
+.aie .aie-chat__tool-row[hidden] {
+  display: none;
+}
+
+/* A plain checkbox, not the switch Gin makes of every checkbox. */
+.aie .aie-chat__tool-row input[type="checkbox"] {
+  flex: none;
+  width: 16px !important;
+  height: 16px !important;
+  margin: 2px 0 0 !important;
+  cursor: pointer;
+  border: 0 !important;
+  border-radius: 3px !important;
+  background: none !important;
+  box-shadow: none !important;
+  appearance: auto !important;
+  accent-color: var(--aie-primary);
+}
+
+.aie .aie-chat__tool-row input[type="checkbox"]::before,
+.aie .aie-chat__tool-row input[type="checkbox"]::after {
+  display: none !important;
+}
+
+.aie .aie-chat__tool-row label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.aie-chat__tool-name {
+  color: var(--aie-title);
+}
+
+.aie-chat__tool-id {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--aie-muted);
+  font-family: var(--aie-mono);
+  font-size: 11.5px;
+}
+
+.aie-chat__tool-more {
+  margin: 2px 12px 8px;
+}
+
+
+.aie-chat__hint {
+  margin: 0;
+  color: var(--aie-muted);
+  font-size: 12.5px;
+}
+
+/* A chat in the list, with its delete button on hover or focus. */
+.aie-chat__row {
+  position: relative;
+}
+
+.aie-chat__row .aie-chat__item {
+  padding-right: 36px;
+}
+
+/* Hidden until the row is hovered or has focus, so the list stays calm;
+   still in the tab order. */
+.aie .aie-chat__item-delete {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  transform: translateY(-50%);
+  opacity: 0;
+}
+
+.aie-chat__row:hover .aie-chat__item-delete,
+.aie-chat__row:focus-within .aie-chat__item-delete {
+  opacity: 1;
+}
+
+/* Touch screens have no hover: the open chat shows its delete button. */
+@media (hover: none) {
+  .aie-chat__row:has(.is-current) .aie-chat__item-delete {
+    opacity: 1;
+  }
+}
+
+.aie .aie-chat__item-delete:hover,
+.aie .aie-chat__delete:hover {
+  color: var(--aie-danger);
+}
+
+/* An answer cut off by the token limit. */
+.aie-chat__cutoff {
+  display: flex;
+  flex-basis: 100%;
+  order: 1;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--aie-warning-text);
+  font-size: 12.5px;
+}
+
+/* The file input as an Attach button: the input stays focusable. */
+.aie .aie-chat__composer-bottom input.aie-chat__file-input {
+  position: absolute !important;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.aie-chat__attach-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  cursor: pointer;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-border);
+  border-radius: 8px;
+  background: var(--aie-layer);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.aie-chat__attach-btn:hover {
+  color: var(--aie-primary-text);
+  border-color: var(--aie-primary);
+}
+
+.aie-chat__file-input:focus-visible + .aie-chat__attach-btn {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+/* Dragging a message by its handle. */
+.aie-chat__drag {
+  display: grid;
+  width: 16px;
+  height: 24px;
+  margin-left: -20px;
+  cursor: grab;
+  transition: opacity 0.15s;
+  opacity: 0;
+  color: var(--aie-muted);
+  place-items: center;
+}
+
+.aie-msg:hover .aie-chat__drag {
+  opacity: 1;
+}
+
+.aie-msg.is-dragging {
+  opacity: 0.45;
+}
+
+.aie-msg.is-drop-before {
+  box-shadow: 0 -10px 0 -8px var(--aie-primary);
+}
+
+.aie-msg.is-drop-after {
+  box-shadow: 0 10px 0 -8px var(--aie-primary);
+}
+
+@media (hover: none) {
+  .aie-chat__drag {
+    display: none;
+  }
+}
+
+/* System instructions: a preview in the panel, edited in a dialog. */
+.aie .aie-chat__prompt-head {
+  margin: 0 0 6px;
+}
+
+.aie-chat__prompt {
+  margin: 0 0 20px;
+}
+
+.aie .aie-chat__system-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  cursor: pointer;
+  text-align: left;
+  white-space: pre-wrap;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-form);
+  border-radius: 8px;
+  background: var(--aie-input);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+
+.aie .aie-chat__system-preview:hover {
+  border-color: var(--aie-title);
+}
+
+.aie .aie-chat__system-preview.is-empty {
+  color: var(--aie-muted);
+}
+
+/* Phones keep the full-width bottom sheet of the shared dialog. */
+@media (min-width: 700px) {
+  .aie-dialog--wide {
+    width: min(860px, calc(100vw - 32px));
+  }
+}
+
+.aie-chat__system-dialog .form-item {
+  margin: 0;
+}
+
+.aie .aie-chat__system-dialog textarea,
+.aie-chat__system-dialog .mdxeditor-wrapper {
+  min-height: min(52vh, 480px);
+}
+
+.aie-chat__system-dialog .aie-dialog__foot,
+.aie-chat__config-dialog .aie-dialog__foot {
+  border-top: 0;
+}
+
+/* The settings are hidden as a closed drawer on narrow screens; the
+   dialogs in them must still show. */
+.aie-chat__settings dialog {
+  visibility: visible;
+}
+
+/* Model: the key settings in the panel, the rest in a dialog. */
+.aie-chat__config-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: -6px 0 20px;
+}
+
+.aie-chat__config-summary[hidden] {
+  display: none;
+}
+
+.aie-chat__reasoning {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--aie-title);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.aie-chat__reasoning[hidden] {
+  display: none;
+}
+
+.aie .aie-chat__reasoning select {
+  width: auto;
+  min-width: 140px;
+}
+
+.aie-chat__config-rows {
+  display: grid;
+  align-self: stretch;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.aie-chat__config-rows:empty {
+  display: none;
+}
+
+.aie-chat__config-rows dt {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--aie-muted);
+}
+
+.aie-chat__config-rows dd {
+  overflow: hidden;
+  max-width: 180px;
+  margin: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--aie-title);
+  font-weight: 500;
+}
+
+.aie-chat__config-summary > .aie-btn {
+  margin-left: -10px;
+}
+
+/* In the dialog the configuration box of the provider element is plain. */
+.aie .aie-chat__config-dialog details {
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.aie .aie-chat__config-dialog details > summary {
+  display: none;
+}
+
+.aie .aie-chat__config-dialog details > .details-wrapper,
+.aie .aie-chat__config-dialog details > .claro-details__wrapper {
+  margin: 0;
+  padding: 0;
+}
+
+/* Editing the tool calls of an assistant message. */
+.aie .aie-chat__box .aie-chat__calls-input {
+  font-family: var(--aie-mono);
+  font-size: 12.5px;
+}
+
+.aie-chat__box .form-type-textarea:has(.aie-chat__calls-input) {
+  margin: 4px 4px 8px;
+}

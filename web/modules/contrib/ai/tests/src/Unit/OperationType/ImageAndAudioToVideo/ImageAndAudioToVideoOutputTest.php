@@ -5,6 +5,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\ImageAndAudioToVideo;
 use Drupal\ai\OperationType\GenericType\VideoFile;
 use Drupal\ai\OperationType\ImageAndAudioToVideo\ImageAndAudioToVideoOutput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the output functions function works.
@@ -12,6 +14,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\ImageAndAudioToVideo\ImageAndAudioToVideoInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\ImageAndAudioToVideo\ImageAndAudioToVideoInput::class)]
 class ImageAndAudioToVideoOutputTest extends TestCase {
 
   /**

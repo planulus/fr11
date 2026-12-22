@@ -11,6 +11,10 @@ use Drupal\ai\Enum\EmbeddingStrategyCapability;
 use Drupal\ai\AiVdbProviderInterface;
 use Drupal\search_api\IndexInterface;
 use Drupal\test_embedding_strategy\Plugin\EmbeddingStrategy\TestCustomEmbeddingStrategy;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Verifies BC safety of extending EmbeddingBase on the 1.0.x branch.
@@ -22,6 +26,19 @@ use Drupal\test_embedding_strategy\Plugin\EmbeddingStrategy\TestCustomEmbeddingS
  * @coversDefaultClass \Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase
  * @group ai_search
  */
+#[Group('ai_search')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, '__construct')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'getEmbedding')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'init')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'groupFieldData')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'getChunks')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'prepareChunkText')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'buildBaseMetadata')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'addContentToMetadata')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'fits')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'supports')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'getDefaultConfigurationValues')]
+#[RunTestsInSeparateProcesses]
 class EmbeddingBaseExtensionTest extends KernelTestBase {
 
   /**
@@ -57,6 +74,7 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::__construct
    */
+  #[Test]
   public function testCustomStrategyLoadsFromPluginManager(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
     $this->assertInstanceOf(TestCustomEmbeddingStrategy::class, $strategy);
@@ -71,6 +89,7 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::getEmbedding
    */
+  #[Test]
   public function testCustomStrategyImplementsEmbeddingStrategyInterface(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
     $this->assertInstanceOf(EmbeddingStrategyInterface::class, $strategy);
@@ -81,6 +100,7 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::init
    */
+  #[Test]
   public function testInitAcceptsThreeLegacyParams(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
 
@@ -105,6 +125,7 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::getEmbedding
    */
+  #[Test]
   public function testGetEmbeddingSignatureHasSixParams(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
     $method = new \ReflectionMethod($strategy, 'getEmbedding');
@@ -124,6 +145,7 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::groupFieldData
    */
+  #[Test]
   public function testGroupFieldDataWorksWithTwoParams(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
     $strategy->init('test_mysql_provider__test_model', 'gpt-3.5', [
@@ -131,7 +153,7 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
       'chunk_min_overlap' => 25,
     ]);
 
-    $index = $this->createMock(IndexInterface::class);
+    $index = $this->createStub(IndexInterface::class);
     $index->method('id')->willReturn('test_extension_index');
 
     $result = $strategy->groupFieldData([], $index);
@@ -152,6 +174,7 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::getChunks
    */
+  #[Test]
   public function testProtectedGetChunksSignatureIsStable(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
     $method = new \ReflectionMethod($strategy, 'getChunks');
@@ -173,6 +196,7 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::prepareChunkText
    */
+  #[Test]
   public function testProtectedPrepareChunkTextSignatureIsStable(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
     $method = new \ReflectionMethod($strategy, 'prepareChunkText');
@@ -190,21 +214,21 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::buildBaseMetadata
    */
+  #[Test]
   public function testBuildBaseMetadataIsCallable(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
 
-    $index = $this->createMock(IndexInterface::class);
+    $index = $this->createStub(IndexInterface::class);
     $index->method('id')->willReturn('test_extension_index');
 
     // Mock config so getRawData() returns a valid indexing_options structure.
-    $config = $this->createMock(ImmutableConfig::class);
+    $config = $this->createStub(ImmutableConfig::class);
     $config->method('getRawData')->willReturn(['indexing_options' => []]);
-    $configFactory = $this->createMock(ConfigFactoryInterface::class);
+    $configFactory = $this->createStub(ConfigFactoryInterface::class);
     $configFactory->method('get')->willReturn($config);
 
     $reflection = new \ReflectionClass(EmbeddingBase::class);
     $property = $reflection->getParentClass()->getProperty('configFactory');
-    $property->setAccessible(TRUE);
     $property->setValue($strategy, $configFactory);
 
     $metadata = $strategy->buildBaseMetadata([], $index);
@@ -216,20 +240,20 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::addContentToMetadata
    */
+  #[Test]
   public function testAddContentToMetadataIsCallable(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
 
-    $index = $this->createMock(IndexInterface::class);
+    $index = $this->createStub(IndexInterface::class);
     $index->method('id')->willReturn('test_extension_index');
 
-    $config = $this->createMock(ImmutableConfig::class);
+    $config = $this->createStub(ImmutableConfig::class);
     $config->method('getRawData')->willReturn([]);
-    $configFactory = $this->createMock(ConfigFactoryInterface::class);
+    $configFactory = $this->createStub(ConfigFactoryInterface::class);
     $configFactory->method('get')->willReturn($config);
 
     $reflection = new \ReflectionClass(EmbeddingBase::class);
     $property = $reflection->getParentClass()->getProperty('configFactory');
-    $property->setAccessible(TRUE);
     $property->setValue($strategy, $configFactory);
 
     $result = $strategy->addContentToMetadata(['key' => 'value'], 'chunk text', $index);
@@ -243,9 +267,10 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::fits
    */
+  #[Test]
   public function testFitsReturnsBoolean(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
-    $vdb = $this->createMock(AiVdbProviderInterface::class);
+    $vdb = $this->createStub(AiVdbProviderInterface::class);
     $this->assertIsBool($strategy->fits($vdb));
   }
 
@@ -254,6 +279,7 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::supports
    */
+  #[Test]
   public function testSupportsReturnsBoolean(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
     $capability = EmbeddingStrategyCapability::MultipleMainContent;
@@ -265,6 +291,7 @@ class EmbeddingBaseExtensionTest extends KernelTestBase {
    *
    * @covers ::getDefaultConfigurationValues
    */
+  #[Test]
   public function testCustomDefaultConfigurationValuesAreMerged(): void {
     $strategy = $this->pluginManager->createInstance('test_custom');
     $defaults = $strategy->getDefaultConfigurationValues();

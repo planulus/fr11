@@ -9,34 +9,40 @@ use Drupal\ai_assistant_api\Service\AgentRunner;
 use Drupal\Component\Plugin\PluginManagerInterface;
 use Drupal\Core\TempStore\PrivateTempStoreFactory;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * @coversDefaultClass \Drupal\ai_assistant_api\Service\AgentRunner
  * @group ai_assistant_api
  */
+#[Group('ai_assistant_api')]
+#[CoversMethod(\Drupal\ai_assistant_api\Service\AgentRunner::class, 'runAsAgent')]
 class AgentRunnerTest extends UnitTestCase {
 
   /**
    * Mock AI provider plugin manager.
    *
-   * @var \Drupal\Component\Plugin\PluginManagerInterface|\PHPUnit\Framework\MockObject\MockObject
+   * @var \Drupal\Component\Plugin\PluginManagerInterface|\PHPUnit\Framework\MockObject\Stub
    */
-  protected PluginManagerInterface|MockObject $aiProvider;
+  protected PluginManagerInterface|Stub $aiProvider;
 
   /**
    * Mock private temp store factory.
    *
-   * @var \Drupal\Core\TempStore\PrivateTempStoreFactory|\PHPUnit\Framework\MockObject\MockObject
+   * @var \Drupal\Core\TempStore\PrivateTempStoreFactory|\PHPUnit\Framework\MockObject\Stub
    */
-  protected PrivateTempStoreFactory|MockObject $tempStoreFactory;
+  protected PrivateTempStoreFactory|Stub $tempStoreFactory;
 
   /**
    * Mock event dispatcher.
    *
-   * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface|\PHPUnit\Framework\MockObject\MockObject
+   * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface|\PHPUnit\Framework\MockObject\Stub
    */
-  protected EventDispatcherInterface|MockObject $eventDispatcher;
+  protected EventDispatcherInterface|Stub $eventDispatcher;
 
   /**
    * Mock AI agent plugin manager.
@@ -51,9 +57,9 @@ class AgentRunnerTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    $this->aiProvider = $this->createMock(PluginManagerInterface::class);
-    $this->tempStoreFactory = $this->createMock(PrivateTempStoreFactory::class);
-    $this->eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+    $this->aiProvider = $this->createStub(PluginManagerInterface::class);
+    $this->tempStoreFactory = $this->createStub(PrivateTempStoreFactory::class);
+    $this->eventDispatcher = $this->createStub(EventDispatcherInterface::class);
     $this->aiAgentPluginManager = $this->createMock(AgentPluginManagerInterface::class);
   }
 
@@ -65,6 +71,7 @@ class AgentRunnerTest extends UnitTestCase {
    *
    * @covers ::runAsAgent
    */
+  #[Test]
   public function testRunAsAgentThrowsWhenAgentDoesNotImplementConfigAiAgentInterface(): void {
     // Build a plain object that does NOT implement ConfigAiAgentInterface.
     // We cannot reference the real AiAgentInterface here because ai_agents is

@@ -7,6 +7,8 @@ namespace Drupal\Tests\ai\Kernel\PluginManager;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\Plugin\ChatMemory\ChatMemoryInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the ChatMemory plugin manager and the test plugin.
@@ -15,6 +17,8 @@ use Drupal\ai\Plugin\ChatMemory\ChatMemoryInterface;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class ChatMemoryPluginManagerTest extends KernelTestBase {
 
   /**

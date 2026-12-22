@@ -8,6 +8,7 @@ use Drupal\ai\Entity\AiPrompt;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
 use Drupal\user\UserInterface;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests ai_prompt AJAX callbacks under different form-tree nesting modes.
@@ -50,6 +51,9 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3586485
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[Group('ai_prompt')]
+#[Group('3586485')]
 class AiPromptElementNestingTest extends BaseClassFunctionalJavascriptTests {
 
   /**

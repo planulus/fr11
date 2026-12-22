@@ -51,12 +51,19 @@ $form['provider_config'] = [
 
 - **`#inline_description`** (string|\Drupal\Core\StringTranslation\TranslatableMarkup|null, optional): Description text displayed between the provider/model dropdown and the configuration section. Use this for contextual help that should appear close to the selection dropdown. This is separate from `#description`, which appears at the bottom of the entire element.
 
+- **`#capabilities`** (array, default: `[]`): `AiModelCapability` cases, or their values, that every listed model must declare. They add to a pseudo operation type's filter. See [Capability requirements and feedback](#capability-requirements-and-feedback).
+
+- **`#show_capabilities`** (boolean, default: `FALSE`): Show what the selected model declares, updated when the selection changes.
+
+- **`#capability_details_callback`** (callable|null, default: `NULL`): Adds operation-specific details to that summary.
+
 ## Return Value Structure
 
 The form element returns a structured array when the form is submitted:
 
 ```php
 [
+  'use_default' => FALSE,           // TRUE when "Default" is selected; provider and model are then empty
   'provider' => 'provider_id',      // The selected provider ID
   'model' => 'model_id',            // The selected model ID
   'config' => [                     // Configuration array (empty if #advanced_config is FALSE or if "Default" option is selected)
@@ -66,6 +73,10 @@ The form element returns a structured array when the form is submitted:
   ],
 ]
 ```
+
+When `use_default` is `TRUE`, resolve the site default when you use the value,
+for example with `getDefaultProviderForOperationType()`, so a later change of
+the default applies.
 
 ## Examples
 
@@ -221,6 +232,81 @@ This renders:
 3. "Select an AI provider and model." (inline_description)
 4. Configuration section (expandable)
 5. "Advanced configuration options are available..." (description)
+
+## Capability requirements and feedback
+
+Set `#capabilities` or `#show_capabilities` to make the element
+capability-aware. Elements without either behave as before, including pseudo
+operation types.
+
+```php
+use Drupal\ai\Enum\AiModelCapability;
+
+$form['provider_config'] = [
+  '#type' => 'ai_provider_configuration',
+  '#title' => $this->t('AI Provider'),
+  '#operation_type' => 'chat',
+  '#capabilities' => [AiModelCapability::ChatWithImageVision, AiModelCapability::ChatTools],
+  '#show_capabilities' => TRUE,
+];
+```
+
+A capability-aware element:
+
+- **Lists only models that declare every required capability:** the
+  `#capabilities` plus any pseudo operation type filter. A manually configured
+  model (AI settings, "models") qualifies only when its provider lists it for
+  those capabilities, or its stored model settings enable them.
+  `AiProviderPluginManager::getModelsWithCapabilities()` applies the same rule
+  outside forms.
+- **Keeps the current selection visible** when it no longer qualifies. It is
+  marked "(incompatible)" or "(unavailable)". "Default" is marked "Default
+  (incompatible)" when the site default lacks a capability, and "Default (not
+  configured)" when there is none. A stored value is never switched silently.
+- **Validates the selection on submit,** resolving "Default" to the current site
+  default. The error names the missing capabilities.
+
+With `#show_capabilities`, a summary below the dropdown shows:
+
+- which model "Default" resolves to;
+- whether the model is unavailable;
+- the required capabilities it lacks;
+- the capabilities it declares for the operation type.
+
+Changing the selection updates the summary and the configuration together
+through `AiProviderConfiguration::ajaxRefreshCallback()`. Without the summary,
+the element keeps using `ajaxCallback()`. The wrapper IDs follow the element
+parents: `edit-{parents}-config` and `edit-{parents}-capabilities`.
+
+`#capability_details_callback` adds operation-specific details to the summary.
+It receives:
+
+- the element;
+- the form state;
+- a context array with `operation_type`, `provider_id`, `model_id`,
+  `use_default`, `available`, `required`, `supported`, `missing` and `provider`.
+  The capability lists are keyed by value; `provider` is the provider instance.
+
+It returns a render array. Forms are cached, so the callback must be
+serializable; use `[SomeClass::class, 'method']` rather than a closure. The
+Decision Explorer uses `Drupal\ai\OperationType\Decision\DecisionCapabilityDetails`
+to show a model's Decision limits and check the current request:
+
+```php
+$form['decision_provider'] = [
+  '#type' => 'ai_provider_configuration',
+  '#operation_type' => 'decision',
+  '#capabilities' => DecisionRequestValidator::getRequiredCapabilities($input),
+  '#show_capabilities' => TRUE,
+  '#capability_details_callback' => [DecisionCapabilityDetails::class, 'build'],
+  // Optional: DecisionCapabilityDetails checks this request against the model.
+  '#decision_input' => $input->toArray(),
+];
+```
+
+The summary costs one model lookup per capability of the operation type.
+Providers that ignore capability filters appear to support everything, so the
+summary calls them "declared" capabilities.
 
 ## Default Value Handling
 

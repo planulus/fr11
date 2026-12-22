@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Drupal\Tests\ai_automators\FunctionalJavascript\Plugin\FieldWidgetAction;
 
 use Drupal\taxonomy\Entity\Term;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the field widget action for the Tagify Select widget.
@@ -15,6 +17,9 @@ use Drupal\taxonomy\Entity\Term;
  * @group ai_automators
  * @group 3536912
  */
+#[Group('ai_automators')]
+#[Group('3536912')]
+#[RunTestsInSeparateProcesses]
 class TagifySelectTaxonomyTest extends TagifyTaxonomyTest {
 
   /**

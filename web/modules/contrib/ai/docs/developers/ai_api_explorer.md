@@ -46,3 +46,23 @@ examples to aid your development:
 - The ChatGenerator plugin also demonstrates how to add debug information to the
   AJAX response to demonstrate to users how to code the call they have just
   performed, and how to handle streamed responses.
+
+## Showing text in any language
+
+A text the user typed or the model returned can be in a right-to-left
+language, such as Arabic, Hebrew, Farsi or Urdu. The page is laid out in the
+interface language, so such a text has to be told to lay itself out.
+
+* Put the text in a block of its own and give it one of the shared classes,
+  `aie-run__title`, `aie-quote` or `aie-output`. `css/explorer-ui.css` lists
+  those, and the other blocks that hold a text, in one rule that takes the
+  direction from the text.
+* Put a class of your own in that rule when the block cannot use a shared
+  one.
+* When your explorer knows the language of the text, set `dir` on the block,
+  with `ExplorerUi::languageDirection()`. That beats the first character,
+  which gets an Arabic text starting with a Latin name wrong.
+* When a label puts a prefix in front of a text, such as "T2 · the text",
+  wrap the text in `<bdi>`, or in `ExplorerUi::isolate()` where the label is
+  also used in an attribute or an option. Without it the text turns the
+  words around it the wrong way.

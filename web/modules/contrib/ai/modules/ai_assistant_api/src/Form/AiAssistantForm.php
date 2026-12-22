@@ -300,7 +300,7 @@ final class AiAssistantForm extends EntityForm {
         }
 
         // Remove own agent if it exists.
-        if (isset($agent_options[$entity->id()])) {
+        if (!$entity->isNew() && isset($agent_options[$entity->id()])) {
           unset($agent_options[$entity->id()]);
         }
 
@@ -806,7 +806,7 @@ final class AiAssistantForm extends EntityForm {
     $result = parent::save($form, $form_state);
     $message_args = ['%label' => $this->entity->label()];
     $this->messenger()->addStatus(
-      match($result) {
+      match ($result) {
         \SAVED_NEW => $this->t('Created new example %label.', $message_args),
         \SAVED_UPDATED => $this->t('Updated example %label.', $message_args),
       }

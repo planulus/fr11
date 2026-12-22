@@ -57,7 +57,13 @@ class SensitiveContentStream extends AiGuardrailPluginBase implements Streamable
     if (empty($marker)) {
       return '';
     }
-    return '/' . preg_quote($marker, '/') . '/';
+    $regex = preg_quote($marker, '/');
+    // The form does not allow equal markers, but imported configuration can
+    // have them. The second one then ends the content.
+    if ($marker === ($this->configuration['start_marker'] ?? '[SENSITIVE]')) {
+      return '/' . $regex . '.*?' . $regex . '/s';
+    }
+    return '/' . $regex . '/';
   }
 
   /**

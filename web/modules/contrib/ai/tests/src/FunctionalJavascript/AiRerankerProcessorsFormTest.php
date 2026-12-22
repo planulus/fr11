@@ -8,6 +8,7 @@ use Drupal\search_api\Entity\Index;
 use Drupal\search_api\Entity\Server;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests saving the Search API Processors form when AI Reranker is disabled.
@@ -27,6 +28,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3586745
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[Group('3586745')]
 class AiRerankerProcessorsFormTest extends BaseClassFunctionalJavascriptTests {
 
   /**

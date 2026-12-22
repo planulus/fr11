@@ -7,11 +7,15 @@ namespace Drupal\Tests\ai\Unit;
 use Drupal\Core\Extension\ExtensionDiscovery;
 use Drupal\Tests\UnitTestCase;
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * @covers \Drupal\Core\Extension\ExtensionDiscovery
  * @group ai
  */
+#[CoversClass(\Drupal\Core\Extension\ExtensionDiscovery::class)]
+#[Group('ai')]
 class DeprecatedSubmoduleDiscoveryTest extends UnitTestCase {
 
   /**

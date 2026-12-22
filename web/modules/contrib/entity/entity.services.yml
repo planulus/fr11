@@ -18,9 +18,27 @@ services:
   entity.bundle_plugin_installer:
     class: Drupal\entity\BundlePlugin\BundlePluginInstaller
     arguments: ['@entity_type.manager', '@entity_bundle.listener', '@field_storage_definition.listener', '@field_definition.listener']
+  Drupal\entity\BundlePlugin\BundlePluginInstallerInterface: '@entity.bundle_plugin_installer'
 
   entity.bundle_plugin.uninstall_validator:
     class: Drupal\entity\BundlePlugin\BundlePluginUninstallValidator
     tags:
       - { name: module_install.uninstall_validator }
-    arguments: ['@entity_type.manager', '@string_translation']
+    autowire: true
+
+  Drupal\entity\Hook\EntityHooks:
+    class: Drupal\entity\Hook\EntityHooks
+    autowire: true
+
+  Drupal\entity\Hook\EntityViewsHooks:
+    class: Drupal\entity\Hook\EntityViewsHooks
+    autowire: true
+
+  Drupal\entity\Hook\EntityModuleHooks:
+    autowire: true
+
+  Drupal\entity\Hook\EntityJsonApiHooks:
+    autowire: true
+
+  Drupal\entity\BundlePlugin\BundlePluginProvider:
+    autowire: true

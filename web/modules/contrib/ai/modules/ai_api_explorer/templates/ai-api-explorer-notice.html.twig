@@ -1,0 +1,27 @@
+{#
+/**
+ * @file
+ * A notice: a warning, an error or information.
+ *
+ * Available variables:
+ * - type: One of warning, error or info.
+ * - title: The title.
+ * - text: The explanation.
+ * - icon_svg: The icon.
+ * - actions: Buttons or links.
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="aie-notice aie-notice--{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">
+  {{ icon_svg }}
+  <div class="aie-notice__body">
+    <strong>{{ title }}</strong>
+    {% if text %}
+      <div>{{ text }}</div>
+    {% endif %}
+    {% if actions %}
+      <div class="aie-notice__actions">{{ actions }}</div>
+    {% endif %}
+  </div>
+</div>

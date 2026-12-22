@@ -1,0 +1,174 @@
+/**
+ * @file
+ * Styles of the speech to text explorer.
+ */
+
+/* The Output choice sets the response format, so the provider's own field
+   would only contradict it. */
+[data-aie-explorer="speech_to_text_generator"] .js-form-item-provider-config-response-format {
+  display: none;
+}
+
+/* A transcript reads as text, not as a prompt. */
+[data-aie-explorer="speech_to_text_generator"] .aie-run__title {
+  font-weight: 500;
+}
+
+/* The hint and the usage note are shared, see explorer-ui.css. */
+
+/* Timed lines. */
+.aie-speech-to-text__segments {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aie .aie-speech-to-text__segment {
+  display: grid;
+  align-items: baseline;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--aie-text);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.5;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.aie .aie-speech-to-text__segment:hover {
+  background: var(--aie-layer2);
+}
+
+.aie .aie-speech-to-text__segment:focus-visible {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 1px;
+}
+
+.aie .aie-speech-to-text__segment.is-current {
+  color: var(--aie-title);
+  background: var(--aie-primary-soft);
+}
+
+.aie .aie-speech-to-text__segment:disabled {
+  cursor: default;
+}
+
+.aie-speech-to-text__time {
+  color: var(--aie-muted);
+  font-family: var(--aie-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.is-current .aie-speech-to-text__time {
+  color: var(--aie-primary-text);
+}
+
+.aie-speech-to-text__line {
+  overflow-wrap: anywhere;
+}
+
+/* Subtitle files keep their line breaks and wrap long cues. */
+.aie-speech-to-text__file .aie-code__pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.aie-speech-to-text__file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 10px;
+}
+
+.aie-speech-to-text__file-actions .aie-speech-to-text__hint {
+  margin: 0;
+}
+
+/* Comparison with the expected text. */
+.aie-speech-to-text__check {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aie-speech-to-text__acc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.aie-speech-to-text__acc .aie-icon {
+  flex: none;
+}
+
+.aie-speech-to-text__acc--ok {
+  color: color-mix(in srgb, var(--aie-green) 80%, var(--aie-title));
+  background: var(--aie-green-soft);
+}
+
+.aie-speech-to-text__acc--diff {
+  color: var(--aie-warning-text);
+  background: var(--aie-warning-soft);
+}
+
+.aie-speech-to-text__diff {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-soft);
+  border-radius: 10px;
+  background: var(--aie-bg);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.aie-speech-to-text__check del,
+.aie-speech-to-text__check ins {
+  border-radius: 4px;
+}
+
+.aie-speech-to-text__diff del,
+.aie-speech-to-text__diff ins {
+  padding: 1px 3px;
+}
+
+.aie-speech-to-text__check del {
+  text-decoration: line-through;
+  color: var(--aie-danger);
+  background: var(--aie-danger-soft);
+}
+
+.aie-speech-to-text__check ins {
+  text-decoration: none;
+  color: color-mix(in srgb, var(--aie-green) 80%, var(--aie-title));
+  background: var(--aie-green-soft);
+}
+
+.aie-speech-to-text__legend {
+  margin: 0;
+}
+
+@container (max-width: 640px) {
+  .aie .aie-speech-to-text__segment {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

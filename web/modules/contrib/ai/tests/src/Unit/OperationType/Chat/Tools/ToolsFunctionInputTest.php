@@ -5,6 +5,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\Chat\Tools;
 use Drupal\ai\OperationType\Chat\Tools\ToolsFunctionInput;
 use Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the input functions function works.
@@ -12,6 +14,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsFunctionInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\Chat\Tools\ToolsFunctionInput::class)]
 class ToolsFunctionInputTest extends TestCase {
 
   /**
@@ -26,6 +30,7 @@ class ToolsFunctionInputTest extends TestCase {
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsFunctionInput::setProperties
    * @group ai
    */
+  #[Group('ai')]
   public function testConstructor() {
     $function = new ToolsFunctionInput();
     $this->assertEquals('', $function->getName(), 'Initial function name');
@@ -63,6 +68,7 @@ class ToolsFunctionInputTest extends TestCase {
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsFunctionInput::renderFunctionArray
    * @group ai
    */
+  #[Group('ai')]
   public function testRenderFunctionArray() {
     // A function without properties still has to render a schema object, since
     // 'parameters' => NULL breaks OpenAI compatible endpoints.

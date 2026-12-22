@@ -9,9 +9,11 @@ use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\ai\OperationType\Chat\ChatMessage;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the private_tempstore chat memory plugin.
@@ -20,6 +22,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
  *
  * @group ai_assistant_api
  */
+#[Group('ai_assistant_api')]
+#[RunTestsInSeparateProcesses]
 class PrivateTempStoreChatMemoryTest extends KernelTestBase {
 
   use UserCreationTrait;

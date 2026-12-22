@@ -7,6 +7,8 @@ namespace Drupal\Tests\ai\Kernel\OperationType\Chat\Tools;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\Dto\HostnameFilterDto;
 use Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests ToolsPropertyResult::setValue() hostname filtering for various types.
@@ -14,6 +16,8 @@ use Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult;
  * @coversDefaultClass \Drupal\ai\OperationType\Chat\Tools\ToolsPropertyResult
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class ToolsPropertyResultSetValueTest extends KernelTestBase {
 
   /**

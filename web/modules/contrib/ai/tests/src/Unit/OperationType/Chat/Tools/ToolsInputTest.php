@@ -6,6 +6,9 @@ use Drupal\ai\OperationType\Chat\Tools\ToolsFunctionInput;
 use Drupal\ai\OperationType\Chat\Tools\ToolsInput;
 use Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests that the input works.
@@ -13,6 +16,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\Chat\Tools\ToolsInput::class)]
 class ToolsInputTest extends TestCase {
 
   /**
@@ -25,6 +30,7 @@ class ToolsInputTest extends TestCase {
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsInput::removeFunction
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsInput::renderToolsArray
    */
+  #[Test]
   public function testConstructor() {
     $property = new ToolsPropertyInput('test_property', [
       'description' => 'Test description',
@@ -79,6 +85,7 @@ class ToolsInputTest extends TestCase {
    *
    * @covers \Drupal\ai\OperationType\Chat\Tools\ToolsInput::renderToolsArray
    */
+  #[Test]
   public function testRenderToolsArrayWithoutProperties() {
     $function = new ToolsFunctionInput('list_pages', [
       'description' => 'List pages.',

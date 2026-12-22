@@ -6,8 +6,11 @@ use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\search_api\Plugin\views\field\SearchApiFieldTrait;
+use Drupal\views\Plugin\views\field\EntityField;
 use OnnxRuntime\Vendor;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Contains AI Search UI setup functional tests.
@@ -15,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai_search_functional
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_search_functional')]
 class AiSearchSetupMySqlTest extends BrowserTestBase {
 
   /**
@@ -69,6 +73,17 @@ class AiSearchSetupMySqlTest extends BrowserTestBase {
       $this->markTestSkipped('FFI extension is not loaded.');
     }
     $this->skipIfOnnxRuntimeUnavailable();
+
+    // Drupal core's main branch declares EntityField::$entityTypeManager with
+    // a type, see https://www.drupal.org/i/3278431. Search API's
+    // SearchApiFieldTrait declares it without one, so loading Search API's
+    // Views field plugins, which installing Views here does, is a fatal error.
+    // @todo Remove once Search API declares the property compatibly.
+    $core_property = new \ReflectionProperty(EntityField::class, 'entityTypeManager');
+    $trait = new \ReflectionClass(SearchApiFieldTrait::class);
+    if ($core_property->hasType() && $trait->hasProperty('entityTypeManager') && !$trait->getProperty('entityTypeManager')->hasType()) {
+      $this->markTestSkipped('Search API is not compatible with this version of Drupal core yet.');
+    }
     parent::setUp();
 
     if ($this->profile != 'standard') {

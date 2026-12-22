@@ -10,7 +10,10 @@ use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Embeddings\EmbeddingsInput;
 use Drupal\ai\Plugin\AiGuardrail\RestrictToTopic;
 use Drupal\ai\Service\PromptJsonDecoder\PromptJsonDecoderInterface;
+use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the RestrictToTopic guardrail.
@@ -26,6 +29,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\Plugin\AiGuardrail\RestrictToTopic
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Plugin\AiGuardrail\RestrictToTopic::class)]
 class RestrictToTopicTest extends TestCase {
 
   /**
@@ -37,6 +42,7 @@ class RestrictToTopicTest extends TestCase {
       'restrict_to_topic',
       ['label' => 'Restrict to Topic'],
       $this->createStub(PromptJsonDecoderInterface::class),
+      $this->createStub(LoggerChannelFactoryInterface::class),
     );
   }
 
@@ -51,7 +57,8 @@ class RestrictToTopicTest extends TestCase {
         'id' => 'restrict_to_topic',
         'label' => 'Restrict to Topic',
       ],
-      $this->createMock(PromptJsonDecoderInterface::class),
+      $this->createStub(PromptJsonDecoderInterface::class),
+      $this->createStub(LoggerChannelFactoryInterface::class),
     );
   }
 
@@ -89,7 +96,6 @@ class RestrictToTopicTest extends TestCase {
    */
   protected function invokeBucket(RestrictToTopic $plugin, array $topics_present, array $valid, array $invalid, string $mode, float $threshold): array {
     $method = new \ReflectionMethod($plugin, 'bucketTopics');
-    $method->setAccessible(TRUE);
     return $method->invoke($plugin, $topics_present, $valid, $invalid, $mode, $threshold);
   }
 
@@ -98,7 +104,6 @@ class RestrictToTopicTest extends TestCase {
    */
   protected function invokePrompt(RestrictToTopic $plugin, string $text, array $all_topics, string $mode): string {
     $method = new \ReflectionMethod($plugin, 'buildPrompt');
-    $method->setAccessible(TRUE);
     return $method->invoke($plugin, $text, $all_topics, $mode);
   }
 

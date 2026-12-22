@@ -18,6 +18,10 @@ use Drupal\entity\UncacheableEntityAccessControlHandler;
 use Drupal\entity\UncacheableEntityPermissionProvider;
 use Drupal\Tests\UnitTestCase;
 use Drupal\user\EntityOwnerInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\Argument;
 use Prophecy\Prophet;
 
@@ -25,6 +29,12 @@ use Prophecy\Prophet;
  * @coversDefaultClass \Drupal\entity\UncacheableEntityAccessControlHandler
  * @group entity
  */
+#[CoversClass(UncacheableEntityAccessControlHandler::class)]
+#[CoversMethod(UncacheableEntityAccessControlHandler::class, 'checkAccess')]
+#[CoversMethod(UncacheableEntityAccessControlHandler::class, 'checkEntityPermissions')]
+#[CoversMethod(UncacheableEntityAccessControlHandler::class, 'checkEntityOwnerPermissions')]
+#[CoversMethod(UncacheableEntityAccessControlHandler::class, 'checkCreateAccess')]
+#[Group('entity')]
 class UncacheableEntityAccessControlHandlerTest extends UnitTestCase {
 
   /**
@@ -52,6 +62,7 @@ class UncacheableEntityAccessControlHandlerTest extends UnitTestCase {
    *
    * @dataProvider accessProvider
    */
+  #[DataProvider('accessProvider')]
   public function testAccess(EntityInterface $entity, $operation, $account, $allowed) {
     $handler = new UncacheableEntityAccessControlHandler($entity->getEntityType());
     $handler->setStringTranslation($this->getStringTranslationStub());
@@ -64,6 +75,7 @@ class UncacheableEntityAccessControlHandlerTest extends UnitTestCase {
    *
    * @dataProvider createAccessProvider
    */
+  #[DataProvider('createAccessProvider')]
   public function testCreateAccess(EntityTypeInterface $entity_type, $bundle, $account, $allowed) {
     $handler = new UncacheableEntityAccessControlHandler($entity_type);
     $handler->setStringTranslation($this->getStringTranslationStub());
@@ -136,6 +148,7 @@ class UncacheableEntityAccessControlHandlerTest extends UnitTestCase {
     $third_entity = static::buildMockEntity($entity_type->reveal(), 9999, 'second');
     $fourth_entity = static::buildMockEntity($entity_type->reveal(), 10, 'second');
     $fifth_entity = static::buildMockEntity($entity_type->reveal(), 13, 'first', FALSE);
+    $sixth_entity = static::buildMockEntity($entity_type->reveal(), 9999, 'first', FALSE);
 
     // The first user can view the two entities of bundle "first".
     $data[] = [$first_entity->reveal(), 'view', $first_user->reveal(), TRUE];
@@ -159,6 +172,13 @@ class UncacheableEntityAccessControlHandlerTest extends UnitTestCase {
     $data[] = [$fourth_entity->reveal(), 'view', $third_user->reveal(), FALSE];
     $data[] = [$fourth_entity->reveal(), 'view', $third_user->reveal(), FALSE];
     $data[] = [$fifth_entity->reveal(), 'view', $third_user->reveal(), TRUE];
+    $data[] = [$sixth_entity->reveal(), 'view', $third_user->reveal(), FALSE];
+
+    // The fourth user can view any unpublished entity, but no published ones.
+    $fourth_user = static::buildMockUser(14, 'view any unpublished green_entity');
+    $data[] = [$first_entity->reveal(), 'view', $fourth_user->reveal(), FALSE];
+    $data[] = [$fifth_entity->reveal(), 'view', $fourth_user->reveal(), TRUE];
+    $data[] = [$sixth_entity->reveal(), 'view', $fourth_user->reveal(), TRUE];
 
     return $data;
   }

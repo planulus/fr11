@@ -7,6 +7,11 @@ namespace Drupal\Tests\ai\Unit\OperationType;
 use Drupal\ai\Guardrail\AiGuardrailSetInterface;
 use Drupal\ai\OperationType\InputBase;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * @coversDefaultClass \Drupal\ai\OperationType\InputBase
@@ -15,12 +20,20 @@ use Drupal\Tests\UnitTestCase;
  *
  * @see https://www.drupal.org/project/ai/issues/3584849
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\OperationType\InputBase::class, 'addGuardrailSet')]
+#[CoversMethod(\Drupal\ai\OperationType\InputBase::class, 'getGuardrailSets')]
+#[CoversMethod(\Drupal\ai\OperationType\InputBase::class, 'setGuardrailSets')]
+#[CoversMethod(\Drupal\ai\OperationType\InputBase::class, 'setGuardrailSet')]
+#[CoversMethod(\Drupal\ai\OperationType\InputBase::class, 'getGuardrailSet')]
+#[AllowMockObjectsWithoutExpectations]
 class InputBaseGuardrailSetsTest extends UnitTestCase {
 
   /**
    * @covers ::addGuardrailSet
    * @covers ::getGuardrailSets
    */
+  #[Test]
   public function testAddGuardrailSetKeysById(): void {
     $input = $this->newInput();
     $a = $this->mockSet('a');
@@ -37,6 +50,7 @@ class InputBaseGuardrailSetsTest extends UnitTestCase {
   /**
    * @covers ::addGuardrailSet
    */
+  #[Test]
   public function testDuplicateIdReplacesInPlace(): void {
     $input = $this->newInput();
     $a1 = $this->mockSet('a');
@@ -53,6 +67,7 @@ class InputBaseGuardrailSetsTest extends UnitTestCase {
   /**
    * @covers ::setGuardrailSets
    */
+  #[Test]
   public function testSetGuardrailSetsPreservesOrder(): void {
     $input = $this->newInput();
     $a = $this->mockSet('a');
@@ -66,6 +81,7 @@ class InputBaseGuardrailSetsTest extends UnitTestCase {
   /**
    * @covers ::setGuardrailSets
    */
+  #[Test]
   public function testSetGuardrailSetsReplacesExisting(): void {
     $input = $this->newInput();
     $a = $this->mockSet('a');
@@ -83,6 +99,7 @@ class InputBaseGuardrailSetsTest extends UnitTestCase {
   /**
    * @covers ::setGuardrailSets
    */
+  #[Test]
   public function testSetGuardrailSetsAcceptsKeyedMap(): void {
     $input = $this->newInput();
     $a = $this->mockSet('a');
@@ -97,9 +114,8 @@ class InputBaseGuardrailSetsTest extends UnitTestCase {
   /**
    * @covers ::setGuardrailSet
    * @covers ::getGuardrailSet
-   *
-   * @group legacy
    */
+  #[IgnoreDeprecations]
   public function testLegacySetAndGetGuardrailSet(): void {
     $input = $this->newInput();
     $a = $this->mockSet('a');
@@ -107,23 +123,22 @@ class InputBaseGuardrailSetsTest extends UnitTestCase {
 
     // setGuardrailSet clears prior sets and stores only the new one.
     $input->addGuardrailSet($a);
-    $this->expectDeprecation('Drupal\ai\OperationType\InputBase::setGuardrailSet() is deprecated in ai:1.4.0 and is removed from ai:2.0.0. Use ::addGuardrailSet() instead. See https://www.drupal.org/project/ai/issues/3584849');
+    $this->expectUserDeprecationMessage('Drupal\ai\OperationType\InputBase::setGuardrailSet() is deprecated in ai:1.4.0 and is removed from ai:2.0.0. Use ::addGuardrailSet() instead. See https://www.drupal.org/project/ai/issues/3584849');
     $input->setGuardrailSet($b);
 
     $this->assertSame(['b'], array_keys($input->getGuardrailSets()));
 
-    $this->expectDeprecation('Drupal\ai\OperationType\InputBase::getGuardrailSet() is deprecated in ai:1.4.0 and is removed from ai:2.0.0. Use ::getGuardrailSets() instead. See https://www.drupal.org/project/ai/issues/3584849');
+    $this->expectUserDeprecationMessage('Drupal\ai\OperationType\InputBase::getGuardrailSet() is deprecated in ai:1.4.0 and is removed from ai:2.0.0. Use ::getGuardrailSets() instead. See https://www.drupal.org/project/ai/issues/3584849');
     $this->assertSame($b, $input->getGuardrailSet());
   }
 
   /**
    * @covers ::getGuardrailSet
-   *
-   * @group legacy
    */
+  #[IgnoreDeprecations]
   public function testLegacyGetGuardrailSetReturnsNullWhenEmpty(): void {
     $input = $this->newInput();
-    $this->expectDeprecation('Drupal\ai\OperationType\InputBase::getGuardrailSet() is deprecated in ai:1.4.0 and is removed from ai:2.0.0. Use ::getGuardrailSets() instead. See https://www.drupal.org/project/ai/issues/3584849');
+    $this->expectUserDeprecationMessage('Drupal\ai\OperationType\InputBase::getGuardrailSet() is deprecated in ai:1.4.0 and is removed from ai:2.0.0. Use ::getGuardrailSets() instead. See https://www.drupal.org/project/ai/issues/3584849');
     $this->assertNull($input->getGuardrailSet());
   }
 

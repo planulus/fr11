@@ -6,6 +6,7 @@ namespace Drupal\Tests\ai\FunctionalJavascript;
 
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the default tools editor re-attaches after an AJAX rebuild.
@@ -14,6 +15,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3586635
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[Group('3586635')]
 class DefaultToolsEditorAjaxAttachmentTest extends BaseClassFunctionalJavascriptTests {
 
   /**
@@ -49,7 +52,7 @@ class DefaultToolsEditorAjaxAttachmentTest extends BaseClassFunctionalJavascript
    * back to YAML mode with a "could not be parsed" error, regardless of
    * what the textarea actually contains.
    */
-  protected function getMinkDriverArgs(): bool|string {
+  protected function getMinkDriverArgs(): string|false {
     $json = parent::getMinkDriverArgs();
     if ($json) {
       $args = json_decode($json, TRUE, 512, JSON_THROW_ON_ERROR);

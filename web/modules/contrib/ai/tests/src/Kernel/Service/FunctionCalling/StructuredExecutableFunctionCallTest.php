@@ -8,12 +8,16 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\Service\FunctionCalling\StructuredExecutableFunctionCallInterface;
 use Drupal\ai_test\Plugin\AiFunctionCall\Calculator;
 use Drupal\ai_test\Plugin\AiFunctionCall\Weather;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests for the StructuredExecutableFunctionCallTest class.
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 final class StructuredExecutableFunctionCallTest extends KernelTestBase {
 
   /**

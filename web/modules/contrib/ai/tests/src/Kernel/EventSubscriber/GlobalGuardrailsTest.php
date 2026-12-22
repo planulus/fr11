@@ -10,6 +10,9 @@ use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\ChatOutput;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the global guardrails setting.
@@ -19,6 +22,9 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @see https://www.drupal.org/project/ai/issues/3584851
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\EventSubscriber\GlobalGuardrailsEventSubscriber::class)]
+#[RunTestsInSeparateProcesses]
 class GlobalGuardrailsTest extends KernelTestBase {
 
   /**

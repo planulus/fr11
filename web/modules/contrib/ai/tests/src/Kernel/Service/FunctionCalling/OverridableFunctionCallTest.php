@@ -8,6 +8,9 @@ use Drupal\Core\Plugin\Context\ContextDefinition;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\Service\FunctionCalling\OverridableFunctionCallInterface;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests per-instance context definition overrides on function call plugins.
@@ -18,6 +21,11 @@ use Drupal\ai\Service\FunctionCalling\OverridableFunctionCallInterface;
  * @covers \Drupal\ai\Base\FunctionCallBase::getContextDefinition
  * @covers \Drupal\ai\Base\FunctionCallBase::getContextDefinitions
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Base\FunctionCallBase::class, 'setContextDefinitionOverride')]
+#[CoversMethod(\Drupal\ai\Base\FunctionCallBase::class, 'getContextDefinition')]
+#[CoversMethod(\Drupal\ai\Base\FunctionCallBase::class, 'getContextDefinitions')]
+#[RunTestsInSeparateProcesses]
 final class OverridableFunctionCallTest extends KernelTestBase {
 
   /**

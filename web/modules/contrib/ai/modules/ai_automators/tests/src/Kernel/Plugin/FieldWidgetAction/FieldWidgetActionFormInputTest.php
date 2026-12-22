@@ -15,6 +15,8 @@ use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\taxonomy\Entity\Vocabulary;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests each FWA plugin's contract against $form_state->getUserInput().
@@ -45,6 +47,9 @@ use Drupal\taxonomy\Entity\Vocabulary;
  * @group ai_automators
  * @group 3577050
  */
+#[Group('ai_automators')]
+#[Group('3577050')]
+#[RunTestsInSeparateProcesses]
 class FieldWidgetActionFormInputTest extends KernelTestBase {
 
   /**
@@ -61,7 +66,6 @@ class FieldWidgetActionFormInputTest extends KernelTestBase {
     'node',
     'options',
     'taxonomy',
-    'telephone',
     'text',
     'token',
     'filter',
@@ -89,7 +93,6 @@ class FieldWidgetActionFormInputTest extends KernelTestBase {
    */
   protected function invokeSetFormInput(object $plugin, object $entity, FormState $form_state, string $form_key): void {
     $method = new \ReflectionMethod($plugin, 'setFormInput');
-    $method->setAccessible(TRUE);
     $method->invoke($plugin, $entity, $form_state, $form_key);
   }
 
@@ -98,7 +101,6 @@ class FieldWidgetActionFormInputTest extends KernelTestBase {
    */
   protected function invokeGetTargetElement(object $plugin, array &$form, FormState $form_state): array {
     $method = new \ReflectionMethod($plugin, 'getTargetElement');
-    $method->setAccessible(TRUE);
     return $method->invokeArgs($plugin, [&$form, $form_state]);
   }
 
@@ -107,7 +109,6 @@ class FieldWidgetActionFormInputTest extends KernelTestBase {
    */
   protected function invokeUpdateItemsCount(object $plugin, array $form, FormState $form_state, string $form_key, int $count): void {
     $method = new \ReflectionMethod($plugin, 'updateItemsCount');
-    $method->setAccessible(TRUE);
     $method->invoke($plugin, $form, $form_state, $form_key, $count);
   }
 
@@ -116,7 +117,6 @@ class FieldWidgetActionFormInputTest extends KernelTestBase {
    */
   protected function invokeTransformFormInput(object $plugin, ComplexDataInterface $item) {
     $method = new \ReflectionMethod($plugin, 'transformFormInput');
-    $method->setAccessible(TRUE);
     return $method->invoke($plugin, $item);
   }
 
@@ -151,6 +151,23 @@ class FieldWidgetActionFormInputTest extends KernelTestBase {
       'label' => $name,
       'settings' => $field_settings,
     ])->save();
+  }
+
+  /**
+   * Makes the text_with_summary field type available, or skips the test.
+   *
+   * Drupal 11.5 moved this field type and its config schema to the
+   * text_with_summary module, and Drupal 12 removed it from core. The
+   * text_with_summary contrib module provides it with the same ID.
+   */
+  protected function enableTextWithSummary(): void {
+    if ($this->container->get('extension.list.module')->exists('text_with_summary')) {
+      $this->enableModules(['text_with_summary']);
+      return;
+    }
+    if (!$this->container->get('plugin.manager.field.field_type')->hasDefinition('text_with_summary')) {
+      $this->markTestSkipped('This test needs the text_with_summary module on Drupal 12.');
+    }
   }
 
   /**
@@ -545,6 +562,7 @@ class FieldWidgetActionFormInputTest extends KernelTestBase {
    * editor's in-flight edits to the main textarea are not clobbered.
    */
   public function testSummaryPluginMergesOnlySummary(): void {
+    $this->enableTextWithSummary();
     $this->createField('field_body', 'text_with_summary', 1);
     $node = Node::create([
       'type' => 'article',

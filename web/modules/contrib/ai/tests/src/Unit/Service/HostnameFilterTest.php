@@ -11,11 +11,21 @@ use Drupal\Tests\UnitTestCase;
 use Drupal\ai\Dto\HostnameFilterDto;
 use Drupal\ai\Service\HostnameFilter;
 use Masterminds\HTML5;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * @coversDefaultClass \Drupal\ai\Service\HostnameFilter
  * @group ai
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Service\HostnameFilter::class, 'setAllowedDomains')]
+#[CoversMethod(\Drupal\ai\Service\HostnameFilter::class, 'getAllowedDomains')]
+#[CoversMethod(\Drupal\ai\Service\HostnameFilter::class, 'filterText')]
+#[AllowMockObjectsWithoutExpectations]
 class HostnameFilterTest extends UnitTestCase {
 
   /**
@@ -40,10 +50,10 @@ class HostnameFilterTest extends UnitTestCase {
 
     // Mock logger.
     $this->loggerChannel = $this->createMock(LoggerChannelInterface::class);
-    $loggerFactory = $this->createMock(LoggerChannelFactoryInterface::class);
+    $loggerFactory = $this->createStub(LoggerChannelFactoryInterface::class);
     $loggerFactory->method('get')->willReturn($this->loggerChannel);
 
-    $configFactory = $this->createMock(ConfigFactoryInterface::class);
+    $configFactory = $this->createStub(ConfigFactoryInterface::class);
     $configFactory->method('get')->willReturn(
       new class {
 
@@ -68,6 +78,7 @@ class HostnameFilterTest extends UnitTestCase {
    * @covers ::setAllowedDomains
    * @covers ::getAllowedDomains
    */
+  #[Test]
   public function testSetAndGetAllowedDomains(): void {
     $domains = ['example.com', 'test.org'];
     $this->hostnameFilter->setAllowedDomains($domains);
@@ -232,6 +243,7 @@ class HostnameFilterTest extends UnitTestCase {
    *
    * @dataProvider markdownLinkSyntaxVariantProvider
    */
+  #[DataProvider('markdownLinkSyntaxVariantProvider')]
   public function testMarkdownLinkSyntaxVariantsAreFiltered(string $markdown, string $expected): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $this->assertSame($expected, $this->hostnameFilter->filterText($markdown));
@@ -283,6 +295,7 @@ class HostnameFilterTest extends UnitTestCase {
    *
    * @dataProvider markdownBracketInOtherSyntaxProvider
    */
+  #[DataProvider('markdownBracketInOtherSyntaxProvider')]
   public function testMarkdownBracketInOtherSyntaxIsFiltered(string $markdown): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $this->assertStringNotContainsString('evil.com', $this->hostnameFilter->filterText($markdown));
@@ -310,6 +323,7 @@ class HostnameFilterTest extends UnitTestCase {
    *
    * @dataProvider markdownUnpairedClosingBracketProvider
    */
+  #[DataProvider('markdownUnpairedClosingBracketProvider')]
   public function testMarkdownUnpairedClosingBracketIsFiltered(string $markdown): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $result = $this->hostnameFilter->filterText($markdown);
@@ -346,6 +360,7 @@ class HostnameFilterTest extends UnitTestCase {
    *
    * @dataProvider markdownReferenceDefinitionInContainerProvider
    */
+  #[DataProvider('markdownReferenceDefinitionInContainerProvider')]
   public function testMarkdownReferenceDefinitionInContainerIsFiltered(string $markdown): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $result = $this->hostnameFilter->filterText($markdown);
@@ -378,6 +393,15 @@ class HostnameFilterTest extends UnitTestCase {
     $this->loggerChannel->expects($this->never())->method('warning');
     $markdown = "1] (see below) and a stray ](/node/1) or ](https://example.com/a)\n\n"
       . "- [r]: https://example.com/x\n\n1. [s]: /node/2\n\n[a][r] [b][s]";
+    $this->assertSame($markdown, $this->hostnameFilter->filterText($markdown));
+  }
+
+  /**
+   * Tests a very long bracketed text is returned without a regex failure.
+   */
+  public function testMarkdownLongBracketedTextDoesNotExhaustRegexEngine(): void {
+    $this->hostnameFilter->setAllowedDomains(['example.com']);
+    $markdown = '[' . str_repeat('a', 600000) . ']';
     $this->assertSame($markdown, $this->hostnameFilter->filterText($markdown));
   }
 
@@ -1717,6 +1741,7 @@ TEXT;
    *
    * @dataProvider htmxAttributeProvider
    */
+  #[DataProvider('htmxAttributeProvider')]
   public function testHtmxAttributesStripped(string $html, string $attribute): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $result = $this->hostnameFilter->filterText($html);
@@ -1938,6 +1963,7 @@ TEXT;
    *
    * @dataProvider entityEncodedSchemeWhitespaceProvider
    */
+  #[DataProvider('entityEncodedSchemeWhitespaceProvider')]
   public function testEntityEncodedWhitespaceInSchemeBlocked(string $entity): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $html = '<a href="java' . $entity . 'script:alert(1)">click</a>';
@@ -1951,6 +1977,7 @@ TEXT;
    *
    * @dataProvider dangerousSchemeEntityEncodedProvider
    */
+  #[DataProvider('dangerousSchemeEntityEncodedProvider')]
   public function testEntityEncodedWhitespaceDangerousSchemeBlocked(string $url, string $payload): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $html = '<a href="' . $url . '">click</a>';
@@ -2012,6 +2039,7 @@ TEXT;
    *
    * @dataProvider markdownEntityEncodedSchemeProvider
    */
+  #[DataProvider('markdownEntityEncodedSchemeProvider')]
   public function testMarkdownEntityEncodedSchemeBlocked(string $markdown): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $result = $this->hostnameFilter->filterText($markdown);
@@ -2069,6 +2097,7 @@ TEXT;
    *
    * @dataProvider svgImageHrefAttributeProvider
    */
+  #[DataProvider('svgImageHrefAttributeProvider')]
   public function testSvgImageElementDisallowedHostRemoved(string $attribute): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $html = '<svg><image ' . $attribute . '="https://evil.com/track.gif"></image></svg>';
@@ -2165,6 +2194,7 @@ TEXT;
    *
    * @dataProvider backslashHostRelativeUrlProvider
    */
+  #[DataProvider('backslashHostRelativeUrlProvider')]
   public function testBackslashHostRelativeUrlBlocked(string $url): void {
     $this->hostnameFilter->setAllowedDomains([]);
     $markup = [
@@ -2185,6 +2215,7 @@ TEXT;
    *
    * @dataProvider backslashHostRelativeUrlProvider
    */
+  #[DataProvider('backslashHostRelativeUrlProvider')]
   public function testBackslashHostRelativeUrlBlockedInPlainTextMode(string $url): void {
     $this->hostnameFilter->setAllowedDomains([]);
     $this->hostnameFilter->setPlainTextMode(TRUE);
@@ -2231,6 +2262,7 @@ TEXT;
    *
    * @dataProvider escapeSequenceProvider
    */
+  #[DataProvider('escapeSequenceProvider')]
   public function testEscapeSequencesPreservedInPlainTextMode(string $text): void {
     $this->hostnameFilter->setAllowedDomains(['www.drupal.org']);
     $this->hostnameFilter->setPlainTextMode(TRUE);
@@ -2269,6 +2301,7 @@ TEXT;
    *
    * @dataProvider backslashHostRelativeUrlProvider
    */
+  #[DataProvider('backslashHostRelativeUrlProvider')]
   public function testBackslashHostRelativeUrlBlockedInQuotedContextInPlainTextMode(string $url): void {
     $this->hostnameFilter->setAllowedDomains(['www.drupal.org']);
     $this->hostnameFilter->setPlainTextMode(TRUE);
@@ -2302,6 +2335,7 @@ TEXT;
    *
    * @dataProvider plainTextObfuscatedHostProvider
    */
+  #[DataProvider('plainTextObfuscatedHostProvider')]
   public function testObfuscatedHostRemovedInPlainTextMode(string $url, string $marker): void {
     $this->hostnameFilter->setAllowedDomains(['www.drupal.org']);
     $this->hostnameFilter->setPlainTextMode(TRUE);
@@ -2330,6 +2364,7 @@ TEXT;
    *
    * @dataProvider plainTextEscapeSequenceProvider
    */
+  #[DataProvider('plainTextEscapeSequenceProvider')]
   public function testEscapeSequencesKeptInPlainTextMode(string $text): void {
     $this->hostnameFilter->setAllowedDomains(['www.drupal.org']);
     $this->hostnameFilter->setPlainTextMode(TRUE);
@@ -2352,6 +2387,7 @@ TEXT;
    *
    * @covers ::filterText
    */
+  #[Test]
   public function testMarkdownWithoutHtmlIsNotEncoded(): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $text = 'Configuration & Accessories > note [link](https://evil.com/x) and [shop](https://example.com/p)';
@@ -2364,6 +2400,7 @@ TEXT;
    *
    * @covers ::filterText
    */
+  #[Test]
   public function testMarkdownSyntaxIsPreserved(): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $text = "> A quote\n\n`a && b`\n\n| a | b |\n|---|---|\n| 1 < 2 | 3 > 2 |";
@@ -2375,6 +2412,7 @@ TEXT;
    *
    * @covers ::filterText
    */
+  #[Test]
   public function testTextWithHtmlIsStillFiltered(): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $text = 'A & B <a href="https://evil.com/x">link</a> <script>alert(1)</script>';
@@ -2389,6 +2427,7 @@ TEXT;
    *
    * @covers ::filterText
    */
+  #[Test]
   public function testPlainTextModeKeepsMarkdownLinksIntact(): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $this->hostnameFilter->setPlainTextMode(TRUE);
@@ -2402,6 +2441,7 @@ TEXT;
    *
    * @covers ::filterText
    */
+  #[Test]
   public function testPlainTextModeDoesNotRewriteMarkdownLinks(): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $this->hostnameFilter->setRewriteLinks(TRUE);
@@ -2415,6 +2455,7 @@ TEXT;
    *
    * @covers ::filterText
    */
+  #[Test]
   public function testPlainTextModeKeepsJsonEscapeAfterRemovedUrl(): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $this->hostnameFilter->setPlainTextMode(TRUE);
@@ -2427,6 +2468,7 @@ TEXT;
    *
    * @covers ::filterText
    */
+  #[Test]
   public function testPlainTextModeKeepsTrailingPunctuation(): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $this->hostnameFilter->setPlainTextMode(TRUE);
@@ -2439,6 +2481,7 @@ TEXT;
    *
    * @dataProvider plainTextEmailLinksProvider
    */
+  #[DataProvider('plainTextEmailLinksProvider')]
   public function testPlainTextModePreservesMarkdownEmailLinks(string $text): void {
     $this->hostnameFilter->setPlainTextMode(TRUE);
     $this->assertSame($text, $this->hostnameFilter->filterText($text));
@@ -2466,6 +2509,7 @@ TEXT;
    *
    * @dataProvider jsonPayloadProvider
    */
+  #[DataProvider('jsonPayloadProvider')]
   public function testJsonPayload(string $input, string $expected): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $this->assertSame($expected, $this->hostnameFilter->filterText($input));
@@ -2581,6 +2625,7 @@ TEXT;
    *
    * @dataProvider markdownAngleBracketsProvider
    */
+  #[DataProvider('markdownAngleBracketsProvider')]
   public function testMarkdownAngleBracketsArePreserved(string $text): void {
     $this->hostnameFilter->setMarkdownMode(TRUE);
     $this->hostnameFilter->setAllowedDomains(['example.com']);
@@ -2616,6 +2661,7 @@ TEXT;
    *
    * @dataProvider jsonModeProvider
    */
+  #[DataProvider('jsonModeProvider')]
   public function testJsonModeFallback(string $input, string $expected): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $this->hostnameFilter->setJsonMode(TRUE);
@@ -2659,6 +2705,7 @@ TEXT;
    *
    * @dataProvider markdownWithHtmlProvider
    */
+  #[DataProvider('markdownWithHtmlProvider')]
   public function testMarkdownDoesNotHideHtmlLinks(string $text): void {
     $this->hostnameFilter->setMarkdownMode(TRUE);
     $this->hostnameFilter->setAllowedDomains(['example.com']);
@@ -2686,6 +2733,7 @@ TEXT;
    *
    * @dataProvider htmlInMarkdownCodeProvider
    */
+  #[DataProvider('htmlInMarkdownCodeProvider')]
   public function testHtmlInMarkdownCodeIsFilteredByDefault(string $text): void {
     $this->hostnameFilter->setAllowedDomains(['example.com']);
     $result = $this->hostnameFilter->filterText($text);
@@ -2711,6 +2759,7 @@ TEXT;
    *
    * @dataProvider invalidUtf8BeforeTagNameProvider
    */
+  #[DataProvider('invalidUtf8BeforeTagNameProvider')]
   public function testInvalidUtf8BeforeTagNameIsFiltered(bool $markdown_mode, string $text): void {
     $this->hostnameFilter->setMarkdownMode($markdown_mode);
     $this->hostnameFilter->setAllowedDomains(['example.com']);
@@ -2769,6 +2818,7 @@ TEXT;
    *
    * @dataProvider htmlMarkupDetectionProvider
    */
+  #[DataProvider('htmlMarkupDetectionProvider')]
   public function testHtmlMarkupDetection(string $text, bool $expected): void {
     $method = new \ReflectionMethod($this->hostnameFilter, 'containsHtmlMarkup');
     $this->assertSame($expected, $method->invoke($this->hostnameFilter, $text));

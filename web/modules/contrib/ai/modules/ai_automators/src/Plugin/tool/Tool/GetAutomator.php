@@ -7,7 +7,6 @@ namespace Drupal\ai_automators\Plugin\tool\Tool;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Plugin\Context\ContextDefinition;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\ai_automators\Traits\AutomatorToolIdentifierTrait;
@@ -16,6 +15,7 @@ use Drupal\tool\ExecutableResult;
 use Drupal\tool\Tool\ToolBase;
 use Drupal\tool\Tool\ToolOperation;
 use Drupal\tool\TypedData\InputDefinition;
+use Drupal\tool\TypedData\OutputDefinition;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -57,22 +57,22 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
     ),
   ],
   output_definitions: [
-    'id' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Automator ID'), required: FALSE),
-    'label' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Label'), required: FALSE),
-    'rule' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Automator type ID'), required: FALSE),
-    'input_mode' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Input mode'), required: FALSE),
-    'weight' => new ContextDefinition(data_type: 'integer', label: new TranslatableMarkup('Weight'), required: FALSE),
-    'worker_type' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Worker type'), required: FALSE),
-    'entity_type' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Entity type'), required: FALSE),
-    'bundle' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Bundle'), required: FALSE),
-    'field_name' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Field name'), required: FALSE),
-    'edit_mode' => new ContextDefinition(data_type: 'boolean', label: new TranslatableMarkup('Edit mode'), required: FALSE),
-    'base_field' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Base field'), required: FALSE),
-    'prompt' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Prompt'), required: FALSE),
-    'token' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Token'), required: FALSE),
-    'guardrail_set_id' => new ContextDefinition(data_type: 'string', label: new TranslatableMarkup('Guardrail set ID'), required: FALSE),
-    'plugin_config' => new ContextDefinition(data_type: 'any', label: new TranslatableMarkup('Plugin config'), required: FALSE),
-    'status' => new ContextDefinition(data_type: 'boolean', label: new TranslatableMarkup('Status'), required: FALSE),
+    'id' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Automator ID'), description: new TranslatableMarkup('The automator ID.'), required: FALSE),
+    'label' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Label'), description: new TranslatableMarkup('The human-readable name.'), required: FALSE),
+    'rule' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Automator type ID'), description: new TranslatableMarkup('The automator type plugin ID.'), required: FALSE),
+    'input_mode' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Input mode'), description: new TranslatableMarkup('Either "base" or "token".'), required: FALSE),
+    'weight' => new OutputDefinition(data_type: 'integer', label: new TranslatableMarkup('Weight'), description: new TranslatableMarkup('The processing weight.'), required: FALSE),
+    'worker_type' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Worker type'), description: new TranslatableMarkup('How the automator is processed, such as "direct" or "queue".'), required: FALSE),
+    'entity_type' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Entity type'), description: new TranslatableMarkup('The host entity type ID.'), required: FALSE),
+    'bundle' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Bundle'), description: new TranslatableMarkup('The host bundle.'), required: FALSE),
+    'field_name' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Field name'), description: new TranslatableMarkup('The field machine name.'), required: FALSE),
+    'edit_mode' => new OutputDefinition(data_type: 'boolean', label: new TranslatableMarkup('Edit mode'), description: new TranslatableMarkup('Whether existing field values are overwritten on re-run.'), required: FALSE),
+    'base_field' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Base field'), description: new TranslatableMarkup('The field the rule reads its context from.'), required: FALSE),
+    'prompt' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Prompt'), description: new TranslatableMarkup('The Twig prompt used in base input mode.'), required: FALSE),
+    'token' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Token'), description: new TranslatableMarkup('The token prompt string used in token input mode.'), required: FALSE),
+    'guardrail_set_id' => new OutputDefinition(data_type: 'string', label: new TranslatableMarkup('Guardrail set ID'), description: new TranslatableMarkup('The ID of the guardrail set the automator is evaluated against.'), required: FALSE),
+    'plugin_config' => new OutputDefinition(data_type: 'any', label: new TranslatableMarkup('Plugin config'), description: new TranslatableMarkup('The plugin configuration, keyed by setting name.'), required: FALSE),
+    'status' => new OutputDefinition(data_type: 'boolean', label: new TranslatableMarkup('Status'), description: new TranslatableMarkup('Whether the automator is enabled.'), required: FALSE),
   ],
 )]
 class GetAutomator extends ToolBase {

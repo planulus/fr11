@@ -2,23 +2,25 @@
 
 namespace Drupal\entity\Plugin\Action;
 
+use Drupal\Core\Action\Attribute\Action;
 use Drupal\Core\Action\Plugin\Action\DeleteAction as CoreDeleteAction;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\TempStore\PrivateTempStoreFactory;
+use Drupal\entity\Plugin\Action\Derivative\DeleteActionDeriver;
 
 /**
  * Redirects to an entity deletion form.
  *
  * @deprecated in entity:8.x-1.7 and is removed from entity:2.0.0. Use "entity:delete_action" instead.
  * @see https://www.drupal.org/node/2997467
- *
- * @Action(
- *   id = "entity_delete_action",
- *   label = @Translation("Delete entity"),
- *   deriver = "Drupal\entity\Plugin\Action\Derivative\DeleteActionDeriver",
- * )
  */
+#[Action(
+  id: 'entity_delete_action',
+  label: new TranslatableMarkup('Delete entity'),
+  deriver: DeleteActionDeriver::class,
+)]
 class DeleteAction extends CoreDeleteAction {
 
   /**

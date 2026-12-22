@@ -13,6 +13,8 @@ use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests AI automator processing error handling.
@@ -24,6 +26,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class AiAutomatorProcessingTest extends KernelTestBase {
 
   /**
@@ -99,7 +103,7 @@ class AiAutomatorProcessingTest extends KernelTestBase {
    * The processor must catch this as an \Exception subclass.
    */
   public function testFieldWidgetProcessingHandlesProviderError(): void {
-    $rule_runner = $this->createMock(AiAutomatorRuleRunner::class);
+    $rule_runner = $this->createStub(AiAutomatorRuleRunner::class);
     $rule_runner->method('generateResponse')
       ->willThrowException(new AiResponseErrorException(
         'CreateResponse::from(): Argument #1 ($attributes) must be of type array, string given',
@@ -124,7 +128,7 @@ class AiAutomatorProcessingTest extends KernelTestBase {
    * Same scenario as above but for the direct-save processor path.
    */
   public function testDirectSaveProcessingHandlesProviderError(): void {
-    $rule_runner = $this->createMock(AiAutomatorRuleRunner::class);
+    $rule_runner = $this->createStub(AiAutomatorRuleRunner::class);
     $rule_runner->method('generateResponse')
       ->willThrowException(new AiResponseErrorException(
         'CreateResponse::from(): Argument #1 ($attributes) must be of type array, string given',
@@ -151,7 +155,7 @@ class AiAutomatorProcessingTest extends KernelTestBase {
    * Ensures existing \Exception handling is not broken.
    */
   public function testFieldWidgetProcessingStillHandlesExceptions(): void {
-    $rule_runner = $this->createMock(AiAutomatorRuleRunner::class);
+    $rule_runner = $this->createStub(AiAutomatorRuleRunner::class);
     $rule_runner->method('generateResponse')
       ->willThrowException(new \RuntimeException('Provider unavailable'));
 
@@ -174,7 +178,7 @@ class AiAutomatorProcessingTest extends KernelTestBase {
    * Ensures existing \Exception handling is not broken.
    */
   public function testDirectSaveProcessingStillHandlesExceptions(): void {
-    $rule_runner = $this->createMock(AiAutomatorRuleRunner::class);
+    $rule_runner = $this->createStub(AiAutomatorRuleRunner::class);
     $rule_runner->method('generateResponse')
       ->willThrowException(new \RuntimeException('Provider unavailable'));
 

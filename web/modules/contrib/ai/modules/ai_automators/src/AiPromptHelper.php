@@ -74,16 +74,22 @@ class AiPromptHelper {
    *   The prompt.
    * @var \Drupal\Core\Entity\ContentEntityInterface $entity
    *   The entity.
+   * @var array $automatorTokens
+   *   Optional automator type tokens (e.g., taxonomy term lists) to pass as
+   *   [ai_automator:*] token replacements.
    *
    * @return string
    *   The rendered prompt.
    */
-  public function renderTokenPrompt($prompt, ContentEntityInterface $entity) {
-    // Get variables.
-    return $this->token->replace($prompt, [
+  public function renderTokenPrompt($prompt, ContentEntityInterface $entity, array $automatorTokens = []) {
+    $data = [
       $this->getEntityTokenType($entity->getEntityTypeId()) => $entity,
       'user' => $this->currentUser,
-    ], ['clear' => TRUE]);
+    ];
+    if (!empty($automatorTokens)) {
+      $data['ai_automator'] = $automatorTokens;
+    }
+    return $this->token->replace($prompt, $data, ['clear' => TRUE]);
   }
 
   /**

@@ -9,6 +9,7 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\ai_automators\PluginInterfaces\AiAutomatorTypeInterface;
 use Drupal\ai_automators\Traits\FileHelperTrait;
 use Drupal\ai_automators\Traits\GeneralHelperTrait;
+use Drupal\ai_automators\Traits\HtmlDecodeTrait;
 
 /**
  * This is a base class for all rule helpers.
@@ -17,6 +18,7 @@ abstract class ExternalBase implements AiAutomatorTypeInterface {
 
   use FileHelperTrait;
   use GeneralHelperTrait;
+  use HtmlDecodeTrait;
   use StringTranslationTrait;
 
   /**
@@ -111,7 +113,7 @@ abstract class ExternalBase implements AiAutomatorTypeInterface {
   public function generateTokens(ContentEntityInterface $entity, FieldDefinitionInterface $fieldDefinition, array $automatorConfig, $delta = 0) {
     $values = $entity->get($automatorConfig['base_field'])->getValue();
     return [
-      'context' => strip_tags($values[$delta]['value'] ?? ''),
+      'context' => $this->stripTagsAndDecode($values[$delta]['value'] ?? ''),
       'raw_context' => $values[$delta]['value'] ?? '',
       'max_amount' => $fieldDefinition->getFieldStorageDefinition()->getCardinality() == -1 ? '' : $fieldDefinition->getFieldStorageDefinition()->getCardinality(),
     ];

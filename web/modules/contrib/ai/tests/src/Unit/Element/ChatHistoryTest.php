@@ -5,6 +5,8 @@ namespace Drupal\Tests\ai\Unit\Element;
 use Drupal\ai\Element\ChatHistory;
 use Drupal\Core\Form\FormState;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for the chat_history form element.
@@ -12,6 +14,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\Element\ChatHistory
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Element\ChatHistory::class)]
 class ChatHistoryTest extends TestCase {
 
   /**

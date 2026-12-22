@@ -9,6 +9,9 @@ use Drupal\ai\Guardrail\AiGuardrailInterface;
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Plugin\PluginFormInterface;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that guardrail plugins survive form cache serialization.
@@ -30,6 +33,10 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @runTestsInSeparateProcesses
  */
+#[Group('ai')]
+#[Group('3586620')]
+#[CoversClass(\Drupal\ai\Guardrail\AiGuardrailPluginBase::class)]
+#[RunTestsInSeparateProcesses]
 class GuardrailSerializationKernelTest extends KernelTestBase {
 
   /**

@@ -7,6 +7,8 @@ namespace Drupal\Tests\ai\Kernel\OperationType\ImageToImage;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\OperationType\GenericType\ImageFile;
 use Drupal\ai\OperationType\ImageToImage\ImageToImageInput;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * This tests the Image to Image calling.
@@ -15,6 +17,8 @@ use Drupal\ai\OperationType\ImageToImage\ImageToImageInput;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class ImageToImageInterfaceTest extends KernelTestBase {
 
   /**

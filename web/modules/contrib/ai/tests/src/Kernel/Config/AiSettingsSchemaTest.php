@@ -8,6 +8,8 @@ use Drupal\ai\Form\AiSettingsForm;
 use Drupal\Core\Form\FormState;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\SchemaCheckTestTrait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests ai.settings schema coverage.
@@ -16,6 +18,8 @@ use Drupal\Tests\SchemaCheckTestTrait;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class AiSettingsSchemaTest extends KernelTestBase {
 
   use SchemaCheckTestTrait;

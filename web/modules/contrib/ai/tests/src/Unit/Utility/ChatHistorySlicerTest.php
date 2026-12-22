@@ -8,6 +8,10 @@ use Drupal\Tests\UnitTestCase;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\Tools\ToolsFunctionOutput;
 use Drupal\ai\Utility\ChatHistorySlicer;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests slicing chat histories without breaking tool call pairs.
@@ -15,6 +19,12 @@ use Drupal\ai\Utility\ChatHistorySlicer;
  * @coversDefaultClass \Drupal\ai\Utility\ChatHistorySlicer
  * @group ai
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Utility\ChatHistorySlicer::class, 'sliceLastToolLoops')]
+#[CoversMethod(\Drupal\ai\Utility\ChatHistorySlicer::class, 'hasToolCalls')]
+#[CoversMethod(\Drupal\ai\Utility\ChatHistorySlicer::class, 'isStandalone')]
+#[CoversMethod(\Drupal\ai\Utility\ChatHistorySlicer::class, 'groupIntoBlocks')]
+#[CoversMethod(\Drupal\ai\Utility\ChatHistorySlicer::class, 'sliceWithSummary')]
 class ChatHistorySlicerTest extends UnitTestCase {
 
   /**
@@ -22,6 +32,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::sliceLastToolLoops
    */
+  #[Test]
   public function testEmptyResults(): void {
     $history = [
       new ChatMessage('user', 'Hello'),
@@ -37,6 +48,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::sliceLastToolLoops
    */
+  #[Test]
   public function testHistoryWithoutToolCalls(): void {
     $history = [];
     for ($i = 0; $i < 6; $i++) {
@@ -51,6 +63,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::sliceLastToolLoops
    */
+  #[Test]
   public function testParallelToolCallsAreKeptTogether(): void {
     $user = new ChatMessage('user', 'Create three articles.');
     $call = self::toolCall(['call_1', 'call_2']);
@@ -69,6 +82,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::sliceLastToolLoops
    */
+  #[Test]
   public function testUnansweredToolCallIsDropped(): void {
     $call = self::toolCall(['call_1']);
     $result = self::toolResult('call_1');
@@ -88,6 +102,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::sliceLastToolLoops
    */
+  #[Test]
   public function testPartlyAnsweredToolCallIsDropped(): void {
     $text = new ChatMessage('assistant', 'Working on it.');
     $call = self::toolCall(['call_1', 'call_2']);
@@ -101,6 +116,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::sliceLastToolLoops
    */
+  #[Test]
   public function testOrphanedToolResultIsDropped(): void {
     $assistant = new ChatMessage('assistant', 'Done.');
     $user = new ChatMessage('user', 'Thanks');
@@ -114,6 +130,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::sliceLastToolLoops
    */
+  #[Test]
   public function testToolResultWithoutToolId(): void {
     $call = self::toolCall(['call_1']);
     $result = self::toolResult('');
@@ -128,6 +145,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    * @covers ::hasToolCalls
    * @covers ::isStandalone
    */
+  #[Test]
   public function testEmptyToolsArrayIsNotTreatedAsToolCall(): void {
     $message = new ChatMessage('assistant', 'No tools used.');
     $message->setTools([]);
@@ -142,6 +160,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::groupIntoBlocks
    */
+  #[Test]
   public function testHybridToolMessageIsDropped(): void {
     $user = new ChatMessage('user', 'Go');
     $call = self::toolCall(['call_1']);
@@ -158,6 +177,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::sliceLastToolLoops
    */
+  #[Test]
   public function testMessageInBetweenClosesTheLoop(): void {
     $user = new ChatMessage('user', 'And now the second one.');
     $second_call = self::toolCall(['call_2']);
@@ -181,6 +201,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::sliceWithSummary
    */
+  #[Test]
   public function testSliceWithSummary(): void {
     $user = new ChatMessage('user', 'Create three articles.');
     $call = self::toolCall(['call_1', 'call_2']);
@@ -201,6 +222,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::sliceWithSummary
    */
+  #[Test]
   public function testSliceWithSummaryDoesNotRepeatTheFirstMessage(): void {
     $user = new ChatMessage('user', 'Hello');
     $assistant = new ChatMessage('assistant', 'Hi there');
@@ -217,6 +239,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    *
    * @covers ::sliceWithSummary
    */
+  #[Test]
   public function testSliceWithSummarySkipsToolCallingFirstMessage(): void {
     $call = self::toolCall(['call_1']);
     $result = self::toolResult('call_1');
@@ -241,6 +264,7 @@ class ChatHistorySlicerTest extends UnitTestCase {
    * @covers ::sliceLastToolLoops
    * @covers ::sliceWithSummary
    */
+  #[DataProvider('historyProvider')]
   public function testToolCallsAreAlwaysPaired(array $history): void {
     $summary = new ChatMessage('assistant', '<SummaryOfConversation></SummaryOfConversation>');
     foreach (range(0, count($history) + 2) as $loops) {

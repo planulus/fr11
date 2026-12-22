@@ -5,6 +5,8 @@ namespace Drupal\Tests\entity\Functional;
 use Drupal\entity_module_test\Entity\EnhancedEntity;
 use Drupal\Tests\block\Traits\BlockCreationTrait;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the revision route access check.
@@ -15,6 +17,8 @@ use Drupal\Tests\BrowserTestBase;
  *
  * @preserveGlobalState disabled
  */
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class RevisionRouteAccessTest extends BrowserTestBase {
 
   use BlockCreationTrait;

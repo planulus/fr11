@@ -37,4 +37,4 @@ The following files define the methods available when doing a text-to-speech cal
 * [TextToSpeechOutput.php](https://git.drupalcode.org/project/ai/-/blob/1.0.x/src/OperationType/TextToSpeech/TextToSpeechOutput.php?ref_type=heads)
 
 ### Text-To-Speech Explorer
-If you install the AI API Explorer, you can go `configuration > AI > AI API Explorer > Text-To-Speech Generation Explorer` under `/admin/config/ai/explorers/ai-text-to-speech` to test out different calls and see the code that you need for it.
+If you install the AI API Explorer, you can go to `Configuration > AI > AI API Explorers > Text to Speech Explorer` at `/admin/config/ai/explorers/text_to_speech_generator` to try out calls and copy the code for them.

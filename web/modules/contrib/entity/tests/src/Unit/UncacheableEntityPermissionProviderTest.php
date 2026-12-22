@@ -6,15 +6,22 @@ use Drupal\Core\Entity\ContentEntityTypeInterface;
 use Drupal\Core\Entity\EntityPublishedInterface;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
-use Drupal\entity\UncacheableEntityPermissionProvider;
 use Drupal\Tests\UnitTestCase;
+use Drupal\entity\UncacheableEntityPermissionProvider;
 use Drupal\user\EntityOwnerInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\Prophet;
 
 /**
  * @coversDefaultClass \Drupal\entity\UncacheableEntityPermissionProvider
  * @group entity
  */
+#[CoversClass(UncacheableEntityPermissionProvider::class)]
+#[CoversMethod(UncacheableEntityPermissionProvider::class, 'buildPermissions')]
+#[Group('entity')]
 class UncacheableEntityPermissionProviderTest extends UnitTestCase {
 
   /**
@@ -50,6 +57,7 @@ class UncacheableEntityPermissionProviderTest extends UnitTestCase {
    *
    * @dataProvider entityTypeProvider
    */
+  #[DataProvider('entityTypeProvider')]
   public function testBuildPermissions(EntityTypeInterface $entity_type, array $expected_permissions) {
     $permissions = $this->permissionProvider->buildPermissions($entity_type);
     $this->assertEquals(array_keys($expected_permissions), array_keys($permissions));
@@ -191,6 +199,7 @@ class UncacheableEntityPermissionProviderTest extends UnitTestCase {
       'administer pink_entity' => 'Administer pink entities',
       'access pink_entity overview' => 'Access the pink entities overview page',
       'view own unpublished pink_entity' => 'View own unpublished pink entities',
+      'view any unpublished pink_entity' => 'View any unpublished pink entities',
       'create third pink_entity' => 'Third: Create pink entities',
       'update any third pink_entity' => 'Third: Update any pink entity',
       'update own third pink_entity' => 'Third: Update own pink entities',

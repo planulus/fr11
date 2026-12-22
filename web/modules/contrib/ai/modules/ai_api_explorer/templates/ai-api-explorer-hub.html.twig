@@ -1,0 +1,86 @@
+{#
+/**
+ * @file
+ * The list of AI API Explorers.
+ *
+ * Available variables:
+ * - intro: What the explorers are for.
+ * - actions: Page actions, such as Manage providers.
+ * - failures: Notices for providers that failed to load.
+ * - groups: Groups with an id, a label and items. Each item has an id,
+ *   title, description, url, ready, broken, providers, warning, icon and
+ *   search. Broken explorers could not be loaded and have no URL.
+ * - ready_count: How many explorers can run.
+ * - missing_count: How many explorers need a provider.
+ * - total: How many explorers there are.
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="aie aie-hub" data-aie-hub>
+  <div class="aie-intro">
+    <p class="aie-intro__text">{{ intro }}</p>
+    {% if actions %}
+      <div class="aie-intro__actions">{{ actions }}</div>
+    {% endif %}
+  </div>
+
+  <div class="aie-hub__toolbar">
+    <label class="aie-hub__search">
+      <span class="aie-sr">{{ 'Search explorers'|t }}</span>
+      {{ icon('ai_api_explorer', 'search', {size: 16}) }}
+      <input type="search" placeholder="{{ 'Search explorers or providers'|t }}" data-aie-hub-search>
+    </label>
+    <div class="aie-hub__filters" role="group" aria-label="{{ 'Filter by type'|t }}">
+      <button type="button" class="aie-hub__filter" aria-pressed="true" data-aie-hub-filter="all">{{ 'All'|t }}<span class="aie-count">{{ total }}</span></button>
+      {% for group in groups %}
+        <button type="button" class="aie-hub__filter" aria-pressed="false" data-aie-hub-filter="{{ group.id }}">{{ group.label }}<span class="aie-count">{{ group.items|length }}</span></button>
+      {% endfor %}
+    </div>
+    <label class="aie-hub__ready">
+      <input type="checkbox" data-aie-hub-ready>
+      <span>{{ 'Only ready to use'|t }}</span>
+    </label>
+  </div>
+
+  <p class="aie-hub__summary">
+    <span><span class="aie-dot aie-dot--ok"></span>{% trans %}1 ready to use{% plural ready_count %}{{ ready_count }} ready to use{% endtrans %}</span>
+    {% if missing_count %}
+      <span><span class="aie-dot"></span>{% trans %}1 needs a provider{% plural missing_count %}{{ missing_count }} need a provider{% endtrans %}</span>
+    {% endif %}
+  </p>
+
+  {{ failures }}
+
+  {% for group in groups %}
+    <section class="aie-hub__group" aria-labelledby="aie-hub-{{ group.id }}" data-aie-hub-group="{{ group.id }}">
+      <h2 class="aie-hub__group-title" id="aie-hub-{{ group.id }}">{{ group.label }}<span class="aie-count" data-aie-hub-count>{{ group.items|length }}</span></h2>
+      <div class="aie-hub__grid">
+        {% for item in group.items %}
+          {% set card_tag = item.broken ? 'div' : 'a' %}
+          <{{ card_tag }} class="aie-hub__card{{ item.ready ? '' : ' aie-hub__card--off' }}{{ item.broken ? ' aie-hub__card--broken' : '' }}"{% if item.url %} href="{{ item.url }}"{% endif %} data-aie-hub-card data-ready="{{ item.ready ? '1' : '0' }}" data-search="{{ item.search }}">
+            <span class="aie-hub__icon">{{ item.icon }}</span>
+            <span class="aie-hub__body">
+              <span class="aie-hub__title">{{ item.title }}</span>
+              <span class="aie-hub__desc">{{ item.description }}</span>
+            </span>
+            <span class="aie-hub__foot">
+              {% if item.broken %}
+                <span class="aie-hub__providers aie-hub__providers--none">{{ 'Could not load'|t }}</span>
+              {% elseif item.ready %}
+                <span class="aie-hub__providers"><span class="aie-dot aie-dot--ok"></span>{{ item.providers ?: 'Ready'|t }}</span>
+              {% else %}
+                <span class="aie-hub__providers aie-hub__providers--none">{{ 'No provider yet'|t }} · <span class="aie-hub__link">{{ 'Set up'|t }}</span></span>
+              {% endif %}
+              {% if item.warning %}
+                <span class="aie-hub__warning">{{ icon('ai_api_explorer', 'warning', {size: 14}) }}{{ item.warning }}</span>
+              {% endif %}
+            </span>
+          </{{ card_tag }}>
+        {% endfor %}
+      </div>
+    </section>
+  {% endfor %}
+
+  <p class="aie-empty" data-aie-hub-empty hidden>{{ 'No explorers match your filters.'|t }}</p>
+</div>

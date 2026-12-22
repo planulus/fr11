@@ -6,6 +6,7 @@ namespace Drupal\Tests\ai_chatbot\Functional;
 
 use Drupal\Tests\BrowserTestBase;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the toolbar chatbot gate honours placement, access and cache tags.
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai_chatbot
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_chatbot')]
 class ToolbarChatbotGateTest extends BrowserTestBase {
 
   /**
@@ -51,6 +53,11 @@ class ToolbarChatbotGateTest extends BrowserTestBase {
    * {@inheritdoc}
    */
   protected function setUp(): void {
+    // Drupal 12 removed the Toolbar module from core. It is a contrib project
+    // now, so skip when it is not in the codebase.
+    if (!class_exists('Drupal\\toolbar\\Element\\Toolbar')) {
+      $this->markTestSkipped('This test needs the Toolbar module.');
+    }
     parent::setUp();
 
     // A working assistant: an explicit provider/model pair means
@@ -96,30 +103,24 @@ class ToolbarChatbotGateTest extends BrowserTestBase {
     // library and the toolbar button are all delivered.
     $this->drupalLogin($this->chatUser);
     $this->drupalGet('<front>');
-    $this->assertSession()->statusCodeEquals(200);
-    $this->assertSession()->responseContains('js/toolbar-chatbot-early.js');
-    $this->assertSession()->responseContains('button--ai-chatbot');
+    $this->assertToolbarDelivered();
 
-    // Request the page again so it is served from the dynamic page cache
-    // before the configuration changes; a wrong or hand-built cache tag
-    // would keep serving the toolbar assets after the change below.
+    // Check delivery stays consistent on a repeated request before changing
+    // the block configuration. The chatbot block makes this page uncacheable.
     $this->drupalGet('<front>');
-    $this->assertSession()->responseContains('js/toolbar-chatbot-early.js');
+    $this->assertToolbarDelivered();
 
     // Move the block away from the toolbar placement.
     $block->set('settings', ['placement' => 'bottom_right'] + $block->get('settings'))->save();
 
-    // Toolbar-specific delivery must stop, and must stop despite the cached
-    // page: the block config change has to invalidate the cached response.
+    // Toolbar-specific delivery must stop after the configuration changes.
     $this->drupalGet('<front>');
-    $this->assertSession()->statusCodeEquals(200);
-    $this->assertSession()->responseNotContains('js/toolbar-chatbot-early.js');
-    $this->assertSession()->responseNotContains('button--ai-chatbot');
+    $this->assertToolbarNotDelivered();
 
     // Moving it back restores delivery.
     $block->set('settings', ['placement' => 'toolbar'] + $block->get('settings'))->save();
     $this->drupalGet('<front>');
-    $this->assertSession()->responseContains('js/toolbar-chatbot-early.js');
+    $this->assertToolbarDelivered();
   }
 
   /**
@@ -134,12 +135,15 @@ class ToolbarChatbotGateTest extends BrowserTestBase {
 
     $this->drupalLogin($this->chatUser);
     $this->drupalGet('<front>');
-    $this->assertSession()->responseContains('js/toolbar-chatbot-early.js');
+    $this->assertToolbarDelivered();
+
+    // Check a repeated request before disabling the block.
+    $this->drupalGet('<front>');
+    $this->assertToolbarDelivered();
 
     $block->disable()->save();
     $this->drupalGet('<front>');
-    $this->assertSession()->responseNotContains('js/toolbar-chatbot-early.js');
-    $this->assertSession()->responseNotContains('button--ai-chatbot');
+    $this->assertToolbarNotDelivered();
   }
 
   /**
@@ -155,9 +159,7 @@ class ToolbarChatbotGateTest extends BrowserTestBase {
     $viewer = $this->drupalCreateUser(['access toolbar']);
     $this->drupalLogin($viewer);
     $this->drupalGet('<front>');
-    $this->assertSession()->statusCodeEquals(200);
-    $this->assertSession()->responseNotContains('js/toolbar-chatbot-early.js');
-    $this->assertSession()->responseNotContains('button--ai-chatbot');
+    $this->assertToolbarNotDelivered();
   }
 
   /**
@@ -172,9 +174,31 @@ class ToolbarChatbotGateTest extends BrowserTestBase {
 
     $this->drupalLogin($this->chatUser);
     $this->drupalGet('<front>');
-    $this->assertSession()->statusCodeEquals(200);
-    $this->assertSession()->responseNotContains('js/toolbar-chatbot-early.js');
-    $this->assertSession()->responseNotContains('button--ai-chatbot');
+    $this->assertToolbarNotDelivered();
+  }
+
+  /**
+   * Asserts both toolbar scripts and the button are delivered.
+   */
+  private function assertToolbarDelivered(): void {
+    $assert = $this->assertSession();
+    $assert->statusCodeEquals(200);
+    $early_script = 'head script[src*="js/toolbar-chatbot-early.js"]';
+    $assert->elementsCount('css', $early_script, 1);
+    $assert->elementExists('css', 'script[src*="js/toolbar-chatbot.js"]');
+    $assert->elementExists('css', 'button.button--ai-chatbot');
+    $this->assertSame($this->defaultTheme, $this->getDrupalSettings()['theme']);
+  }
+
+  /**
+   * Asserts the early toolbar script and button are not delivered.
+   */
+  private function assertToolbarNotDelivered(): void {
+    $assert = $this->assertSession();
+    $assert->statusCodeEquals(200);
+    $assert->elementNotExists('css', 'script[src*="js/toolbar-chatbot-early.js"]');
+    $assert->elementNotExists('css', 'button.button--ai-chatbot');
+    $this->assertSame($this->defaultTheme, $this->getDrupalSettings()['theme']);
   }
 
 }

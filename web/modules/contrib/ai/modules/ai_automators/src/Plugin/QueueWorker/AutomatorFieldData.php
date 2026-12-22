@@ -9,6 +9,7 @@ use Drupal\ai_automators\Exceptions\AiAutomatorResponseErrorException;
 use Drupal\ai_automators\Exceptions\AiAutomatorRuleNotFoundException;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Entity\TranslatableInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Queue\Attribute\QueueWorker;
@@ -183,6 +184,19 @@ class AutomatorFieldData extends QueueWorkerBase implements ContainerFactoryPlug
           '%id' => $data['entity_id'],
         ]);
         return;
+      }
+      // Process the translation that was saved. Items queued before the
+      // langcode was stored process the original.
+      if (isset($data['langcode']) && $newEntity instanceof TranslatableInterface && $newEntity->language()->getId() !== $data['langcode']) {
+        if (!$newEntity->hasTranslation($data['langcode'])) {
+          $this->loggerFactory->get('ai_automator')->warning('The %langcode translation of entity %entity_type with id %id was not found', [
+            '%langcode' => $data['langcode'],
+            '%entity_type' => $data['entity_type'],
+            '%id' => $data['entity_id'],
+          ]);
+          return;
+        }
+        $newEntity = $newEntity->getTranslation($data['langcode']);
       }
       $entity = $this->aiRunner->generateResponse($newEntity, $data['fieldDefinition'], $data['automatorConfig']);
       // Turn off the hook.

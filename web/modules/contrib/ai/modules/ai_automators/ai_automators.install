@@ -7,57 +7,6 @@
 
 use Drupal\ai_automators\AiAutomatorStatusField;
 use Drupal\Core\Site\Settings;
-use Drupal\Core\Url;
-use Drupal\user\Entity\Role;
-
-/**
- * Implements hook_requirements().
- */
-function ai_automators_requirements($phase): array {
-  if ($phase !== 'runtime') {
-    return [];
-  }
-
-  $title = t('AI Automators fallback user');
-  $args = [':url' => Url::fromRoute('ai_automators.settings')->toString()];
-  $uid = \Drupal::service('ai_automator.fallback_user')->getUid();
-  if (!$uid) {
-    return [
-      'ai_automators_fallback_user' => [
-        'title' => $title,
-        'value' => t('Anonymous'),
-        'description' => t('Automators for content saved without a logged-in user, for example from cron or drush, run as anonymous. Choose a <a href=":url">fallback user</a>: a dedicated account with only the text formats that content should get, not an administrator.', $args),
-        'severity' => REQUIREMENT_WARNING,
-      ],
-    ];
-  }
-
-  /** @var \Drupal\user\UserInterface|null $account */
-  $account = \Drupal::entityTypeManager()->getStorage('user')->load($uid);
-  if (!$account || !$account->isActive()) {
-    return [
-      'ai_automators_fallback_user' => [
-        'title' => $title,
-        'value' => t('Missing or blocked'),
-        'description' => t('The <a href=":url">fallback user</a> is missing or blocked, so automators without a logged-in user run as anonymous.', $args),
-        'severity' => REQUIREMENT_WARNING,
-      ],
-    ];
-  }
-
-  $is_admin = (int) $account->id() === 1;
-  foreach (Role::loadMultiple($account->getRoles(TRUE)) as $role) {
-    $is_admin = $is_admin || $role->isAdmin();
-  }
-  return [
-    'ai_automators_fallback_user' => [
-      'title' => $title,
-      'value' => $account->getDisplayName(),
-      'description' => $is_admin ? t('The <a href=":url">fallback user</a> is an administrator. Output for any content saved without a logged-in user, whoever wrote it, can be stored in formats such as Full HTML. Choose a dedicated account with fewer rights.', $args) : NULL,
-      'severity' => $is_admin ? REQUIREMENT_WARNING : REQUIREMENT_OK,
-    ],
-  ];
-}
 
 /**
  * Implements hook_install().
@@ -139,4 +88,28 @@ function ai_automators_update_15001(): void {
   \Drupal::configFactory()->getEditable('ai_automators.settings')->set('queue_cron_items', 1)->save();
 
   \Drupal::messenger()->addStatus(t('AI Automators now processes queued field jobs via a custom hook_cron() instead of the built-in QueueWorker cron runner. Existing sites have been set to process 1 item per cron run; change this at Administration » Configuration » AI » AI Automators (/admin/config/ai/ai-automators/settings). Note that one queue item roughly equals one second, but fast Automators (for example regex) can run in milliseconds, so raising the limit may be worthwhile. If you use Ultimate Cron, disable any existing rule targeting the <em>ai_automator_field_modifier</em> queue worker and create a new rule for the <em>ai_automators_cron</em> hook instead.'));
+}
+
+/**
+ * Record the providing module of each configured Automator rule.
+ */
+function ai_automators_update_15002(): void {
+  $config_factory = \Drupal::configFactory();
+  $manager = \Drupal::service('plugin.manager.ai_automator');
+  foreach ($config_factory->listAll('ai_automators.ai_automator.') as $name) {
+    $config = $config_factory->getEditable($name);
+    $rule = $config->get('rule');
+    $definition = is_string($rule) ? $manager->getDefinition($rule, FALSE) : NULL;
+    // Preserve unresolved rules and their dependencies for later repair.
+    if (empty($definition['provider']) || in_array($definition['provider'], ['ai_automators', 'core'], TRUE)) {
+      // The entity's own provider and Core are implicit dependencies.
+      continue;
+    }
+    $modules = $config->get('dependencies.module') ?? [];
+    if (!in_array($definition['provider'], $modules, TRUE)) {
+      $modules[] = $definition['provider'];
+      sort($modules);
+      $config->set('dependencies.module', $modules)->save();
+    }
+  }
 }

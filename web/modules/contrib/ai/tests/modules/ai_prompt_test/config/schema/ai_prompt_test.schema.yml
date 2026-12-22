@@ -5,3 +5,9 @@ ai_prompt_test.settings:
     my_prompt_value:
       type: string
       label: 'My Prompt Value'
+    tags_prompt:
+      type: string
+      label: 'Tags prompt'
+    vocabulary_prompt:
+      type: string
+      label: 'Vocabulary prompt'

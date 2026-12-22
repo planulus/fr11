@@ -5,6 +5,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\TextClassification;
 use Drupal\ai\OperationType\TextClassification\TextClassificationItem;
 use Drupal\ai\OperationType\TextClassification\TextClassificationOutput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the output functions function works.
@@ -12,6 +14,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\TextClassification\TextClassificationOutput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\TextClassification\TextClassificationOutput::class)]
 class TextClassificationOutputTest extends TestCase {
 
   /**

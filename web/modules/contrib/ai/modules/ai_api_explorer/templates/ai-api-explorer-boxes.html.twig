@@ -1,0 +1,40 @@
+{#
+/**
+ * @file
+ * Labelled boxes drawn on an image.
+ *
+ * Available variables:
+ * - id: The element ID.
+ * - url: The image URL.
+ * - alt: The alternative text.
+ * - ratio: The aspect ratio of the image.
+ * - boxes: Boxes with index, label, score_text, score, and left, top, w and
+ *   h in percent of the image.
+ * - labels: How many boxes each label has, keyed by label.
+ * - min_score: The starting minimum confidence, between 0 and 1.
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="aie-boxes-wrap" id="{{ id }}" data-aie-boxes>
+  <div class="aie-boxes__controls">
+    <div class="aie-boxes__labels" role="group" aria-label="{{ 'Labels'|t }}">
+      {% for label, count in labels %}
+        <button type="button" class="aie-boxes__label" aria-pressed="true" data-aie-box-label="{{ label }}">{{ label }}<span class="aie-count">{{ count }}</span></button>
+      {% endfor %}
+    </div>
+    <label class="aie-boxes__min">
+      <span>{{ 'Minimum confidence'|t }}</span>
+      <input type="range" min="0" max="100" value="{{ (min_score * 100)|round }}" data-aie-box-min>
+      <output data-aie-box-min-value>{{ min_score|number_format(2) }}</output>
+    </label>
+  </div>
+  <div class="aie-boxes" style="aspect-ratio: {{ ratio }}">
+    <img src="{{ url }}" alt="{{ alt }}">
+    {% for box in boxes %}
+      <span class="aie-bbox" data-aie-box data-label="{{ box.label }}" data-score="{{ box.score }}" style="left: {{ box.left }}%; top: {{ box.top }}%; width: {{ box.w }}%; height: {{ box.h }}%;">
+        <span class="aie-bbox__tag">{{ box.label }}{% if box.score_text %} {{ box.score_text }}{% endif %}</span>
+      </span>
+    {% endfor %}
+  </div>
+</div>

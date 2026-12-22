@@ -7,6 +7,10 @@ use Drupal\ai_search\Plugin\search_api\processor\DatabaseBoostByAiSearch;
 use Drupal\search_api\Query\ConditionGroupInterface;
 use Drupal\search_api\Query\ConditionInterface;
 use Drupal\search_api\Query\QueryInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests applyParentConditions() from BoostByAiSearchBase.
@@ -16,6 +20,9 @@ use Drupal\search_api\Query\QueryInterface;
  * @coversDefaultClass \Drupal\ai_search\Plugin\search_api\processor\BoostByAiSearchBase
  * @group ai_search
  */
+#[Group('ai_search')]
+#[CoversMethod(\Drupal\ai_search\Plugin\search_api\processor\BoostByAiSearchBase::class, 'applyParentConditions')]
+#[AllowMockObjectsWithoutExpectations]
 class BoostByAiSearchBaseTest extends UnitTestCase {
 
   /**
@@ -73,7 +80,7 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
    *   ConditionInterface or ConditionGroupInterface objects.
    */
   private function buildParentQuery(array $conditions): QueryInterface {
-    $condition_group = $this->createMock(ConditionGroupInterface::class);
+    $condition_group = $this->createStub(ConditionGroupInterface::class);
     $condition_group->method('getConditions')->willReturn($conditions);
 
     $parent_query = $this->createMock(QueryInterface::class);
@@ -84,6 +91,7 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
   /**
    * @covers ::applyParentConditions
    */
+  #[Test]
   public function testNoConditionsAddedWhenNoFieldsConfigured(): void {
     $this->setPassConditionsFields([]);
 
@@ -103,6 +111,7 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
   /**
    * @covers ::applyParentConditions
    */
+  #[Test]
   public function testMatchingConditionIsCopiedToAiQuery(): void {
     $this->setPassConditionsFields(['type' => 'type']);
 
@@ -125,6 +134,7 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
   /**
    * @covers ::applyParentConditions
    */
+  #[Test]
   public function testNonConfiguredFieldConditionIsIgnored(): void {
     $this->setPassConditionsFields(['type' => 'type']);
 
@@ -145,11 +155,12 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
   /**
    * @covers ::applyParentConditions
    */
+  #[Test]
   public function testEmptyNestedConditionGroupAddsNoConditions(): void {
     $this->setPassConditionsFields(['type' => 'type']);
 
     // A nested group with no children must not cause errors or add conditions.
-    $nested_group = $this->createMock(ConditionGroupInterface::class);
+    $nested_group = $this->createStub(ConditionGroupInterface::class);
     $nested_group->method('getConditions')->willReturn([]);
 
     $ai_query = $this->createMock(QueryInterface::class);
@@ -164,6 +175,7 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
   /**
    * @covers ::applyParentConditions
    */
+  #[Test]
   public function testMatchingConditionInNestedGroupIsCopied(): void {
     $this->setPassConditionsFields(['type' => 'type']);
 
@@ -172,7 +184,7 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
     $condition->method('getValue')->willReturn('article');
     $condition->method('getOperator')->willReturn('=');
 
-    $nested_group = $this->createMock(ConditionGroupInterface::class);
+    $nested_group = $this->createStub(ConditionGroupInterface::class);
     $nested_group->method('getConditions')->willReturn([$condition]);
 
     $ai_query = $this->createMock(QueryInterface::class);
@@ -189,6 +201,7 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
   /**
    * @covers ::applyParentConditions
    */
+  #[Test]
   public function testDeeplyNestedConditionIsCopied(): void {
     $this->setPassConditionsFields(['type' => 'type']);
 
@@ -198,10 +211,10 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
     $condition->method('getOperator')->willReturn('=');
 
     // Two levels of nesting: top-group → inner_group → condition.
-    $inner_group = $this->createMock(ConditionGroupInterface::class);
+    $inner_group = $this->createStub(ConditionGroupInterface::class);
     $inner_group->method('getConditions')->willReturn([$condition]);
 
-    $outer_group = $this->createMock(ConditionGroupInterface::class);
+    $outer_group = $this->createStub(ConditionGroupInterface::class);
     $outer_group->method('getConditions')->willReturn([$inner_group]);
 
     $ai_query = $this->createMock(QueryInterface::class);
@@ -218,10 +231,11 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
   /**
    * @covers ::applyParentConditions
    */
+  #[Test]
   public function testOnlyMatchingConditionsAmongMixedSetAreCopied(): void {
     $this->setPassConditionsFields(['type' => 'type', 'langcode' => 'langcode']);
 
-    $type_condition = $this->createMock(ConditionInterface::class);
+    $type_condition = $this->createStub(ConditionInterface::class);
     $type_condition->method('getField')->willReturn('type');
     $type_condition->method('getValue')->willReturn('article');
     $type_condition->method('getOperator')->willReturn('=');
@@ -231,7 +245,7 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
     $status_condition->method('getField')->willReturn('status');
     $status_condition->expects($this->never())->method('getValue');
 
-    $langcode_condition = $this->createMock(ConditionInterface::class);
+    $langcode_condition = $this->createStub(ConditionInterface::class);
     $langcode_condition->method('getField')->willReturn('langcode');
     $langcode_condition->method('getValue')->willReturn('en');
     $langcode_condition->method('getOperator')->willReturn('=');
@@ -242,7 +256,7 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
     $nested_condition->method('getField')->willReturn('status');
     $nested_condition->expects($this->never())->method('getValue');
 
-    $nested_group = $this->createMock(ConditionGroupInterface::class);
+    $nested_group = $this->createStub(ConditionGroupInterface::class);
     $nested_group->method('getConditions')->willReturn([$nested_condition]);
 
     $added = [];
@@ -273,23 +287,24 @@ class BoostByAiSearchBaseTest extends UnitTestCase {
   /**
    * @covers ::applyParentConditions
    */
+  #[Test]
   public function testMatchingConditionsFromMultipleNestedGroupsAreCopied(): void {
     $this->setPassConditionsFields(['type' => 'type', 'langcode' => 'langcode']);
 
-    $type_condition = $this->createMock(ConditionInterface::class);
+    $type_condition = $this->createStub(ConditionInterface::class);
     $type_condition->method('getField')->willReturn('type');
     $type_condition->method('getValue')->willReturn('article');
     $type_condition->method('getOperator')->willReturn('=');
 
-    $langcode_condition = $this->createMock(ConditionInterface::class);
+    $langcode_condition = $this->createStub(ConditionInterface::class);
     $langcode_condition->method('getField')->willReturn('langcode');
     $langcode_condition->method('getValue')->willReturn('en');
     $langcode_condition->method('getOperator')->willReturn('=');
 
-    $group_a = $this->createMock(ConditionGroupInterface::class);
+    $group_a = $this->createStub(ConditionGroupInterface::class);
     $group_a->method('getConditions')->willReturn([$type_condition]);
 
-    $group_b = $this->createMock(ConditionGroupInterface::class);
+    $group_b = $this->createStub(ConditionGroupInterface::class);
     $group_b->method('getConditions')->willReturn([$langcode_condition]);
 
     $added = [];

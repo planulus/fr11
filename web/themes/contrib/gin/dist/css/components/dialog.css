@@ -117,6 +117,7 @@
 
 .ui-dialog .ui-widget-content.ui-dialog-buttonpane .button.button--danger,
 .ui-dialog [data-drupal-selector*=-remove-form] .button.button--danger {
+  color: var(--gin-color-button-text);
   border-color: var(--gin-color-danger) !important;
   background-color: var(--gin-color-danger) !important;
 }
@@ -216,8 +217,8 @@ ul.paragraphs-add-dialog-list {
 }
 
 .ui-widget-overlay {
-  opacity: .9;
-  background: var(--gin-bg-layer2);
+  opacity: var(--gin-overlay-opacity, .9);
+  background: var(--gin-overlay-bg, var(--gin-bg-layer2));
 }
 
 .views-ui-dialog .views-offset-bottom {
@@ -269,6 +270,19 @@ ul.paragraphs-add-dialog-list {
 
 table.treetable tr.branch {
   background-color: transparent;
+}
+
+.gin--dark-mode table.treetable tr.branch {
+  background-color: var(--gin-bg-layer2);
+  color: var(--gin-color-text);
+}
+
+.gin--dark-mode table.treetable tr.branch td {
+  color: var(--gin-color-text);
+}
+
+.gin--dark-mode table.treetable tr.branch td a {
+  color: var(--gin-color-primary);
 }
 
 .ui-dialog .gin-layer-wrapper {

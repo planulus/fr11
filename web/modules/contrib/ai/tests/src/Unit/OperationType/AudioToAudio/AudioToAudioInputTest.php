@@ -5,6 +5,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\AudioToAudio;
 use Drupal\ai\OperationType\AudioToAudio\AudioToAudioInput;
 use Drupal\ai\OperationType\GenericType\AudioFile;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the input functions function works.
@@ -12,6 +14,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\AudioToAudio\AudioToAudioInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\AudioToAudio\AudioToAudioInput::class)]
 class AudioToAudioInputTest extends TestCase {
 
   /**

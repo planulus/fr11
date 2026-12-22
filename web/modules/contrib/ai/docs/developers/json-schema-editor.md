@@ -25,6 +25,33 @@ The element renders a hidden `<input>` that carries the form value, a fallback
 takes over when JS loads. The default value is automatically pretty-printed in
 the editor.
 
+## Create with AI
+
+Writing a JSON schema by hand is hard, and strict structured output adds its
+own rules. Set `#ai_generate` to offer a **Create with AI** button:
+
+```php
+$form['json_schema'] = [
+  '#type' => 'ai_json_schema',
+  '#title' => $this->t('JSON Schema'),
+  '#ai_generate' => TRUE,
+];
+```
+
+The button opens a dialog where the user describes the answer in plain words,
+and can start from the current schema, an example answer or the fields of a
+content type. The default chat model writes the schema, which the dialog shows
+as a list of fields and as JSON. The user can ask for changes, try again, and
+use the schema, which fills the field.
+
+Generated schemas follow the strict structured output rules: every object
+lists all its properties as required and allows no other properties, and
+fields that may be missing accept `null`. The
+`ai.json_schema_generator` service does the work and can be used on its own.
+
+The button only shows to users with the "Create JSON schemas with AI"
+permission. It is off by default, so existing forms are unchanged.
+
 ## Graceful fallback
 
 If JavaScript fails to load, the user still sees a plain `<textarea>` they can

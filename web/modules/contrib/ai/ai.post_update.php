@@ -55,7 +55,7 @@ function ai_post_update_13002(): void {
 function ai_post_update_14001() {
   $config = \Drupal::configFactory()->getEditable('ai.settings');
   if ($config->get('global_guardrails') === NULL) {
-    $config->set('global_guardrails', [])->save(TRUE);
+    $config->set('global_guardrails', [])->save();
   }
 }
 
@@ -101,6 +101,27 @@ function ai_post_update_15002(&$sandbox): void {
     }
     $settings['scan_all_user_messages'] = $settings['check_all_messages'];
     unset($settings['check_all_messages']);
+    $guardrail->set('guardrail_settings', $settings);
+    return TRUE;
+  };
+
+  $config_entity_updater->update($sandbox, 'ai_guardrail', $callback);
+}
+
+/**
+ * Add log_flagged_topics to existing Restrict to Topic guardrails.
+ */
+function ai_post_update_16001(&$sandbox): void {
+  $config_entity_updater = \Drupal::classResolver(ConfigEntityUpdater::class);
+  $callback = function (AiGuardrailEntityInterface $guardrail) {
+    if ($guardrail->get('guardrail') !== 'restrict_to_topic') {
+      return FALSE;
+    }
+    $settings = $guardrail->get('guardrail_settings') ?? [];
+    if (array_key_exists('log_flagged_topics', $settings)) {
+      return FALSE;
+    }
+    $settings['log_flagged_topics'] = FALSE;
     $guardrail->set('guardrail_settings', $settings);
     return TRUE;
   };

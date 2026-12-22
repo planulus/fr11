@@ -361,7 +361,8 @@ class AiPromptSubform {
       $form_state->setErrorByName($base_name . 'prompt', $this->t('Please enter a prompt text.'));
     }
 
-    if (isset($this->aiPromptType) && $variables = $this->aiPromptType->getVariables()) {
+    $prompt_type = $this->getPromptTypeFromForm($form);
+    if ($prompt_type instanceof AiPromptTypeInterface && $variables = $prompt_type->getVariables()) {
       foreach ($variables as $variable) {
         $full_name = '{' . $variable['name'] . '}';
         if ($variable['required'] && !str_contains($values['prompt'], $full_name)) {
@@ -372,7 +373,7 @@ class AiPromptSubform {
       }
     }
 
-    if (isset($this->aiPromptType) && $tokens = $this->aiPromptType->getTokens()) {
+    if ($prompt_type instanceof AiPromptTypeInterface && $tokens = $prompt_type->getTokens()) {
       foreach ($tokens as $token) {
         $full_name = '{' . $token['name'] . '}';
         if ($token['required'] && !str_contains($values['prompt'], $full_name)) {
@@ -382,6 +383,34 @@ class AiPromptSubform {
         }
       }
     }
+  }
+
+  /**
+   * Loads the prompt type attached to the specific inline subform.
+   *
+   * The ai_prompt form element can appear multiple times on the same parent
+   * form. During inline prompt validation, use the prompt type from the
+   * currently validated subform instead of the mutable service property, which
+   * may have been set while building another ai_prompt element.
+   *
+   * @param array $form
+   *   The inline AI Prompt subform.
+   *
+   * @return \Drupal\ai\Entity\AiPromptTypeInterface|null
+   *   The prompt type for the current subform, or NULL when it cannot be
+   *   resolved.
+   */
+  protected function getPromptTypeFromForm(array $form): ?AiPromptTypeInterface {
+    $prompt_type_id = $form['id']['#attributes']['data-prompt-type'] ?? NULL;
+    if (!$prompt_type_id) {
+      return NULL;
+    }
+
+    $prompt_type = $this->entityTypeManager
+      ->getStorage('ai_prompt_type')
+      ->load($prompt_type_id);
+
+    return $prompt_type instanceof AiPromptTypeInterface ? $prompt_type : NULL;
   }
 
   /**

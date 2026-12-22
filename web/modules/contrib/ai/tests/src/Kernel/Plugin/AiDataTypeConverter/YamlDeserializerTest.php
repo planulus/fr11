@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Drupal\Tests\ai\Kernel\Plugin\AiDataTypeConverter;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\Yaml\Yaml;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * This tests yaml converter.
@@ -14,6 +16,8 @@ use Symfony\Component\Yaml\Yaml;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class YamlDeserializerTest extends KernelTestBase {
 
   /**

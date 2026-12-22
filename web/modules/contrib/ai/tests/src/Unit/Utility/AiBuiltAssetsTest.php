@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Drupal\Tests\ai\Unit\Utility;
 
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the AI module's built front-end UI assets are present.
  *
  * @group ai
  */
+#[Group('ai')]
 class AiBuiltAssetsTest extends UnitTestCase {
 
   /**
@@ -34,6 +37,7 @@ class AiBuiltAssetsTest extends UnitTestCase {
    *
    * @dataProvider providerAssets
    */
+  #[DataProvider('providerAssets')]
   public function testAssetsAvailable(string $relative_path, string $build_dir): void {
     $path = __DIR__ . '/../../../../' . $relative_path;
     $this->assertFileExists($path, sprintf(

@@ -4,7 +4,11 @@ namespace Drupal\Tests\entity\Kernel\QueryAccess;
 
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Render\RenderContext;
+use Drupal\entity\QueryAccess\EventOnlyQueryAccessHandler;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the generic query access handler.
@@ -12,6 +16,9 @@ use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
  * @coversDefaultClass \Drupal\entity\QueryAccess\EventOnlyQueryAccessHandler
  * @group entity
  */
+#[CoversClass(EventOnlyQueryAccessHandler::class)]
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class EventOnlyQueryAccessHandlerTest extends EntityKernelTestBase {
 
   /**

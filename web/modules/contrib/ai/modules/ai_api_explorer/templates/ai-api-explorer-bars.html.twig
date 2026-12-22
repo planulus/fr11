@@ -1,0 +1,24 @@
+{#
+/**
+ * @file
+ * Labelled score bars.
+ *
+ * Available variables:
+ * - items: Bars, each with label, percent, display and classes.
+ * - foot: Text below the bars.
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="aie-bars">
+  {% for item in items %}
+    <div class="{{ item.classes }}">
+      <span class="aie-bar__label" title="{{ item.label }}">{{ item.label }}</span>
+      <span class="aie-bar__track" role="img" aria-label="{{ item.label }}: {{ item.display }}"><span class="aie-bar__fill" style="width: {{ item.percent }}%"></span></span>
+      <span class="aie-bar__value">{{ item.display }}</span>
+    </div>
+  {% endfor %}
+</div>
+{% if foot %}
+  <div class="aie-bars__foot">{{ foot }}</div>
+{% endif %}

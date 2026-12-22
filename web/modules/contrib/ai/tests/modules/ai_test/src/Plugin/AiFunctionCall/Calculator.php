@@ -37,7 +37,7 @@ class Calculator extends FunctionCallBase implements ExecutableFunctionCallInter
   /**
    * {@inheritdoc}
    */
-  public function execute() {
+  public function execute(?object $object = NULL) {
     // Do not use eval to evaluate the expression.
     $tokens = preg_split('/([\+\-\*\/\(\)])/u', $this->getContextValue('expression'), -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
     $precedence = ['+' => 1, '-' => 1, '*' => 2, '/' => 2];

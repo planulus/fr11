@@ -15,6 +15,7 @@ use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\Service\HostnameFilter;
 use Drupal\ai_test\Mock\MockIterator;
 use Drupal\ai_test\Mock\MockStreamedChatIterator;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -23,6 +24,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  * @group ai
  * @covers \Drupal\ai\OperationType\Chat\StreamedChatMessageIterator
  */
+#[Group('ai')]
 class StreamedStructuredJsonFilterTest extends UnitTestCase {
 
   /**
@@ -37,9 +39,9 @@ class StreamedStructuredJsonFilterTest extends UnitTestCase {
    */
   protected function setUp(): void {
     parent::setUp();
-    $logger_factory = $this->createMock(LoggerChannelFactoryInterface::class);
-    $logger_factory->method('get')->willReturn($this->createMock(LoggerChannelInterface::class));
-    $this->filter = new HostnameFilter($logger_factory, $this->createMock(ConfigFactoryInterface::class));
+    $logger_factory = $this->createStub(LoggerChannelFactoryInterface::class);
+    $logger_factory->method('get')->willReturn($this->createStub(LoggerChannelInterface::class));
+    $this->filter = new HostnameFilter($logger_factory, $this->createStub(ConfigFactoryInterface::class));
     $this->filter->setAllowedDomains(['example.com']);
     $container = new ContainerBuilder();
     $container->set('ai.hostname_filter_service', $this->filter);
@@ -65,7 +67,7 @@ class StreamedStructuredJsonFilterTest extends UnitTestCase {
     }
     $message = new MockStreamedChatIterator(new MockIterator($chunks));
     $message->setInput($input);
-    $message->setEventDispatcher($this->createMock(EventDispatcherInterface::class));
+    $message->setEventDispatcher($this->createStub(EventDispatcherInterface::class));
 
     $output = '';
     foreach ($message as $part) {

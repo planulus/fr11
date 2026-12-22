@@ -12,6 +12,10 @@ use Drupal\ai\Event\PreGenerateResponseEvent;
 use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\StreamedChatMessageIteratorInterface;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests request metadata propagation through ProviderProxy::wrapperCall().
@@ -26,6 +30,10 @@ use Drupal\ai\OperationType\Chat\StreamedChatMessageIteratorInterface;
  *
  * @group ai
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Plugin\ProviderProxy::class, 'wrapperCall')]
+#[CoversMethod(\Drupal\ai\Plugin\ProviderProxy::class, 'attachStreamMetadata')]
+#[RunTestsInSeparateProcesses]
 class ProviderProxyRequestMetadataTest extends KernelTestBase {
 
   /**
@@ -82,6 +90,7 @@ class ProviderProxyRequestMetadataTest extends KernelTestBase {
    *
    * @covers ::wrapperCall
    */
+  #[Test]
   public function testMetadataSeededToPreEventAndCarriedToPostEvent(): void {
     $pre_metadata = NULL;
     $post_metadata = NULL;
@@ -120,6 +129,7 @@ class ProviderProxyRequestMetadataTest extends KernelTestBase {
    *
    * @covers ::wrapperCall
    */
+  #[Test]
   public function testNoMetadataWhenInputHasNone(): void {
     $pre_metadata = ['not-called'];
     $this->container->get('event_dispatcher')->addListener(
@@ -144,6 +154,7 @@ class ProviderProxyRequestMetadataTest extends KernelTestBase {
    * @covers ::wrapperCall
    * @covers ::attachStreamMetadata
    */
+  #[Test]
   public function testStreamedIteratorReceivesMetadata(): void {
     $provider = $this->container->get('ai.provider')->createInstance('echoai');
     $input = $this->getInputWithMetadata();
@@ -160,6 +171,7 @@ class ProviderProxyRequestMetadataTest extends KernelTestBase {
    *
    * @covers ::wrapperCall
    */
+  #[Test]
   public function testExceptionEventCarriesMetadata(): void {
     $exception_metadata = NULL;
     $this->container->get('event_dispatcher')->addListener(

@@ -9,6 +9,8 @@ use Drupal\Core\Queue\QueueWorkerBase;
 use Drupal\Core\Queue\QueueWorkerInterface;
 use Drupal\Core\Queue\QueueWorkerManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the ai_automators cron queue processing.
@@ -18,6 +20,8 @@ use Drupal\KernelTests\KernelTestBase;
  * @see \Drupal\ai_automators\Hook\AiAutomatorsHooks::cron()
  * @see https://www.drupal.org/i/3575190
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 final class AiAutomatorsCronQueueTest extends KernelTestBase {
 
   /**
@@ -60,7 +64,7 @@ final class AiAutomatorsCronQueueTest extends KernelTestBase {
    *   The hook handler wired to the stub worker.
    */
   private function cronHook(QueueWorkerInterface $worker): AiAutomatorsHooks {
-    $manager = $this->createMock(QueueWorkerManagerInterface::class);
+    $manager = $this->createStub(QueueWorkerManagerInterface::class);
     $manager->method('createInstance')->willReturn($worker);
     return new AiAutomatorsHooks(
       $this->container->get('config.factory'),

@@ -7,6 +7,9 @@ namespace Drupal\Tests\ai\Kernel\Utility;
 use Drupal\Component\Serialization\Json;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\ai\Kernel\TiktokenCacheIsolationTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * The text chunker utility test class.
@@ -15,6 +18,8 @@ use Drupal\Tests\ai\Kernel\TiktokenCacheIsolationTrait;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class TextChunkerTest extends KernelTestBase {
 
   use TiktokenCacheIsolationTrait;
@@ -66,6 +71,7 @@ class TextChunkerTest extends KernelTestBase {
    *
    * @dataProvider modelToChunkProvider
    */
+  #[DataProvider('modelToChunkProvider')]
   public function testTokenCount(
     string $model,
     string $file,

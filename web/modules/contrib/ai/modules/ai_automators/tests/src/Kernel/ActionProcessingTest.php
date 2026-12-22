@@ -9,12 +9,16 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\ai_automators\AiAutomatorInterface;
 use Drupal\node\Entity\NodeType;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the action worker type and its action derivative.
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class ActionProcessingTest extends KernelTestBase {
 
   /**

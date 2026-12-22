@@ -84,6 +84,22 @@ final class ViewsBulkOperationsExposedInputTest extends ViewsBulkOperationsKerne
       'sticky' => 'All',
       'zeta' => 'last',
     ], $stored['exposed_input']);
+
+    // The total results count is skipped when "select all" is always hidden.
+    $view = Views::getView('views_bulk_operations_test');
+    $view->setDisplay('page_1');
+    $view->setHandlerOption('page_1', 'field', 'views_bulk_operations_bulk_form', 'show_select_all', 'always_hide');
+    $view->execute();
+    self::assertNotTrue($view->get_total_rows);
+
+    /** @var \Drupal\views_bulk_operations\Plugin\views\field\ViewsBulkOperationsBulkForm $field */
+    $field = $view->field['views_bulk_operations_bulk_form'];
+    $form = [];
+    $field->viewsForm($form, $form_state);
+    $stored = $this->container->get('tempstore.private')
+      ->get('views_bulk_operations_views_bulk_operations_test_page_1')
+      ->get((string) $this->container->get('current_user')->id());
+    self::assertSame(0, $stored['total_results']);
   }
 
 }

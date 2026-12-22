@@ -5,6 +5,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\SpeechToSpeech;
 use Drupal\ai\OperationType\GenericType\AudioFile;
 use Drupal\ai\OperationType\SpeechToSpeech\SpeechToSpeechOutput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the output functions function works.
@@ -12,6 +14,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\SpeechToSpeech\SpeechToSpeechInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\SpeechToSpeech\SpeechToSpeechInput::class)]
 class SpeechToSpeechOutputTest extends TestCase {
 
   /**

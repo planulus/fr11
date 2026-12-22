@@ -99,7 +99,7 @@ class AiReranker extends ProcessorPluginBase implements PluginFormInterface, Con
    * {@inheritdoc}
    */
   public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
-    $provider_model_options = $this->aiProviderPluginManager->getSimpleProviderModelOptions('rerank');
+    $provider_model_options = $this->aiProviderPluginManager->getGroupedProviderModelOptions('rerank');
 
     $saved_key = '';
     if (!empty($this->configuration['provider_id']) && !empty($this->configuration['model_id'])) {

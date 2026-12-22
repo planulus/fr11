@@ -6,6 +6,8 @@ namespace Drupal\Tests\ai\Unit\Service;
 
 use Drupal\ai\Service\AiValidator;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the AiValidator service for structured output validation.
@@ -13,6 +15,7 @@ use Drupal\Tests\UnitTestCase;
  * @group ai
  * @coversDefaultClass \Drupal\ai\Service\AiValidator
  */
+#[Group('ai')]
 class AiValidatorStructuredOutputTest extends UnitTestCase {
 
   /**
@@ -281,6 +284,7 @@ class AiValidatorStructuredOutputTest extends UnitTestCase {
    *
    * @dataProvider malformedJsonProvider
    */
+  #[DataProvider('malformedJsonProvider')]
   public function testMalformedJsonHandling(string $malformed_json, string $expected_error_fragment): void {
     $errors = $this->validator->validateJsonSchemaStructure($malformed_json, TRUE);
     $this->assertNotEmpty($errors, 'Malformed JSON should produce errors.');

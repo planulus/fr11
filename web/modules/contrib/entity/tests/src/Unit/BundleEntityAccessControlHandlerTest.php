@@ -12,12 +12,19 @@ use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\entity\BundleEntityAccessControlHandler;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Prophecy\Argument;
 
 /**
  * @coversDefaultClass \Drupal\entity\BundleEntityAccessControlHandler
  * @group entity
  */
+#[CoversClass(BundleEntityAccessControlHandler::class)]
+#[CoversMethod(BundleEntityAccessControlHandler::class, 'checkAccess')]
+#[Group('entity')]
 class BundleEntityAccessControlHandlerTest extends UnitTestCase {
 
   /**
@@ -42,6 +49,7 @@ class BundleEntityAccessControlHandlerTest extends UnitTestCase {
    *
    * @dataProvider accessProvider
    */
+  #[DataProvider('accessProvider')]
   public function testAccess($operation, $uid, $permission, $allowed) {
     $entity_type = $this->prophesize(ContentEntityTypeInterface::class);
     $entity_type->id()->willReturn('green_entity_bundle');

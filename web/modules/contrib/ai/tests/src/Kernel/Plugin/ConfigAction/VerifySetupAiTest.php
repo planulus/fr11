@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Drupal\Tests\ai\Kernel\Plugin\ConfigAction;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * This tests the verify setup ai recipe action.
@@ -13,6 +15,8 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class VerifySetupAiTest extends KernelTestBase {
 
   /**

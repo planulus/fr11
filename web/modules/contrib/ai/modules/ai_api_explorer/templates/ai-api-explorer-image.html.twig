@@ -1,0 +1,54 @@
+{#
+/**
+ * @file
+ * An image that opens full size with its details.
+ *
+ * Available variables:
+ * - id: The element ID.
+ * - url: The image URL.
+ * - alt: The alternative text.
+ * - ratio: The aspect ratio, such as "1024 / 1536", when known.
+ * - filename: The file name for downloads.
+ * - title: What the image is, such as the prompt.
+ * - title_label: A label above the title, such as "Prompt".
+ * - title_actions: Actions shown under the title, such as copying it.
+ * - details: Facts shown next to the full size image.
+ * - actions: Actions shown under the details.
+ * - transparent: Whether to show a checkerboard behind the image.
+ *
+ * @ingroup themeable
+ */
+#}
+<figure class="aie-image{{ transparent ? ' aie-checker' : '' }}"{% if ratio %} style="aspect-ratio: {{ ratio }}"{% endif %}>
+  <button type="button" class="aie-image__open" data-aie-dialog-open="{{ id }}-dialog" aria-label="{{ 'Open @title full size'|t({'@title': title ?: alt}) }}">
+    <img src="{{ url }}" alt="{{ alt }}" loading="lazy">
+  </button>
+  <figcaption class="aie-image__bar">
+    <span class="aie-image__info">{{ filename }}</span>
+    <span class="aie-grow"></span>
+    <a class="aie-image__btn" href="{{ url }}" download="{{ filename }}" aria-label="{{ 'Download @file'|t({'@file': filename}) }}">{{ icon('ai_api_explorer', 'download', {size: 15}) }}</a>
+    <button type="button" class="aie-image__btn" data-aie-dialog-open="{{ id }}-dialog" aria-label="{{ 'Open full size'|t }}">{{ icon('ai_api_explorer', 'expand', {size: 15}) }}</button>
+  </figcaption>
+  <dialog class="aie-lightbox" id="{{ id }}-dialog" aria-label="{{ title ?: alt }}">
+    <div class="aie-lightbox__stage{{ transparent ? ' aie-checker' : '' }}">
+      <img src="{{ url }}" alt="{{ alt }}">
+      <button type="button" class="aie-lightbox__close" data-aie-dialog-close aria-label="{{ 'Close'|t }}">{{ icon('ai_api_explorer', 'close', {size: 20}) }}</button>
+    </div>
+    <div class="aie-lightbox__side">
+      {% if title %}
+        <div class="aie-lightbox__head">
+          {% if title_label %}
+            <span class="aie-lightbox__label">{{ title_label }}</span>
+          {% endif %}
+          <p class="aie-lightbox__title">{{ title }}</p>
+          {{ title_actions }}
+        </div>
+      {% endif %}
+      {{ details }}
+      <div class="aie-lightbox__actions">
+        <a class="aie-btn aie-btn--primary" href="{{ url }}" download="{{ filename }}">{{ icon('ai_api_explorer', 'download', {size: 15}) }}<span>{{ 'Download'|t }}</span></a>
+        {{ actions }}
+      </div>
+    </div>
+  </dialog>
+</figure>

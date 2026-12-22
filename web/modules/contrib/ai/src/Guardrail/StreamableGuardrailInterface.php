@@ -12,14 +12,15 @@ use Drupal\ai\Guardrail\Result\GuardrailResultInterface;
  * A streaming guardrail hooks into the stream iteration and dynamically
  * decides when to start buffering by providing a start regex. Content streams
  * through normally until the start pattern is detected in the lookahead window.
- * Once a match is found, the triggering chunk is suppressed and the iterator
- * starts accumulating subsequent content in an internal buffer. Any content
- * that arrived before the match was already yielded to the consumer.
+ * Once a match is found, the text before the match is yielded to the consumer
+ * and the iterator starts accumulating content, from the start match on, in an
+ * internal buffer.
  *
  * When the stop regex matches the accumulated buffer (or the stream ends), the
- * buffer is passed to processStreamedBuffer() and the result determines whether
- * the content is released, suppressed, or rewritten before it reaches the
- * consumer.
+ * text up to the end of the stop match is passed to processStreamedBuffer() and
+ * the result determines whether that content is released, suppressed, or
+ * rewritten before it reaches the consumer. The text after the stop match is
+ * processed again, as it can hold another start match.
  *
  * Content that never triggers the start regex streams through normally with no
  * delay.
@@ -30,12 +31,11 @@ interface StreamableGuardrailInterface extends AiGuardrailInterface {
    * Returns the regex that triggers buffering when matched on a stream chunk.
    *
    * The pattern is tested via preg_match() against a lookahead window that
-   * accumulates recent flushed chunks. When it matches, the triggering chunk
-   * is suppressed and buffering begins from that point. Any content already
-   * yielded before the match reaches the consumer.
+   * accumulates recent flushed chunks. When it matches, buffering begins at the
+   * match. The text before the match reaches the consumer.
    *
    * An empty string disables the start check; in that case buffering begins
-   * immediately from the very first chunk.
+   * immediately from the very first chunk, and again after each stop match.
    *
    * @return string
    *   A valid PCRE regex string including delimiters (e.g. '/SECRET/i'), or an
@@ -47,8 +47,10 @@ interface StreamableGuardrailInterface extends AiGuardrailInterface {
    * Returns the regex that ends buffering and triggers content evaluation.
    *
    * The pattern is tested via preg_match() against the entire accumulated
-   * buffer after each new chunk is appended. When it matches, the full buffer
-   * is passed to processStreamedBuffer().
+   * buffer, which begins with the start match, after each new chunk is
+   * appended. When it matches, the buffer up to the end of the match is passed
+   * to processStreamedBuffer(). A match of only a part of the start match is
+   * ignored.
    *
    * If the stream ends while buffering is still active, the buffer is
    * evaluated regardless of whether the stop regex has matched.
@@ -77,7 +79,8 @@ interface StreamableGuardrailInterface extends AiGuardrailInterface {
    * gracefully in both cases.
    *
    * @param string $buffered_content
-   *   The full text accumulated since the start regex matched.
+   *   The text from the start match up to the end of the stop match, or all the
+   *   text accumulated since the start match if there is no stop match.
    *
    * @return \Drupal\ai\Guardrail\Result\GuardrailResultInterface
    *   The evaluation result.

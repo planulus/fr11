@@ -9,6 +9,8 @@ use Drupal\ai\Exception\AiBadRequestException;
 use Drupal\ai\OperationType\TextClassification\TextClassificationInput;
 use Drupal\ai\OperationType\TextClassification\TextClassificationItem;
 use Drupal\ai\OperationType\TextClassification\TextClassificationOutput;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * This tests the Text Classification calling.
@@ -17,6 +19,8 @@ use Drupal\ai\OperationType\TextClassification\TextClassificationOutput;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class TextClassificationInterfaceTest extends KernelTestBase {
 
   /**

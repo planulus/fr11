@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace Drupal\Tests\ai_assistant_api\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that the AI assistant config entities can be duplicated.
  *
  * @group ai_assistant_api
  */
+#[Group('ai_assistant_api')]
+#[RunTestsInSeparateProcesses]
 final class AiAssistantDuplicateTest extends KernelTestBase {
 
   /**
@@ -32,6 +37,7 @@ final class AiAssistantDuplicateTest extends KernelTestBase {
    *
    * @dataProvider entityTypeProvider
    */
+  #[DataProvider('entityTypeProvider')]
   public function testCreateDuplicate(string $entity_type_id): void {
     $entity = $this->container->get('entity_type.manager')
       ->getStorage($entity_type_id)

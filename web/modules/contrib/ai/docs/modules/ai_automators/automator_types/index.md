@@ -40,3 +40,15 @@ The Automator Types are the rules that can generate content on a field type usin
 | [LLM: Text (String Long)](llm_string_long.md) | string_long | AI Automators | Generates text content for string_long fields using a language model chat interaction. |
 | [LLM: Text (String)](llm_string.md) | string | AI Automators | Generates short text content for string fields using a language model chat interaction. |
 | [LLM: Taxonomy](llm_taxonomy.md) | entity_reference | AI Automators | Helps identify, select, or create taxonomy terms from context text using AI chat models. |
+| [LLM: Telephone](llm_telephone.md) | telephone | AI Automators | Extracts telephone numbers from context text and formats them with a plus sign and country code. |
+| [LLM: Text (Text)](llm_text.md) | text | AI Automators | Generates plain text for text fields using a language model chat interaction. |
+| [LLM: Text (Text Long)](llm_text_long.md) | text_long | AI Automators | Generates long text field content using a language model, joining multiple values when configured. |
+| [LLM: Text (Text with Summary)](llm_text_with_summary.md) | text_with_summary | AI Automators | Generates text content for fields that support both a body and a summary. |
+| [LLM: Image Generation](llm_text_to_image.md) | image | AI Automators | Creates image files from the contextual text of an entity and saves them in the configured field. |
+| [LLM: Video To HTML (Experimental)](llm_video_to_html.md) | text_long | AI Automators | Composes rich HTML from video screenshots and audio transcripts for use in WYSIWYG editors. |
+| [LLM: Video To Image (Experimental)](llm_video_to_image.md) | image | AI Automators | Analyzes video frames and transcripts to identify relevant scenes, then extracts and stores images. |
+| [LLM: Video to Text (String Long)](llm_video_to_string_long.md) | string_long | AI Automators | Generates string_long content from video files by analyzing video content and transcripts. |
+| [LLM: Video to Text (Text Long)](llm_video_to_text_long.md) | text_long | AI Automators | Combines audio transcription with video scene analysis to produce long text descriptions. |
+| [LLM: Video To Video (Experimental)](llm_video_to_video.md) | file | AI Automators | Cuts and mixes video files based on AI analysis of scenes and transcripts. Requires `ffmpeg`. |
+| [Vector Search: Entity Reference](vector_search_entity_reference.md) | entity_reference | AI Automators | Links to the most relevant entity by matching content semantically against a vector search index. |
+| [Vector Search: Text](vector_search_text.md) | string_long | AI Automators | Retrieves the most relevant text from a vector search index based on semantic similarity. |

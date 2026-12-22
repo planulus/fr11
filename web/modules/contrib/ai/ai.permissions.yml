@@ -41,3 +41,6 @@ administer guardrail sets:
   restrict access: true
 administer guardrails:
   title: 'Administer Guardrails'
+use ai json schema generator:
+  title: 'Create JSON schemas with AI'
+  description: 'Use "Create with AI" on JSON schema fields, which sends the description and any schema or answer it starts from to the default chat model.'

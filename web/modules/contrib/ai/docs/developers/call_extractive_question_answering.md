@@ -47,4 +47,4 @@ The following files defines the methods available when doing an extractive quest
 * [ExtractiveQuestionAnsweringOutput.php](https://git.drupalcode.org/project/ai/-/blob/HEAD/src/OperationType/ExtractiveQuestionAnswering/ExtractiveQuestionAnsweringOutput.php)
 
 ### Extractive Question Answering Explorer
-If you install the AI API Explorer, you can go `configuration > AI > AI API Explorer > Extractive Question Answering Explorer` under `/admin/config/ai/explorers/ai-extractive-question-answering` to test out different calls and see the code that you need for it.
+If you install the AI API Explorer, you can go to `Configuration > AI > AI API Explorers > Extractive Question Answering Explorer` at `/admin/config/ai/explorers/extractive_question_answering_generator` to try out calls and copy the code for them.

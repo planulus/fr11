@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\ai_search\Plugin\AiApiExplorer;
 
+use League\CommonMark\CommonMarkConverter;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
@@ -188,7 +189,7 @@ final class VectorDBGenerator extends AiApiExplorerPluginBase {
         // Ignore the non-use statement loading since this dependency may not
         // exist.
         // @codingStandardsIgnoreLine
-        $converter = new \League\CommonMark\CommonMarkConverter();
+        $converter = new CommonMarkConverter();
       }
 
       foreach ($results as $row) {

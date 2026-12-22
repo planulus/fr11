@@ -5,6 +5,8 @@ namespace Drupal\Tests\entity\Functional;
 use Drupal\entity_module_test\Entity\EnhancedEntity;
 use Drupal\Tests\block\Traits\BlockCreationTrait;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the entity duplicate UI.
@@ -13,6 +15,8 @@ use Drupal\Tests\BrowserTestBase;
  * @runTestsInSeparateProcesses
  * @preserveGlobalState disabled
  */
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class EntityDuplicateTest extends BrowserTestBase {
 
   use BlockCreationTrait;

@@ -8,6 +8,7 @@ use Drupal\ai\Service\HtmlToMarkdown\HtmlToMarkdownConverter;
 use Drupal\ai\Service\HtmlToMarkdown\MarkdownifyHtmlToMarkdownAdapter;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that installing markdownify copies over the AI converter settings.
@@ -16,6 +17,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
 final class MarkdownifyInstallSyncTest extends KernelTestBase {
 
   /**

@@ -5,9 +5,15 @@
  * Hooks and custom functions for the AI API Explorer module.
  */
 
+use Drupal\Component\Utility\Html;
+use Drupal\ai_api_explorer\ExplorerUi;
 use Drupal\ai_api_explorer\Hook\AiApiExplorer;
+use Drupal\Core\Render\Element;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\Core\StreamWrapper\StreamWrapperManager;
+use Drupal\file\FileInterface;
+use Drupal\user\UserInterface;
 
 /**
  * Implements hook_menu_links_discovered_alter().
@@ -25,12 +31,22 @@ function ai_api_explorer_menu_links_discovered_alter(&$links): void {
     $plugin_id = $route->getDefault('plugin_id');
     $definition = $plugin_manager->getDefinition($plugin_id);
 
-    /** @var \Drupal\ai_api_explorer\AiApiExplorerInterface $plugin */
-    $plugin = $plugin_manager->createInstance($plugin_id, $definition);
+    // An explorer that fails to load must not take the menu down; the list
+    // of explorers says what went wrong.
+    try {
+      /** @var \Drupal\ai_api_explorer\AiApiExplorerInterface $plugin */
+      $plugin = $plugin_manager->createInstance($plugin_id, $definition);
+      $title = $plugin->getLabel();
+      $description = $plugin->getDescription();
+    }
+    catch (\Throwable) {
+      $title = $definition['title'] ?? $plugin_id;
+      $description = $definition['description'] ?? '';
+    }
 
     $links['ai_api_explorer.form.' . $plugin_id] = [
-      'title' => $plugin->getLabel(),
-      'description' => $plugin->getDescription(),
+      'title' => $title,
+      'description' => $description,
       'parent' => 'ai_api_explorer.main',
       'route_name' => $result->name,
       'weight' => 0,
@@ -43,10 +59,37 @@ function ai_api_explorer_menu_links_discovered_alter(&$links): void {
 /**
  * Implements hook_file_download().
  *
- * Denies explorer output files to users who may not use the explorers. The
- * file module serves them, and only to the user who generated them.
+ * Serves the files of explorer runs only to the user who made the run.
+ * Explorer administrators can delete the runs of others, not read them: the
+ * file module also denies them, because they have no view access to the run
+ * that references the file.
  */
-function ai_api_explorer_file_download(string $uri): ?int {
+function ai_api_explorer_file_download(string $uri): array|int|null {
+  // Files of explorer runs are private to the user who made the run.
+  if (in_array(StreamWrapperManager::getScheme($uri), ['private', 'temporary'], TRUE) && str_starts_with((string) StreamWrapperManager::getTarget($uri), 'ai_api_explorer/')) {
+    $files = \Drupal::entityTypeManager()->getStorage('file')->loadByProperties(['uri' => $uri]);
+    $file = reset($files);
+    $account = \Drupal::currentUser();
+    if (!$file instanceof FileInterface) {
+      return NULL;
+    }
+    if ($account->isAnonymous() || !$account->hasPermission('access ai prompt') || (int) $file->getOwnerId() !== (int) $account->id()) {
+      return -1;
+    }
+    // The files hold uploads and provider output. Only media and text show
+    // in the browser; anything else, such as HTML or SVG, is downloaded, so
+    // it cannot run script on the site.
+    $mime = (string) $file->getMimeType();
+    $inline = (bool) preg_match('@^(image/(png|jpeg|gif|webp|avif|bmp)|audio/[\w.+-]+|video/[\w.+-]+|text/(plain|vtt)|application/(json|pdf|x-subrip))$@', $mime);
+    return [
+      'Content-Type' => $mime,
+      'Content-Length' => $file->getSize(),
+      'Content-Disposition' => ($inline ? 'inline' : 'attachment') . '; filename="' . str_replace('"', '', $file->getFilename()) . '"',
+      'X-Content-Type-Options' => 'nosniff',
+      'Cache-Control' => 'private',
+    ];
+  }
+
   return \Drupal::service('ai_api_explorer.output_files')->checkDownloadAccess($uri);
 }
 
@@ -56,4 +99,257 @@ function ai_api_explorer_file_download(string $uri): ?int {
 #[LegacyHook]
 function ai_api_explorer_form_ai_tools_library_select_form_alter(&$form, FormStateInterface $form_state, $form_id) {
   \Drupal::service(AiApiExplorer::class)->aiToolsLibrarySelectFormAlter($form, $form_state, $form_id);
+}
+
+/**
+ * Implements hook_theme().
+ */
+#[LegacyHook]
+function ai_api_explorer_theme(): array {
+  return \Drupal::service(AiApiExplorer::class)->theme();
+}
+
+/**
+ * Prepares variables for the explorer form layout.
+ *
+ * Default template: ai-api-explorer-form.html.twig.
+ */
+function template_preprocess_ai_api_explorer_form(array &$variables): void {
+  $form = $variables['form'];
+  $variables['attributes']['class'][] = 'aie';
+  $variables['attributes']['data-aie-explorer'] = $form['#aie_explorer'] ?? '';
+  $variables['results_label'] = $form['#aie_results_label'] ?? t('Results');
+  $variables['run_count'] = (int) ($form['results']['#attributes']['data-aie-run-count'] ?? 0);
+  $variables['rest'] = [];
+  foreach (['intro', 'setup', 'results'] as $key) {
+    $variables[$key] = $form[$key] ?? NULL;
+  }
+  foreach (Element::children($form) as $key) {
+    if (!in_array($key, ['intro', 'setup', 'results'], TRUE)) {
+      $variables['rest'][$key] = $form[$key];
+    }
+  }
+}
+
+/**
+ * Prepares variables for the Chat explorer layout.
+ *
+ * Default template: ai-api-explorer-chat.html.twig.
+ */
+function template_preprocess_ai_api_explorer_chat(array &$variables): void {
+  $form = $variables['form'];
+  $variables['attributes']['class'][] = 'aie';
+  $variables['attributes']['class'][] = 'aie-chat';
+  $variables['attributes']['data-aie-explorer'] = $form['#aie_explorer'] ?? '';
+  $variables['attributes']['data-aie-chat-url'] = $form['#aie_chat_url'] ?? '';
+  $variables['rest'] = [];
+  foreach (['chats', 'thread', 'settings', 'import'] as $key) {
+    $variables[$key] = $form[$key] ?? NULL;
+  }
+  foreach (Element::children($form) as $key) {
+    if (!in_array($key, ['chats', 'thread', 'settings', 'import'], TRUE)) {
+      $variables['rest'][$key] = $form[$key];
+    }
+  }
+}
+
+/**
+ * Prepares variables for the page of an explorer without a provider.
+ *
+ * Default template: ai-api-explorer-setup.html.twig.
+ */
+function template_preprocess_ai_api_explorer_setup(array &$variables): void {
+  $form = $variables['form'];
+  $variables['attributes']['class'][] = 'aie';
+  $variables['attributes']['class'][] = 'aie-setup';
+  foreach (['title', 'description', 'status', 'notice', 'steps', 'alternative'] as $key) {
+    $variables[$key] = $form['#aie_' . $key] ?? NULL;
+  }
+  $variables['icon'] = ExplorerUi::icon('settings', 22);
+  $variables['rest'] = [];
+  foreach (Element::children($form) as $key) {
+    $variables['rest'][$key] = $form[$key];
+  }
+}
+
+/**
+ * Prepares variables for an audio player.
+ *
+ * Default template: ai-api-explorer-audio.html.twig.
+ */
+function template_preprocess_ai_api_explorer_audio(array &$variables): void {
+  $variables['id'] = Html::getUniqueId('aie-audio');
+}
+
+/**
+ * Prepares variables for a video player.
+ *
+ * Default template: ai-api-explorer-video.html.twig.
+ */
+function template_preprocess_ai_api_explorer_video(array &$variables): void {
+  $width = (int) $variables['width'];
+  $height = (int) $variables['height'];
+  // One custom property carries the ratio, so the stylesheet keeps the box
+  // from jumping before the video has loaded.
+  $variables['ratio'] = $width && $height
+    ? '--aie-video-ratio: ' . round($width / $height, 4)
+    : '';
+}
+
+/**
+ * Prepares variables for an image with a full size preview.
+ *
+ * Default template: ai-api-explorer-image.html.twig.
+ */
+function template_preprocess_ai_api_explorer_image(array &$variables): void {
+  $variables['id'] = Html::getUniqueId('aie-image');
+  $width = (int) ($variables['width'] ?? 0);
+  $height = (int) ($variables['height'] ?? 0);
+  $variables['ratio'] = $width && $height ? $width . ' / ' . $height : NULL;
+}
+
+/**
+ * Prepares variables for a before and after comparison.
+ *
+ * Default template: ai-api-explorer-compare.html.twig.
+ */
+function template_preprocess_ai_api_explorer_compare(array &$variables): void {
+  $variables['id'] = Html::getUniqueId('aie-compare');
+  $width = (int) ($variables['width'] ?? 0);
+  $height = (int) ($variables['height'] ?? 0);
+  $variables['ratio'] = $width && $height ? $width . ' / ' . $height : NULL;
+}
+
+/**
+ * Prepares variables for boxes drawn on an image.
+ *
+ * Default template: ai-api-explorer-boxes.html.twig.
+ */
+function template_preprocess_ai_api_explorer_boxes(array &$variables): void {
+  $variables['id'] = Html::getUniqueId('aie-boxes');
+  $width = max(1, (int) $variables['width']);
+  $height = max(1, (int) $variables['height']);
+  $variables['ratio'] = $width . ' / ' . $height;
+  $labels = [];
+  foreach ($variables['boxes'] as $index => &$box) {
+    $box['index'] = $index;
+    $box['left'] = round(100 * $box['x'] / $width, 3);
+    $box['top'] = round(100 * $box['y'] / $height, 3);
+    $box['w'] = round(100 * $box['width'] / $width, 3);
+    $box['h'] = round(100 * $box['height'] / $height, 3);
+    $box['score_text'] = isset($box['score']) ? number_format((float) $box['score'], 2) : '';
+    $labels[$box['label']] = ($labels[$box['label']] ?? 0) + 1;
+  }
+  $variables['labels'] = $labels;
+}
+
+/**
+ * Prepares variables for the set up panel.
+ *
+ * Default template: ai-api-explorer-panel.html.twig.
+ */
+function template_preprocess_ai_api_explorer_panel(array &$variables): void {
+  $element = $variables['element'];
+  $variables['attributes'] = $element['#attributes'] ?? [];
+  $variables['body'] = [];
+  $variables['footer'] = [];
+  foreach (Element::children($element, TRUE) as $key) {
+    if (in_array($key, ['actions', 'foot'], TRUE)) {
+      $variables['footer'][$key] = $element[$key];
+    }
+    else {
+      $variables['body'][$key] = $element[$key];
+    }
+  }
+}
+
+/**
+ * Prepares variables for a run card.
+ *
+ * Default template: ai-api-explorer-run.html.twig.
+ */
+function template_preprocess_ai_api_explorer_run(array &$variables): void {
+  $id = $variables['id'] ?? Html::getUniqueId('aie-run');
+  $variables['attributes']['id'] = $id;
+  $variables['attributes']['data-aie-run'] = $id;
+  if (!empty($variables['code'])) {
+    $variables['code_id'] = $id . '-code';
+    $variables['code_toggle'] = ExplorerUi::toggleButton(t('Code'), $variables['code_id']);
+  }
+  if (!empty($variables['status_label'])) {
+    $variables['status_pill'] = ExplorerUi::status($variables['status_label'], $variables['status'] ?? 'ok');
+  }
+}
+
+/**
+ * Prepares variables for a code panel.
+ *
+ * Default template: ai-api-explorer-code.html.twig.
+ */
+function template_preprocess_ai_api_explorer_code(array &$variables): void {
+  $variables['id'] = $variables['id'] ?? Html::getUniqueId('aie-code');
+  $variables['copy'] = ExplorerUi::copyButton(t('Copy'), '#' . $variables['id'] . '-pre', NULL, FALSE);
+}
+
+/**
+ * Prepares variables for an empty state.
+ *
+ * Default template: ai-api-explorer-empty.html.twig.
+ */
+function template_preprocess_ai_api_explorer_empty(array &$variables): void {
+  $variables['icon_svg'] = ExplorerUi::icon($variables['icon'] ?: 'history', 22);
+}
+
+/**
+ * Prepares variables for a notice.
+ *
+ * Default template: ai-api-explorer-notice.html.twig.
+ */
+function template_preprocess_ai_api_explorer_notice(array &$variables): void {
+  $icons = ['warning' => 'warning', 'error' => 'warning', 'info' => 'info'];
+  $variables['icon_svg'] = ExplorerUi::icon($icons[$variables['type']] ?? 'info', 20);
+}
+
+/**
+ * Prepares variables for score bars.
+ *
+ * Default template: ai-api-explorer-bars.html.twig.
+ */
+function template_preprocess_ai_api_explorer_bars(array &$variables): void {
+  foreach ($variables['items'] as &$item) {
+    $value = max(0.0, min(1.0, (float) ($item['value'] ?? 0)));
+    $item['percent'] = round($value * 100, 1);
+    $item['display'] = $item['display'] ?? number_format($value, 2);
+    $classes = ['aie-bar'];
+    foreach (['top', 'dim', 'danger'] as $flag) {
+      if (!empty($item[$flag])) {
+        $classes[] = 'aie-bar--' . $flag;
+      }
+    }
+    $item['classes'] = implode(' ', $classes);
+  }
+}
+
+/**
+ * Implements hook_cron().
+ */
+#[LegacyHook]
+function ai_api_explorer_cron(): void {
+  \Drupal::service(AiApiExplorer::class)->cron();
+}
+
+/**
+ * Implements hook_user_predelete().
+ */
+#[LegacyHook]
+function ai_api_explorer_user_predelete(UserInterface $account): void {
+  \Drupal::service(AiApiExplorer::class)->userPredelete($account);
+}
+
+/**
+ * Implements hook_user_cancel().
+ */
+#[LegacyHook]
+function ai_api_explorer_user_cancel(array $edit, UserInterface $account, string $method): void {
+  \Drupal::service(AiApiExplorer::class)->userCancel($edit, $account, $method);
 }

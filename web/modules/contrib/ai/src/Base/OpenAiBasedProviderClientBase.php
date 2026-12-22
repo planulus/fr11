@@ -11,7 +11,11 @@ use Drupal\Component\Utility\Bytes;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\ai\Dto\TokenUsageDto;
 use Drupal\ai\Dto\ChatProviderLimitsDto;
+use Drupal\ai\Enum\AiModelCapability;
 use Drupal\ai\Enum\AiProviderCapability;
+use Drupal\ai\Exception\AiBadRequestException;
+use Drupal\ai\Exception\AiBrokenOutputException;
+use Drupal\ai\Exception\AiMissingFeatureException;
 use Drupal\ai\Exception\AiQuotaException;
 use Drupal\ai\Exception\AiRateLimitException;
 use Drupal\ai\Exception\AiRequestErrorException;
@@ -22,6 +26,17 @@ use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\ChatOutput;
 use Drupal\ai\OperationType\Chat\OpenAiTypeStreamedChatMessageIterator;
 use Drupal\ai\OperationType\Chat\Tools\ToolsFunctionOutput;
+use Drupal\ai\OperationType\Decision\DecisionInput;
+use Drupal\ai\OperationType\Decision\DecisionOutput;
+use Drupal\ai\OperationType\Decision\DecisionRequestValidator;
+use Drupal\ai\OperationType\Decision\DecisionResponse;
+use Drupal\ai\OperationType\Decision\Value\AnswerFactory;
+use Drupal\ai\OperationType\Decision\Value\AnswerValidation;
+use Drupal\ai\OperationType\Decision\Value\ChoiceQuestion;
+use Drupal\ai\OperationType\Decision\Value\DecisionCapabilities;
+use Drupal\ai\OperationType\Decision\Value\NoulQuestion;
+use Drupal\ai\OperationType\Decision\Value\QuestionInterface;
+use Drupal\ai\OperationType\Decision\Value\ScoreQuestion;
 use Drupal\ai\OperationType\Embeddings\EmbeddingsInput;
 use Drupal\ai\OperationType\Embeddings\EmbeddingsInterface;
 use Drupal\ai\OperationType\Embeddings\EmbeddingsOutput;
@@ -42,14 +57,22 @@ use Drupal\ai\OperationType\TextToSpeech\TextToSpeechInterface;
 use Drupal\ai\OperationType\TextToSpeech\TextToSpeechOutput;
 use Drupal\ai\ProviderClient\OpenAiBasedProviderClientInterface;
 use Drupal\ai\Traits\OperationType\EmbeddingsTrait;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Stream;
 use OpenAI\Client;
+use OpenAI\Exceptions\RateLimitException;
 use OpenAI\Responses\Meta\MetaInformation;
+use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Symfony\Component\Yaml\Yaml;
 
 /**
  * Base class for OpenAI-based provider implementations.
+ *
+ * The decision operation is implemented here but is opt-in: a provider gets
+ * it by implementing \Drupal\ai\OperationType\Decision\DecisionInterface,
+ * adding 'decision' to getSupportedOperationTypes() and listing its decision
+ * models in getDecisionModelIds().
  */
 abstract class OpenAiBasedProviderClientBase extends AiProviderClientBase implements
   OpenAiBasedProviderClientInterface,
@@ -362,8 +385,12 @@ abstract class OpenAiBasedProviderClientBase extends AiProviderClientBase implem
         $chat_output = new ChatOutput($message, $response, []);
       }
       // If we are in a fibre, we will use a streamed response as the SDK
-      // doesn't support direct async.
-      elseif (\Fiber::getCurrent() && in_array(AiProviderCapability::StreamChatOutput, $this->getSupportedCapabilities())) {
+      // doesn't support direct async. The stream is consumed here and a
+      // normal message is returned, so this is transport only, not streamed
+      // output. Skip this branch if the caller explicitly requested
+      // synchronous transport, or if the provider does not declare
+      // ChatFiberSupport.
+      elseif (\Fiber::getCurrent() && !($input instanceof ChatInput && $input->isForceSynchronous()) && in_array(AiProviderCapability::ChatFiberSupport, $this->getSupportedCapabilities())) {
         $payload['stream_options'] = [
           'include_usage' => TRUE,
         ];
@@ -378,10 +405,13 @@ abstract class OpenAiBasedProviderClientBase extends AiProviderClientBase implem
         }
 
         // Create the final message from accumulated data, carrying over the
-        // token usage collected while consuming the stream.
+        // token usage collected while consuming the stream. The raw output
+        // is the data of the chunks, not the stream object: that object
+        // holds no data of its own, so callers that show what the provider
+        // sent would have nothing to show.
         $reconstructed = $stream->reconstructChatOutput();
         $message = $reconstructed->getNormalized();
-        $chat_output = new ChatOutput($message, $response, [], $reconstructed->getTokenUsage());
+        $chat_output = new ChatOutput($message, $reconstructed->getRawOutput(), [], $reconstructed->getTokenUsage());
       }
       else {
         $initialResponse = $this->client->chat()->create($payload);
@@ -695,6 +725,427 @@ abstract class OpenAiBasedProviderClientBase extends AiProviderClientBase implem
   }
 
   /**
+   * Makes a decision through an OpenAI-compatible Decisions API.
+   *
+   * Only reachable through the AI provider proxy for providers that opt in
+   * to the decision operation, see the class documentation.
+   *
+   * @param \Drupal\ai\OperationType\Decision\DecisionInput $input
+   *   The decision input.
+   * @param string $model_id
+   *   The model id.
+   * @param array $tags
+   *   Extra tags to set.
+   *
+   * @return \Drupal\ai\OperationType\Decision\DecisionOutput
+   *   The decision output, with one answer per question id.
+   *
+   * @throws \Drupal\ai\Exception\AiMissingFeatureException
+   *   When the model or the input uses a feature the model does not have.
+   * @throws \Drupal\ai\Exception\AiBadRequestException
+   *   When the input breaks a limit of the model or the API rejects it.
+   * @throws \Drupal\ai\Exception\AiBrokenOutputException
+   *   When the response does not answer every question.
+   *
+   * @see \Drupal\ai\OperationType\Decision\DecisionInterface::decision()
+   */
+  public function decision(DecisionInput $input, string $model_id, array $tags = []): DecisionOutput {
+    $this->validateDecisionInput($input, $model_id);
+    $this->loadClient();
+    $this->beforeDecisionRequest($input, $tags);
+    $response = $this->sendDecisionRequest($this->buildDecisionPayload($input, $model_id));
+    return $this->buildDecisionOutput($input, $model_id, $response);
+  }
+
+  /**
+   * Gets the decision capabilities of a model.
+   *
+   * Only models listed in getDecisionModelIds() support the decision
+   * operation. This makes no request to the API.
+   *
+   * @param string $model_id
+   *   The model id.
+   *
+   * @return \Drupal\ai\OperationType\Decision\Value\DecisionCapabilities
+   *   The decision capabilities and limits of the model.
+   *
+   * @throws \Drupal\ai\Exception\AiMissingFeatureException
+   *   When the model does not support the decision operation.
+   *
+   * @see \Drupal\ai\OperationType\Decision\DecisionInterface::getDecisionCapabilities()
+   */
+  public function getDecisionCapabilities(string $model_id): DecisionCapabilities {
+    if (!in_array($model_id, $this->getDecisionModelIds(), TRUE)) {
+      throw new AiMissingFeatureException(sprintf('Model "%s" of the "%s" provider does not support the decision operation.', $model_id, $this->getPluginId()));
+    }
+    return $this->getDefaultDecisionCapabilities($model_id);
+  }
+
+  /**
+   * Validates a decision input against the capabilities of a model.
+   *
+   * @param \Drupal\ai\OperationType\Decision\DecisionInput $input
+   *   The decision input.
+   * @param string $model_id
+   *   The model id.
+   *
+   * @throws \Drupal\ai\Exception\AiMissingFeatureException
+   *   When the input uses a feature the model does not have.
+   * @throws \Drupal\ai\Exception\AiBadRequestException
+   *   When the input breaks a limit of the model.
+   *
+   * @see \Drupal\ai\OperationType\Decision\DecisionInterface::validateDecisionInput()
+   */
+  public function validateDecisionInput(DecisionInput $input, string $model_id): void {
+    DecisionRequestValidator::validate($input, $this->getDecisionCapabilities($model_id), $this->getPluginId(), $model_id);
+  }
+
+  /**
+   * Gets the ids of the models that support the decision operation.
+   *
+   * Empty by default, so a provider has no decision models until it lists
+   * them here.
+   *
+   * @return string[]
+   *   The model ids.
+   */
+  protected function getDecisionModelIds(): array {
+    return [];
+  }
+
+  /**
+   * Gets the decision capabilities of a model that supports decisions.
+   *
+   * The default is what the OpenAI Decisions API supports. Override this to
+   * declare other capabilities or limits, per model if needed.
+   *
+   * @param string $model_id
+   *   The model id, one of getDecisionModelIds().
+   *
+   * @return \Drupal\ai\OperationType\Decision\Value\DecisionCapabilities
+   *   The decision capabilities and limits of the model.
+   *
+   * @see https://developers.openai.com/api/docs/guides/decisions
+   */
+  protected function getDefaultDecisionCapabilities(string $model_id): DecisionCapabilities {
+    return new DecisionCapabilities([
+      AiModelCapability::DecisionNoul,
+      AiModelCapability::DecisionChoice,
+      AiModelCapability::DecisionChoiceDescriptions,
+      AiModelCapability::DecisionScore,
+      AiModelCapability::DecisionMultipleQuestions,
+      AiModelCapability::DecisionRefusals,
+    ], maxChoiceOptions: 255, maxScoreLevels: 10, maxQuestions: 400, minChoiceOptions: 2);
+  }
+
+  /**
+   * Checks whether a model lookup is for the decision operation.
+   *
+   * @param string $operation_type
+   *   The operation type, or an empty string for all.
+   * @param array $capabilities
+   *   The requested capabilities.
+   *
+   * @return bool
+   *   TRUE for the decision operation or a decision capability.
+   */
+  protected function isDecisionRequest(string $operation_type, array $capabilities): bool {
+    if ($operation_type === 'decision') {
+      return TRUE;
+    }
+    foreach ($capabilities as $capability) {
+      if ($capability instanceof AiModelCapability && $capability->getBaseOperationType() === 'decision') {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
+
+  /**
+   * Gets the decision models that support every requested capability.
+   *
+   * @param array $capabilities
+   *   The requested capabilities.
+   *
+   * @return string[]
+   *   The model ids, keyed by model id.
+   */
+  protected function getDecisionModels(array $capabilities): array {
+    $models = [];
+    foreach ($this->getDecisionModelIds() as $model_id) {
+      if ($this->getDecisionCapabilities($model_id)->supports($capabilities)) {
+        $models[$model_id] = $model_id;
+      }
+    }
+    return $models;
+  }
+
+  /**
+   * Runs before a decision request is sent.
+   *
+   * Does nothing by default. Override this to, for example, moderate the
+   * input first.
+   *
+   * @param \Drupal\ai\OperationType\Decision\DecisionInput $input
+   *   The validated decision input.
+   * @param array $tags
+   *   The tags of the request.
+   */
+  protected function beforeDecisionRequest(DecisionInput $input, array $tags): void {
+  }
+
+  /**
+   * Builds the Decisions API request body.
+   *
+   * @param \Drupal\ai\OperationType\Decision\DecisionInput $input
+   *   The validated decision input.
+   * @param string $model_id
+   *   The model id.
+   *
+   * @return array
+   *   The request body.
+   *
+   * @throws \Drupal\ai\Exception\AiMissingFeatureException
+   *   When a question type has no API mapping.
+   */
+  protected function buildDecisionPayload(DecisionInput $input, string $model_id): array {
+    $questions = [];
+    foreach ($input->getQuestions() as $question_id => $question) {
+      $questions[] = $this->buildDecisionQuestion((string) $question_id, $question);
+    }
+    return [
+      'model' => $model_id,
+      'input' => $input->getState(),
+      'questions' => $questions,
+    ];
+  }
+
+  /**
+   * Builds one Decisions API question, named after the question id.
+   *
+   * Noul questions are sent as predicates, score levels as labels and choice
+   * options as values with an optional description.
+   *
+   * @param string $question_id
+   *   The question id, which the API returns as the answer name.
+   * @param \Drupal\ai\OperationType\Decision\Value\QuestionInterface $question
+   *   The question.
+   *
+   * @return array
+   *   The question in the API's format.
+   *
+   * @throws \Drupal\ai\Exception\AiMissingFeatureException
+   *   When the question type has no API mapping.
+   */
+  protected function buildDecisionQuestion(string $question_id, QuestionInterface $question): array {
+    $wire_question = [
+      'type' => $question->getType(),
+      'name' => $question_id,
+      'instructions' => $question->getInstructions(),
+    ];
+    if ($question instanceof NoulQuestion) {
+      $wire_question['type'] = 'predicate';
+      return $wire_question;
+    }
+    if ($question instanceof ScoreQuestion) {
+      foreach ($question->getCriteria() as $level) {
+        $wire_question['levels'][] = ['label' => $level];
+      }
+      return $wire_question;
+    }
+    if (!$question instanceof ChoiceQuestion) {
+      throw new AiMissingFeatureException(sprintf('The decision operation of the "%s" provider does not support %s questions.', $this->getPluginId(), $question->getType()));
+    }
+    foreach ($question->getCriteria() as $value => $description) {
+      $choice = ['value' => (string) $value];
+      if ($description !== NULL) {
+        $choice['description'] = $description;
+      }
+      $wire_question['choices'][] = $choice;
+    }
+    return $wire_question;
+  }
+
+  /**
+   * Gets the path of the Decisions API, relative to the API base URI.
+   *
+   * @return string
+   *   The path, with a leading slash.
+   */
+  protected function getDecisionEndpointPath(): string {
+    return '/decisions';
+  }
+
+  /**
+   * Sends a request to the Decisions API.
+   *
+   * Sent through the provider's HTTP client because openai-php/client 0.22
+   * drops the model and usage from Decisions responses.
+   *
+   * @todo Use $this->client->decisions() once openai-php/client 0.23 is
+   *   released, see https://github.com/openai-php/client/issues/827.
+   *
+   * @param array $payload
+   *   The request body.
+   *
+   * @return array
+   *   The decoded response.
+   *
+   * @throws \Drupal\ai\Exception\AiSetupFailureException
+   *   When the provider needs an API key and has none.
+   * @throws \Drupal\ai\Exception\AiRateLimitException
+   * @throws \Drupal\ai\Exception\AiQuotaException
+   * @throws \Drupal\ai\Exception\AiBadRequestException
+   * @throws \Drupal\ai\Exception\AiResponseErrorException
+   * @throws \Drupal\ai\Exception\AiBrokenOutputException
+   *   When the response is not a JSON object.
+   */
+  protected function sendDecisionRequest(array $payload): array {
+    $headers = ['Content-Type' => 'application/json'];
+    if ($this->hasAuthentication()) {
+      if (empty($this->apiKey)) {
+        throw new AiSetupFailureException(sprintf('Could not load the API key of the "%s" provider.', $this->getPluginId()));
+      }
+      $headers['Authorization'] = 'Bearer ' . $this->apiKey;
+    }
+    $base_uri = $this->getEndpoint() ?? 'api.openai.com/v1';
+    if (!preg_match('#^https?://#', $base_uri)) {
+      $base_uri = 'https://' . $base_uri;
+    }
+    $request = new Request('POST', rtrim($base_uri, '/') . $this->getDecisionEndpointPath(), $headers, Json::encode($payload));
+    try {
+      $http_response = $this->httpClient->sendRequest($request);
+    }
+    catch (ClientExceptionInterface $e) {
+      throw new AiResponseErrorException(sprintf('The decision request of the "%s" provider failed: %s', $this->getPluginId(), $e->getMessage()), 0, $e);
+    }
+
+    $body = (string) $http_response->getBody();
+    $response = Json::decode($body);
+    $status = $http_response->getStatusCode();
+    if ($status >= 400) {
+      $message = sprintf('The decision request of the "%s" provider failed with HTTP %d: %s', $this->getPluginId(), $status, $response['error']['message'] ?? $body);
+      if ($status === 429) {
+        // OpenAI reports an exhausted quota with the rate limit status code.
+        if (($response['error']['code'] ?? NULL) === 'insufficient_quota' || str_contains($message, 'You exceeded your current quota')) {
+          throw new AiQuotaException($message);
+        }
+        throw new AiRateLimitException($message);
+      }
+      if ($status === 400) {
+        throw new AiBadRequestException($message);
+      }
+      throw new AiResponseErrorException($message);
+    }
+    if (!is_array($response)) {
+      throw new AiBrokenOutputException(sprintf('The "%s" provider returned a decision response that is not a JSON object.', $this->getPluginId()));
+    }
+    return $response;
+  }
+
+  /**
+   * Maps a Decisions API response to a decision output.
+   *
+   * The token usage goes into the normalized response, so that logging and
+   * observability get it as they do for chat.
+   *
+   * @param \Drupal\ai\OperationType\Decision\DecisionInput $input
+   *   The input the response answers.
+   * @param string $model_id
+   *   The requested model id.
+   * @param array $response
+   *   The decoded response.
+   *
+   * @return \Drupal\ai\OperationType\Decision\DecisionOutput
+   *   The output with one answer per question id.
+   *
+   * @throws \Drupal\ai\Exception\AiBrokenOutputException
+   *   When an answer is missing or does not match its question.
+   */
+  protected function buildDecisionOutput(DecisionInput $input, string $model_id, array $response): DecisionOutput {
+    $wire_answers = [];
+    foreach (is_array($response['answers'] ?? NULL) ? $response['answers'] : [] as $wire_answer) {
+      if (is_array($wire_answer) && isset($wire_answer['name']) && is_scalar($wire_answer['name'])) {
+        $wire_answers[(string) $wire_answer['name']] = $wire_answer;
+      }
+    }
+    $allow_refusal = $this->getDecisionCapabilities($model_id)->has(AiModelCapability::DecisionRefusals);
+    $answers = [];
+    try {
+      foreach ($input->getQuestions() as $question_id => $question) {
+        $question_id = (string) $question_id;
+        if (!isset($wire_answers[$question_id])) {
+          throw new \InvalidArgumentException(sprintf('The "%s" provider returned no answer for question "%s".', $this->getPluginId(), $question_id));
+        }
+        $answer = AnswerFactory::fromArray($this->normalizeDecisionAnswer($wire_answers[$question_id]));
+        AnswerValidation::forQuestion($answer, $question, $allow_refusal);
+        $answers[$question_id] = $answer;
+      }
+    }
+    catch (\InvalidArgumentException $e) {
+      throw new AiBrokenOutputException($e->getMessage(), 0, $e);
+    }
+
+    $model = is_string($response['model'] ?? NULL) && $response['model'] !== '' ? $response['model'] : $model_id;
+    $usage = is_array($response['usage'] ?? NULL) ? $response['usage'] : [];
+    $input_tokens = is_int($usage['input_tokens'] ?? NULL) ? $usage['input_tokens'] : NULL;
+    $output_tokens = is_int($usage['output_tokens'] ?? NULL) ? $usage['output_tokens'] : NULL;
+    $total_tokens = is_int($usage['total_tokens'] ?? NULL) ? $usage['total_tokens'] : NULL;
+    // Derive a missing total from the input and output tokens.
+    if ($total_tokens === NULL && $input_tokens !== NULL && $output_tokens !== NULL) {
+      $total_tokens = $input_tokens + $output_tokens;
+    }
+    $token_usage = new TokenUsageDto(input: $input_tokens, output: $output_tokens, total: $total_tokens);
+
+    return new DecisionOutput(new DecisionResponse($answers, $model, $token_usage), $response, ['model' => $model]);
+  }
+
+  /**
+   * Converts a Decisions API answer to the normalized answer shape.
+   *
+   * Predicates become noul answers. The API lists probabilities as
+   * value/probability pairs, while normalized answers key them by option or
+   * level, with the score level labels as the legend. Malformed values are
+   * left for the answer validation to reject.
+   *
+   * @param array $wire_answer
+   *   The answer as returned by the API.
+   *
+   * @return array
+   *   The normalized answer.
+   *
+   * @throws \InvalidArgumentException
+   *   When a probability entry has no option value or an option repeats.
+   */
+  protected function normalizeDecisionAnswer(array $wire_answer): array {
+    $answer = $wire_answer;
+    unset($answer['name']);
+    if (($answer['type'] ?? NULL) === 'predicate') {
+      return ['type' => 'noul', 'noul' => $answer['probability'] ?? NULL];
+    }
+    if (isset($answer['probabilities']) && is_array($answer['probabilities'])) {
+      $probabilities = [];
+      foreach ($answer['probabilities'] as $entry) {
+        if (!is_array($entry) || !isset($entry['value']) || !is_scalar($entry['value'])) {
+          throw new \InvalidArgumentException('Each decision probability needs an option value.');
+        }
+        $value = (string) $entry['value'];
+        if (array_key_exists($value, $probabilities)) {
+          throw new \InvalidArgumentException(sprintf('The decision probabilities list option "%s" more than once.', $value));
+        }
+        $probabilities[$value] = $entry['probability'] ?? NULL;
+        // Score levels carry their label, which the answer validation checks
+        // against the question.
+        if (($answer['type'] ?? NULL) === 'score' && array_key_exists('label', $entry)) {
+          $answer['legend'][$value] = $entry['label'];
+        }
+      }
+      $answer['probabilities'] = $probabilities;
+    }
+    return $answer;
+  }
+
+  /**
    * Handle API exceptions consistently.
    *
    * @param \Exception $e
@@ -705,6 +1156,18 @@ abstract class OpenAiBasedProviderClientBase extends AiProviderClientBase implem
    * @throws \Exception
    */
   protected function handleApiException(\Exception $e): void {
+    // From openai-php/client 0.16, every HTTP 429 response is thrown as a
+    // RateLimitException with a fixed message, before the error body is read,
+    // so the message checks below never match it. OpenAI also answers with a
+    // 429 when the quota is used up, so look at the body to tell them apart.
+    if ($e instanceof RateLimitException) {
+      $body = (string) $e->response->getBody();
+      if (str_contains($body, 'insufficient_quota') || str_contains($body, 'You exceeded your current quota')) {
+        $error = json_decode($body, TRUE);
+        throw new AiQuotaException($error['error']['message'] ?? $e->getMessage(), $e->getCode(), $e);
+      }
+      throw new AiRateLimitException($e->getMessage(), $e->getCode(), $e);
+    }
     if (strpos($e->getMessage(), 'Request too large') !== FALSE || strpos($e->getMessage(), 'Too Many Requests') !== FALSE) {
       throw new AiRateLimitException($e->getMessage());
     }

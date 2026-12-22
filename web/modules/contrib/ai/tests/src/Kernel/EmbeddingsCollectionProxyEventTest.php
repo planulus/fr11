@@ -8,6 +8,8 @@ use Drupal\ai\OperationType\Embeddings\EmbeddingsCollectionInput;
 use Drupal\ai\OperationType\Embeddings\EmbeddingsCollectionOutput;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\Event\PreGenerateResponseEvent;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that embeddingsCollection() routes through the ProviderProxy pipeline.
@@ -18,6 +20,8 @@ use Drupal\ai\Event\PreGenerateResponseEvent;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class EmbeddingsCollectionProxyEventTest extends KernelTestBase {
 
   /**

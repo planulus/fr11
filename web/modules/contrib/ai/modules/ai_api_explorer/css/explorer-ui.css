@@ -1,0 +1,1689 @@
+/**
+ * @file
+ * Shared layout and components for the AI API Explorers.
+ *
+ * Colors come from Gin's custom properties when Gin is the admin theme, and
+ * from Default Admin's when Default Admin is, so light and dark mode follow
+ * the admin theme. Default Admin's properties use light-dark(), and the "Auto"
+ * setting of both themes follows the browser (prefers-color-scheme). Claro has
+ * no dark mode, so Claro and other themes get the light fallbacks, which match
+ * their own colors.
+ * Form controls keep the admin theme's own styling; this file only adds the
+ * layout and the explorer components.
+ */
+
+.aie {
+  --aie-bg: var(--gin-bg-app, var(--admin-color-bg, #f8fafe));
+  --aie-layer: var(--gin-bg-layer, var(--admin-color-bg-surface, #fff));
+  --aie-layer2: var(--gin-bg-layer2, var(--admin-color-bg-surface-nested, #edeff5));
+  --aie-layer3: var(--gin-bg-layer3, var(--admin-color-bg-raised, #fff));
+  --aie-input: var(--gin-bg-input, var(--admin-color-bg-input, #fff));
+  --aie-text: var(--gin-color-text, var(--admin-color-text, var(--color-text, #222330)));
+  --aie-muted: var(--gin-color-text-light, var(--admin-color-text-soft, #545560));
+  /* Muted text on --aie-layer2, in inputs and on a selected tint, such as
+     counts. */
+  --aie-muted-strong: var(--aie-muted);
+  --aie-title: var(--gin-color-title, var(--admin-color-text-loud, var(--color-text, #222330)));
+  --aie-border: var(--gin-border-color, var(--admin-color-border, #d4d4d8));
+  --aie-soft: var(--gin-border-color-layer, var(--admin-color-border-soft, rgba(0, 0, 0, 0.08)));
+  --aie-form: var(--gin-border-color-form-element, var(--admin-color-border-input, #8e929c));
+  --aie-primary: var(--gin-color-primary, var(--admin-color-primary, var(--color-absolutezero, #0550e6)));
+  --aie-primary-hover: var(--gin-color-primary-hover, var(--admin-color-primary-hover, #0443c2));
+  --aie-on-primary: var(--gin-color-button-text, var(--admin-color-text-on-primary, #fff));
+  --aie-primary-soft: var(--gin-color-primary-light, var(--admin-color-primary-soft, rgba(5, 80, 230, 0.08)));
+  /* Coloured text is mixed towards the title colour, so it reaches 4.5:1 on
+     its own tint in light and dark mode and with Gin's preset accents. */
+  --aie-primary-text: color-mix(in srgb, var(--gin-color-primary, var(--admin-color-primary, #0446c9)) 65%, var(--aie-title));
+  --aie-primary-line: color-mix(in srgb, var(--aie-primary) 38%, transparent);
+  --aie-danger: var(--gin-color-danger, var(--admin-color-error, #b02a2a));
+  --aie-danger-text: color-mix(in srgb, var(--aie-danger) 60%, var(--aie-title));
+  --aie-danger-soft: color-mix(in srgb, var(--aie-danger) 9%, transparent);
+  --aie-danger-line: color-mix(in srgb, var(--aie-danger) 45%, transparent);
+  --aie-green: var(--gin-color-green, var(--admin-color-success, #058260));
+  --aie-green-text: color-mix(in srgb, var(--aie-green) 70%, var(--aie-title));
+  --aie-green-soft: color-mix(in srgb, var(--aie-green) 12%, transparent);
+  --aie-warning: var(--gin-color-warning, var(--admin-color-warning, #c27c00));
+  --aie-warning-text: color-mix(in srgb, var(--aie-warning) 45%, var(--aie-title));
+  --aie-warning-soft: color-mix(in srgb, var(--aie-warning) 13%, transparent);
+  --aie-code: color-mix(in srgb, var(--aie-layer2) 55%, var(--aie-layer));
+  --aie-focus: var(--gin-color-focus, var(--admin-color-focus, rgba(0, 125, 250, 0.6)));
+  --aie-shadow: var(--gin-shadow-l1, var(--admin-shadow-1, 0 1px 2px rgb(20 45 82 / 2%), 0 3px 4px rgb(20 45 82 / 3%), 0 5px 8px rgb(20 45 82 / 4%)));
+  --aie-shadow2: var(--gin-shadow-l2, var(--admin-shadow-2, 0 12px 32px rgb(20 45 82 / 18%)));
+  --aie-radius: 12px;
+  --aie-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* What stays pinned at the top of the window: Gin's toolbar and sticky
+     header. Sticky parts stop 16px below it. */
+  --aie-top: calc(var(--gin-toolbar-y-offset, 0px) + var(--gin-height-sticky, 0px));
+  --aie-offset: calc(var(--aie-top) + 16px);
+
+  container-type: inline-size;
+  color: var(--aie-text);
+}
+
+/* With core Navigation nothing stays pinned at the top: the page header and,
+   on narrow screens, the control bar scroll away with the page. */
+.gin--core-navigation .aie {
+  --aie-top: 0px;
+}
+
+/* Gin's dark muted text is below 4.5:1, on the raised surfaces it mostly sits
+   on and again on layer 2 and in inputs. Both are mixed towards the body text.
+   --aie-muted is built from the theme's own token, not from itself, which
+   would loop. Default Admin puts .dark-mode on <html> in dark mode. */
+.gin--dark-mode .aie,
+.dark-mode .aie {
+  --aie-muted: color-mix(in srgb, var(--gin-color-text-light, var(--admin-color-text-soft, #545560)) 75%, var(--aie-text));
+  --aie-muted-strong: color-mix(in srgb, var(--aie-muted) 50%, var(--aie-text));
+}
+
+/* Gin puts forms on a card; the explorer brings its own panels. */
+form:has(> .aie) {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.aie *,
+.aie *::before,
+.aie *::after {
+  box-sizing: border-box;
+}
+
+.aie [hidden] {
+  display: none !important;
+}
+
+.aie-sr {
+  position: absolute !important;
+  overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+  width: 1px;
+  height: 1px;
+  word-wrap: normal;
+}
+
+.aie-grow {
+  flex: 1;
+}
+
+.aie-icon {
+  display: block;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Intro: description and page actions. */
+.aie-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  margin: 0 0 16px;
+}
+
+.aie-intro__text {
+  flex: 1;
+  min-width: 16rem;
+  max-width: 72ch;
+  margin: 0;
+  color: var(--aie-muted);
+}
+
+.aie-intro__actions {
+  display: flex;
+  margin-left: auto;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Workspace: set up on the left, results on the right. */
+.aie-ws {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.aie-panel {
+  position: sticky;
+  top: var(--aie-offset);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: calc(100vh - var(--aie-offset) - 16px);
+  border: 1px solid var(--aie-soft);
+  border-radius: var(--aie-radius);
+  background: var(--aie-layer);
+  box-shadow: var(--aie-shadow);
+}
+
+.aie-panel__body {
+  overflow: auto;
+  flex: 1;
+  padding: 20px 20px 8px;
+}
+
+.aie-panel__body > .form-item:first-child,
+.aie-panel__body > :first-child {
+  margin-top: 0;
+}
+
+.aie-panel__foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 20px 16px;
+  border-top: 1px solid var(--aie-soft);
+}
+
+.aie-panel__foot .form-actions {
+  margin: 0;
+}
+
+.aie-panel__foot .button {
+  width: 100%;
+  margin: 0;
+}
+
+/* Export on a run card is a submit button, which the admin theme styles as
+   .button: a margin that pushes it below the other actions, a padding that
+   cuts off its label in the small height, and a gray fill. It looks like
+   the Code toggle beside it instead. */
+.aie-run__actions .button.aie-btn {
+  display: inline-flex;
+  margin: 0;
+  padding: 0 10px;
+  color: var(--aie-muted);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.aie-run__actions .button.aie-btn:hover,
+.aie-run__actions .button.aie-btn:focus {
+  color: var(--aie-text);
+  background: var(--aie-layer2);
+}
+
+.aie-section-title {
+  margin: 20px 0 10px;
+  color: var(--aie-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A section title with things next to it, such as a checkbox or a switch. */
+.aie-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 20px 0 10px;
+}
+
+.aie-section-head .aie-section-title {
+  margin: 0;
+}
+
+.aie-section-head .form-item,
+.aie-section-head fieldset {
+  margin: 0;
+}
+
+/* Buttons that switch between views, see ExplorerUi::viewSwitch(). */
+.aie-view-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--aie-layer2);
+}
+
+.aie-view-switch[hidden] {
+  display: none;
+}
+
+.aie-view-switch button {
+  height: 30px;
+  padding: 0 12px;
+  cursor: pointer;
+  color: var(--aie-muted);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.aie-view-switch button:hover {
+  color: var(--aie-text);
+}
+
+.aie-view-switch button[aria-pressed="true"] {
+  color: var(--aie-title);
+  background: var(--aie-layer3);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.aie-view-switch button:focus-visible {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+.aie-results {
+  min-width: 0;
+}
+
+.aie-results__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.aie-results__title {
+  margin: 0;
+  color: var(--aie-title);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.aie-runs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.aie-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 20px 0 0;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+/* Phone tabs between Set up and Results. */
+.aie-tabs {
+  display: none;
+}
+
+/* Buttons that are not form submits. */
+.aie-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--aie-primary-text);
+  border: 1px solid var(--aie-primary-line);
+  border-radius: 8px;
+  background: var(--aie-layer);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.aie-btn:hover {
+  color: var(--aie-primary-text);
+  background: var(--aie-primary-soft);
+}
+
+/* :active is listed so that Gin's a:active colour does not reach the text of
+   a link styled as a button. */
+.aie-btn--primary,
+.aie-btn--primary:hover,
+.aie-btn--primary:active {
+  color: var(--aie-on-primary);
+  border-color: var(--aie-primary);
+  background: var(--aie-primary);
+}
+
+.aie-btn--primary:hover {
+  border-color: var(--aie-primary-hover);
+  background: var(--aie-primary-hover);
+}
+
+.aie-btn--ghost {
+  color: var(--aie-muted);
+  border-color: transparent;
+  background: transparent;
+}
+
+.aie-btn--ghost:hover {
+  color: var(--aie-text);
+  background: var(--aie-layer2);
+}
+
+.aie-btn--sm {
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.aie-btn:disabled,
+.aie-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Scrolled to on a run, clear of the sticky toolbar. */
+.aie-results {
+  scroll-margin-top: var(--aie-offset);
+}
+
+/* A run pressed while the model reloads is sent once it is done. */
+.aie [data-aie-run-submit][data-aie-held] {
+  cursor: progress;
+}
+
+.aie-icon-btn {
+  display: inline-grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  cursor: pointer;
+  color: var(--aie-muted);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  place-items: center;
+}
+
+.aie-icon-btn:hover {
+  color: var(--aie-text);
+  background: var(--aie-layer2);
+}
+
+.aie-icon-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.aie :focus-visible {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+/* Chips, badges and status pills. */
+.aie-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  white-space: nowrap;
+  color: var(--aie-muted);
+  border-radius: 999px;
+  background: var(--aie-layer2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.aie-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  white-space: nowrap;
+  color: var(--aie-primary-text);
+  border-radius: 999px;
+  background: var(--aie-primary-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.aie-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  white-space: nowrap;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.aie-status--ok {
+  color: var(--aie-green-text);
+  background: var(--aie-green-soft);
+}
+
+.aie-status--error {
+  color: var(--aie-danger-text);
+  background: var(--aie-danger-soft);
+}
+
+.aie-status--running {
+  color: var(--aie-primary-text);
+  background: var(--aie-primary-soft);
+}
+
+.aie-status--warning {
+  color: var(--aie-warning-text);
+  background: var(--aie-warning-soft);
+}
+
+/* Not run yet. */
+.aie-status--idle {
+  color: var(--aie-muted);
+  background: var(--aie-layer2);
+}
+
+/* The verdict of a moderation run is a bigger pill. */
+.aie-moderation__verdict .aie-status {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.aie-count {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 6px;
+  text-align: center;
+  color: var(--aie-muted-strong);
+  border-radius: 999px;
+  background: var(--aie-layer2);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+/* Removable chips, for labels and similar lists. */
+.aie-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aie-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 2px 0 10px;
+  color: var(--aie-primary-text);
+  border-radius: 999px;
+  background: var(--aie-primary-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.aie-tag .aie-icon-btn {
+  width: 26px;
+  height: 26px;
+  color: var(--aie-primary-text);
+}
+
+/* Radios and checkboxes shown as a segmented control or as chips. */
+.aie-seg .form-radios,
+.aie-seg .form-checkboxes,
+.aie-seg.form-radios,
+.aie-seg.form-checkboxes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--aie-layer2);
+}
+
+.aie-seg--full .form-radios,
+.aie-seg--full.form-radios {
+  display: flex;
+}
+
+/* Gin spaces radios and checkboxes with an ID-strength selector. */
+.aie-seg .form-item,
+.aie-chips .form-item {
+  position: relative;
+  flex: 1 1 auto;
+  margin: 0 !important;
+  padding: 0;
+}
+
+fieldset.aie-seg,
+fieldset.aie-chips {
+  margin-block: 0 !important;
+}
+
+.aie-seg input,
+.aie-chips input {
+  position: absolute !important;
+  overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0;
+}
+
+.aie-seg label {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--aie-muted);
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.aie-seg label::before,
+.aie-seg label::after,
+.aie-chips label::before,
+.aie-chips label::after {
+  display: none !important;
+}
+
+.aie-seg label:hover {
+  color: var(--aie-text);
+}
+
+.aie-seg input:checked + label {
+  color: var(--aie-title);
+  background: var(--aie-layer3);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.aie-seg input:focus-visible + label,
+.aie-chips input:focus-visible + label {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+.aie-chips .form-radios,
+.aie-chips .form-checkboxes,
+.aie-chips.form-radios,
+.aie-chips.form-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.aie-chips .form-item {
+  flex: none;
+}
+
+.aie-chips label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  margin: 0;
+  padding: 0 12px;
+  cursor: pointer;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-border);
+  border-radius: 999px;
+  background: var(--aie-layer);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.aie-chips label:hover {
+  border-color: var(--aie-primary-line);
+}
+
+.aie-chips input:checked + label {
+  color: var(--aie-primary-text);
+  border-color: var(--aie-primary);
+  background: var(--aie-primary-soft);
+}
+
+.aie-chips input:disabled + label {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* The voices of the text to speech explorer: chips in three columns. */
+.aie-text-to-speech__voice-section .aie-chips {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.aie-text-to-speech__voice-section .aie-chips .fieldset__wrapper {
+  margin: 0;
+  padding: 0;
+}
+
+.aie-text-to-speech__voice-section .aie-chips .form-checkboxes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* Gin spaces checkboxes with an ID-strength selector. */
+.aie-text-to-speech__voice-section .aie-chips .form-item {
+  min-width: 0;
+  margin: 0 !important;
+}
+
+.aie-text-to-speech__voice-section .aie-chips label {
+  display: flex !important;
+  overflow: hidden;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  white-space: nowrap;
+  color: var(--aie-title);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600 !important;
+  gap: 7px;
+}
+
+.aie-text-to-speech__voice-section .aie-chips input:checked + label {
+  color: var(--aie-title);
+  box-shadow: inset 0 0 0 1px var(--aie-primary);
+}
+
+/* Run cards. */
+.aie-run {
+  padding: 16px 16px 18px;
+  border: 1px solid var(--aie-soft);
+  border-radius: 14px;
+  background: var(--aie-layer);
+  box-shadow: var(--aie-shadow);
+}
+
+.aie-run--error {
+  border-color: var(--aie-danger-line);
+}
+
+/* A moderation run with a flagged verdict stands out like an error. */
+.aie-run:has(.aie-moderation__verdict--flagged) {
+  border-color: var(--aie-danger-line);
+}
+
+.aie-run__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+
+.aie-run__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--aie-title);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.aie-run__actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.aie-run__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+
+.aie-run__time {
+  margin-left: 4px;
+  white-space: nowrap;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-run__body {
+  min-width: 0;
+}
+
+.aie-run__body > * + * {
+  margin-top: 12px;
+}
+
+.aie-run__extra {
+  margin-top: 14px;
+}
+
+.aie-quote {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--aie-text);
+  border-radius: 10px;
+  background: var(--aie-layer2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.aie-output {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--aie-title);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+/**
+ * Text direction of what the user and the model wrote.
+ *
+ * The page is laid out in the interface language, so a right-to-left text
+ * such as Arabic, Hebrew, Farsi or Urdu would start at the left edge and
+ * show its punctuation next to the first word. `unicode-bidi: plaintext`
+ * takes the direction of each paragraph from its first strong character,
+ * the way `dir="auto"` does, and `text-align: start` follows that direction
+ * even when a theme aligns the text itself.
+ *
+ * Only blocks that hold a text on their own are listed. A label that mixes
+ * a prefix with a text, such as "T2 · <text>", keeps the direction of the
+ * interface and isolates the text instead; see ExplorerUi::isolate().
+ *
+ * The chat classes come with the Chat explorer redesign, issue #3586403.
+ */
+.aie-run__title,
+.aie-quote,
+.aie-output,
+.aie-bar__label,
+.aie-chat__answer,
+.aie-chat__bubble,
+.aie-chat__item-title,
+.aie-chat__out,
+.aie-chat__system,
+.aie-chat__system-preview [data-aie-chat-system-text],
+.aie-chat__title,
+.aie-decision__hbar-text,
+.aie-decision__question,
+.aie-embeddings__tt,
+.aie-extractive_question_answering__best,
+.aie-extractive_question_answering__candidate-text,
+.aie-extractive_question_answering__passage,
+.aie-image-classification__top,
+.aie-moderation__message,
+.aie-object-detection__label,
+.aie-rerank__text,
+.aie-speech-to-speech__text p,
+.aie-speech-to-text__diff,
+.aie-speech-to-text__line,
+.aie-text-to-speech__text,
+.aie-tools__arg {
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+
+/**
+ * An explorer that knows the language of a text, such as the target of a
+ * translation, sets `dir` on it. That is more precise than the first
+ * character, which an Arabic text starting with "Drupal" gets wrong.
+ * `plaintext` ignores `dir`, so these keep the direction they were given;
+ * `isolate` is what the HTML specification gives any element with a `dir`.
+ */
+.aie [dir] {
+  unicode-bidi: isolate;
+}
+
+.aie-box {
+  padding: 12px 14px;
+  border: 1px solid var(--aie-soft);
+  border-radius: 12px;
+  background: var(--aie-bg);
+}
+
+.aie-subtitle {
+  margin: 14px 0 8px;
+  color: var(--aie-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.aie-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 12px;
+  color: var(--aie-muted);
+  font-size: 12.5px;
+}
+
+.aie-stats b {
+  color: var(--aie-title);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Key and value list. */
+.aie-kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin: 0;
+  font-size: 13px;
+}
+
+.aie-kv dt {
+  padding: 7px 12px 7px 0;
+  color: var(--aie-muted);
+  border-bottom: 1px solid var(--aie-soft);
+}
+
+.aie-kv dd {
+  margin: 0;
+  padding: 7px 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--aie-title);
+  border-bottom: 1px solid var(--aie-soft);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Error inside a run, with retry. */
+.aie-run-error {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  color: var(--aie-text);
+  border-radius: 10px;
+  background: var(--aie-danger-soft);
+  font-size: 13.5px;
+}
+
+.aie-run-error > .aie-icon {
+  margin-top: 1px;
+  color: var(--aie-danger);
+}
+
+.aie-run-error strong {
+  display: block;
+  color: var(--aie-title);
+}
+
+.aie-run-error code {
+  display: block;
+  margin: 4px 0 6px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--aie-title);
+  font-family: var(--aie-mono);
+  font-size: 12.5px;
+}
+
+/* Notices: warnings and information outside runs. */
+.aie-notice {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--aie-warning) 40%, transparent);
+  border-radius: var(--aie-radius);
+  background: var(--aie-warning-soft);
+}
+
+.aie-notice--error {
+  border-color: var(--aie-danger-line);
+  background: var(--aie-danger-soft);
+}
+
+.aie-notice--info {
+  border-color: var(--aie-primary-line);
+  background: var(--aie-primary-soft);
+}
+
+.aie-notice > .aie-icon {
+  margin-top: 1px;
+  color: var(--aie-warning);
+}
+
+.aie-notice--error > .aie-icon {
+  color: var(--aie-danger);
+}
+
+.aie-notice--info > .aie-icon {
+  color: var(--aie-primary-text);
+}
+
+.aie-notice__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+.aie-notice__body strong {
+  color: var(--aie-title);
+}
+
+.aie-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Empty states. */
+.aie-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--aie-muted);
+  border: 1.5px dashed var(--aie-border);
+  border-radius: 14px;
+}
+
+.aie-empty__icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  color: var(--aie-muted);
+  border-radius: 12px;
+  background: var(--aie-layer2);
+  place-items: center;
+}
+
+.aie-empty__title {
+  margin: 0;
+  color: var(--aie-title);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.aie-empty__text {
+  max-width: 48ch;
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.aie-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* The page of an explorer without a provider. */
+.aie-setup__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px;
+  border: 1px solid var(--aie-soft);
+  border-radius: 16px;
+  background: var(--aie-layer);
+  box-shadow: var(--aie-shadow);
+}
+
+.aie-setup__title {
+  margin: 4px 0 0;
+  color: var(--aie-title);
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.aie-setup__lead,
+.aie-setup__status {
+  max-width: 62ch;
+  margin: 0;
+}
+
+.aie-setup__lead {
+  color: var(--aie-muted);
+}
+
+.aie-setup__status {
+  color: var(--aie-title);
+  font-weight: 600;
+}
+
+.aie-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aie-step {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+}
+
+.aie-step__number {
+  display: grid;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--aie-primary-text);
+  border-radius: 50%;
+  background: var(--aie-primary-soft);
+  font-size: 13px;
+  font-weight: 700;
+  place-items: center;
+}
+
+.aie-step__body strong {
+  display: block;
+  color: var(--aie-title);
+}
+
+.aie-step__body p {
+  margin: 2px 0 4px;
+  color: var(--aie-muted);
+  font-size: 13.5px;
+}
+
+.aie-setup__alternative {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--aie-primary-soft);
+  font-size: 13.5px;
+}
+
+.aie-setup__alternative > .aie-icon {
+  margin-top: 2px;
+  color: var(--aie-primary-text);
+}
+
+.aie-setup__alternative p {
+  margin: 0;
+}
+
+/* The theme's link colour can be below 4.5:1 on the tint. */
+.aie-setup__alternative a {
+  color: var(--aie-primary-text);
+}
+
+/* Code panels. */
+.aie-code {
+  overflow: hidden;
+  border: 1px solid var(--aie-border);
+  border-radius: 10px;
+}
+
+.aie-code__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 8px 6px 12px;
+  color: var(--aie-muted);
+  border-bottom: 1px solid var(--aie-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.aie-code__hint {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--aie-muted);
+  border-bottom: 1px solid var(--aie-soft);
+  font-size: 12px;
+}
+
+.aie-code__pre {
+  overflow: auto;
+  max-height: 480px;
+  margin: 0;
+  padding: 12px 14px;
+  white-space: pre;
+  color: var(--aie-text);
+  background: var(--aie-code);
+  font-family: var(--aie-mono);
+  font-size: 12px;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+.aie-code__pre code {
+  padding: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+}
+
+/* Score bars. */
+.aie-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aie-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 170px) minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.aie-bar__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--aie-text);
+}
+
+.aie-bar__track {
+  overflow: hidden;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--aie-layer2);
+}
+
+.aie-bar__fill {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--aie-primary);
+}
+
+.aie-bar__value {
+  text-align: right;
+  color: var(--aie-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.aie-bar--top .aie-bar__label,
+.aie-bar--top .aie-bar__value {
+  color: var(--aie-title);
+  font-weight: 700;
+}
+
+/* Under the threshold only the bar fades. The label and value stay at the
+   muted colour, which reaches 4.5:1. */
+.aie-bar--dim .aie-bar__label {
+  color: var(--aie-muted);
+}
+
+.aie-bar--dim .aie-bar__fill {
+  opacity: 0.5;
+}
+
+.aie-bar--danger .aie-bar__fill {
+  background: var(--aie-danger);
+}
+
+.aie-bars__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+/* Running state and progress. */
+.aie-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  color: var(--aie-muted);
+  border: 1px dashed var(--aie-primary-line);
+  border-radius: 14px;
+  background: var(--aie-layer);
+  font-size: 13.5px;
+}
+
+.aie-progress__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.aie-progress__text strong {
+  display: block;
+  color: var(--aie-title);
+}
+
+/* The text to image explorer adds a placeholder per image under the text. */
+.aie-progress:has(.aie-text-to-image__skeletons) {
+  flex-wrap: wrap;
+}
+
+.aie-spin {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  animation: aie-spin 0.9s linear infinite;
+  border: 2.5px solid var(--aie-border);
+  border-top-color: var(--aie-primary);
+  border-radius: 50%;
+}
+
+@keyframes aie-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aie-spin {
+    animation: none;
+  }
+}
+
+/* Settings tabs, for explorers that group their settings. */
+.aie-subtabs {
+  display: flex;
+  overflow-x: auto;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 0;
+  border-bottom: 1px solid var(--aie-soft);
+}
+
+.aie-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--aie-muted);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aie-subtab:hover {
+  color: var(--aie-text);
+}
+
+.aie-subtab[aria-selected="true"] {
+  color: var(--aie-primary-text);
+  border-bottom-color: var(--aie-primary);
+}
+
+/* Dialog, which turns into a bottom sheet on phones. */
+.aie-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-soft);
+  border-radius: 16px;
+  background: var(--aie-layer);
+  box-shadow: var(--aie-shadow2);
+}
+
+.aie-dialog::backdrop {
+  background: rgba(10, 12, 20, 0.45);
+}
+
+.aie-dialog__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 14px 14px 0 24px;
+}
+
+.aie-dialog__head h2 {
+  flex: 1;
+  margin: 0;
+  color: var(--aie-title);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.aie-dialog__body {
+  overflow: auto;
+  padding: 4px 24px 20px;
+}
+
+.aie-dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--aie-soft);
+}
+
+/* Toast for copy and download feedback. */
+.aie-toast {
+  position: fixed;
+  z-index: 1000;
+  bottom: 24px;
+  left: 50%;
+  padding: 8px 14px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: #fff;
+  border-radius: 8px;
+  background: rgba(14, 14, 18, 0.88);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Shared explorer patterns: identical blocks that several explorers repeat on
+   their own classes, listed once. Their markup has no shared class yet; the
+   rest of each pattern stays in the explorer's own file. */
+
+/* Card pickers: radios shown as cards, two to a row, with an icon. The radio
+   is hidden like in .aie-seg and the label takes the clicks. */
+.aie .aie-audio-to-audio__tasks .form-radios,
+.aie .aie-audio-to-audio__tasks.form-radios,
+.aie-image-to-image__tasks .form-radios,
+.aie .aie-speech-to-speech__tasks.form-radios,
+.aie .aie-speech-to-speech__tasks .form-radios {
+  display: grid;
+  margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.aie .aie-audio-to-audio__tasks input,
+.aie-image-to-image__tasks input,
+.aie-speech-to-speech__tasks input,
+.aie-text-to-image__sizes input {
+  position: absolute !important;
+  overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0;
+}
+
+.aie .aie-audio-to-audio__tasks input:checked + label,
+.aie .aie-image-to-image__tasks input:checked + label,
+.aie .aie-speech-to-speech__tasks input:checked + label,
+.aie-text-to-image__sizes input:checked + label {
+  border-color: var(--aie-primary);
+  background: var(--aie-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--aie-primary);
+}
+
+.aie-audio-to-audio__tasks input:checked + label .aie-audio-to-audio__task-text,
+.aie-image-to-image__tasks input:checked + label .aie-image-to-image__task-desc,
+.aie-speech-to-speech__tasks input:checked + label .aie-speech-to-speech__task-text,
+.aie-text-to-image__sizes input:checked + label .aie-text-to-image__size-dims {
+  color: var(--aie-muted-strong);
+}
+
+.aie-audio-to-audio__task-icon,
+.aie-image-to-image__task-icon,
+.aie-speech-to-speech__task-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+  color: var(--aie-muted);
+  border-radius: 8px;
+  background: var(--aie-layer2);
+  place-items: center;
+}
+
+.aie-audio-to-audio__tasks input:checked + label .aie-audio-to-audio__task-icon,
+.aie-image-to-image__tasks input:checked + label .aie-image-to-image__task-icon,
+.aie-speech-to-speech__tasks input:checked + label .aie-speech-to-speech__task-icon {
+  color: var(--aie-on-primary);
+  background: var(--aie-primary);
+}
+
+/* Muted hints: under a field, with an icon, under the run button, filling a
+   row of actions, and under a result. */
+.aie-audio-to-audio__hint,
+.aie-image-to-image__caps,
+.aie-image-to-image__detail-caption,
+.aie-speech-to-speech__hint,
+.aie-speech-to-text__hint {
+  margin: 6px 0 0;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-decision__hint,
+.aie-decision__foot,
+.aie-text-to-image__hint,
+.aie-text-to-speech__hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--aie-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.aie-audio-to-audio__usage,
+.aie-speech-to-speech__usage,
+.aie-speech-to-text__usage,
+.aie-summarize__usage {
+  margin: 0;
+  text-align: center;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-image-and-audio-to-video__hint,
+.aie-image-to-video__hint,
+.aie-image-to-image__hint,
+.aie-object-detection__hint {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-image-classification__hint,
+.aie-image-classification__hidden,
+.aie-object-detection__note,
+.aie-summarize__hint {
+  margin: 8px 0 0;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+@container (max-width: 1100px) {
+  .aie-ws {
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 860px) {
+  .aie-ws {
+    display: block;
+  }
+
+  .aie-panel {
+    position: static;
+    max-height: none;
+    margin-bottom: 24px;
+  }
+
+  .aie-panel__body {
+    overflow: visible;
+  }
+}
+
+@container (max-width: 640px) {
+  .aie-tabs {
+    position: sticky;
+    z-index: 5;
+    top: var(--aie-top);
+    display: flex;
+    margin: 0 0 12px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--aie-layer2);
+  }
+
+  .aie-tabs button {
+    flex: 1;
+    height: 44px;
+    cursor: pointer;
+    color: var(--aie-muted);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .aie-tabs button[aria-selected="true"] {
+    color: var(--aie-title);
+    background: var(--aie-layer3);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  }
+
+  .aie--tab-results .aie-panel,
+  .aie--tab-setup .aie-results {
+    display: none;
+  }
+
+  .aie-intro__actions {
+    display: none;
+  }
+
+  .aie-panel {
+    margin-bottom: 0;
+  }
+
+  .aie-panel__body {
+    padding: 14px 16px 6px;
+  }
+
+  .aie-panel__foot {
+    padding: 10px 16px 16px;
+  }
+
+  .aie-run {
+    padding: 14px;
+  }
+
+  /* Icon only, but still named for screen readers. */
+  .aie-run__actions .aie-btn__label {
+    position: absolute !important;
+    overflow: hidden;
+    clip: rect(1px, 1px, 1px, 1px);
+    width: 1px;
+    height: 1px;
+    word-wrap: normal;
+  }
+
+  .aie-run__title {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .aie-btn,
+  .aie-icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .aie-icon-btn {
+    width: 44px;
+  }
+
+  /* Touch targets are at least 44 px high on phones. */
+  .aie-seg label,
+  .aie-chips label,
+  .aie-view-switch button,
+  .aie-subtab {
+    height: 44px;
+  }
+
+  .aie-tag {
+    height: 44px;
+    padding-right: 0;
+  }
+
+  .aie-tag .aie-icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .aie-text-to-speech__voice-section .aie-chips .form-checkboxes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aie-bar {
+    grid-template-columns: minmax(0, 118px) minmax(0, 1fr) 48px;
+  }
+
+  .aie-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 92vh;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .aie-dialog__head {
+    padding: 8px 8px 0 16px;
+  }
+
+  .aie-dialog__body {
+    padding: 4px 16px 16px;
+  }
+
+  .aie-dialog__foot {
+    padding: 12px 16px 14px;
+  }
+
+  .aie-dialog__foot > * {
+    flex: 1;
+  }
+}

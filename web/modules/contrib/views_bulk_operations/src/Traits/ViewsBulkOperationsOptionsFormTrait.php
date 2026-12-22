@@ -110,7 +110,7 @@ trait ViewsBulkOperationsOptionsFormTrait {
     $form['show_select_all'] = [
       '#type' => 'select',
       '#title' => $this->t('Show a "Select / Deselect all results (all pages)" checkbox'),
-      '#description' => $this->t('The default behavior shows this checkbox when Format is not set to Table, when there are multiple pages of results, or when VBO is not configured to clear selected items when exposed filters are changed and exposed filters are set.'),
+      '#description' => $this->t('The default behavior shows this checkbox when Format is not set to Table, when there are multiple pages of results, or when VBO is not configured to clear selected items when exposed filters are changed and exposed filters are set. Setting this to "Always hide" also skips the total results count query on every view load, which can improve performance on views where counting is slow.'),
       '#default_value' => $this->options['show_select_all'],
       '#options' => [
         'default' => $this->t('Default'),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\ai_automators\Kernel;
 
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
 use Drupal\Core\Logger\RfcLogLevel;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AnonymousUserSession;
@@ -254,25 +255,24 @@ class TextFormatAccessTest extends KernelTestBase {
    */
   public function testFallbackUserRequirement(): void {
     $this->container->get('router.builder')->rebuild();
-    $this->container->get('module_handler')->loadInclude('ai_automators', 'install');
     $fallbackUser = $this->container->get('ai_automator.fallback_user');
-    $severity = function (): int {
-      return ai_automators_requirements('runtime')['ai_automators_fallback_user']['severity'];
+    $severity = function (): RequirementSeverity {
+      return $this->container->get('module_handler')->invoke('ai_automators', 'runtime_requirements')['ai_automators_fallback_user']['severity'];
     };
 
     // Empty runs as anonymous, but asks for a dedicated account.
-    $this->assertSame(REQUIREMENT_WARNING, $severity());
+    $this->assertSame(RequirementSeverity::Warning, $severity());
 
     $user = $this->createUser(['use text format basic_html']);
     $fallbackUser->setUid((int) $user->id());
-    $this->assertSame(REQUIREMENT_OK, $severity());
+    $this->assertSame(RequirementSeverity::OK, $severity());
 
     $fallbackUser->setUid((int) $this->createUser([], NULL, TRUE)->id());
-    $this->assertSame(REQUIREMENT_WARNING, $severity());
+    $this->assertSame(RequirementSeverity::Warning, $severity());
 
     $user->block()->save();
     $fallbackUser->setUid((int) $user->id());
-    $this->assertSame(REQUIREMENT_WARNING, $severity());
+    $this->assertSame(RequirementSeverity::Warning, $severity());
   }
 
   /**
@@ -284,7 +284,7 @@ class TextFormatAccessTest extends KernelTestBase {
    * Replaces the rule runner with a stub that records the current user.
    */
   protected function stubRuleRunner(): void {
-    $runner = $this->createMock(AiAutomatorRuleRunner::class);
+    $runner = $this->createStub(AiAutomatorRuleRunner::class);
     $runner->method('generateResponse')->willReturnCallback(function ($entity) {
       $this->ruleRunnerUsers[] = (int) $this->container->get('current_user')->id();
       return $entity;

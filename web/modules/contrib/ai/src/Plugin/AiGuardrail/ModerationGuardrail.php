@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Drupal\ai\Plugin\AiGuardrail;
 
 use Drupal\ai\Attribute\AiGuardrail;
+use Drupal\ai\Entity\AiGuardrailModeEnum;
 use Drupal\ai\Guardrail\AiGuardrailPluginBase;
+use Drupal\ai\Guardrail\DecisionGuardrailInterface;
 use Drupal\ai\Guardrail\NeedsAiPluginManagerTrait;
 use Drupal\ai\Guardrail\NonDeterministicGuardrailInterface;
 use Drupal\ai\Guardrail\NonStreamableGuardrailInterface;
@@ -14,6 +16,9 @@ use Drupal\ai\Guardrail\Result\PassResult;
 use Drupal\ai\Guardrail\Result\StopResult;
 use Drupal\ai\Guardrail\UserMessageSelectionTrait;
 use Drupal\ai\OperationType\Chat\ChatInput;
+use Drupal\ai\OperationType\Chat\ChatMessage;
+use Drupal\ai\OperationType\Decision\DecisionInput;
+use Drupal\ai\OperationType\Decision\DecisionOutput;
 use Drupal\ai\OperationType\InputInterface;
 use Drupal\ai\OperationType\Moderation\ModerationInterface;
 use Drupal\ai\OperationType\OutputInterface;
@@ -46,7 +51,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
     'Sends the input to a configurable moderation provider/model and blocks it if the content is flagged as harmful or inappropriate.'
   ),
 )]
-final class ModerationGuardrail extends AiGuardrailPluginBase implements ConfigurableInterface, PluginFormInterface, NonDeterministicGuardrailInterface, NonStreamableGuardrailInterface {
+final class ModerationGuardrail extends AiGuardrailPluginBase implements ConfigurableInterface, PluginFormInterface, NonDeterministicGuardrailInterface, NonStreamableGuardrailInterface, DecisionGuardrailInterface {
 
   use NeedsAiPluginManagerTrait;
   use StringTranslationTrait;
@@ -92,7 +97,7 @@ final class ModerationGuardrail extends AiGuardrailPluginBase implements Configu
       '#type' => 'select',
       '#title' => $this->t('Moderation provider and model'),
       '#description' => $this->t('The moderation provider and model used to evaluate the input. Leave as "- None -" to use the default moderation provider configured for the site.'),
-      '#options' => $this->getAiPluginManager()->getSimpleProviderModelOptions('moderation'),
+      '#options' => $this->getAiPluginManager()->getGroupedProviderModelOptions('moderation'),
       '#default_value' => $this->configuration['moderation_model'] ?? '',
     ];
 
@@ -196,6 +201,42 @@ final class ModerationGuardrail extends AiGuardrailPluginBase implements Configu
    */
   public function processOutput(OutputInterface $output): GuardrailResultInterface {
     // This guardrail only moderates input, not output.
+    return new PassResult('Output processing is not applicable for this guardrail.', $this);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function supportsOperation(string $operation_type, AiGuardrailModeEnum $phase): bool {
+    return $phase === AiGuardrailModeEnum::PreGenerate && in_array($operation_type, ['chat', 'decision'], TRUE);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function processDecisionInput(DecisionInput $input): GuardrailResultInterface {
+    // Moderation providers take text only; fail closed rather than let
+    // unmoderated images through.
+    if ($input->getFiles() !== []) {
+      return new StopResult('Decision image files cannot be moderated.', $this);
+    }
+    // Moderate the state and every question; structured values become JSON.
+    $parts = [$input->getState()];
+    foreach ($input->getQuestions() as $question) {
+      $parts[] = $question->getInstructions();
+      if ($question->getCriteria() !== NULL) {
+        $parts[] = $question->getCriteria();
+      }
+    }
+    $text = implode("\n\n", array_map(static fn (string|array $part): string => is_string($part) ? $part : json_encode($part, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), $parts));
+    // Reuse the chat path's provider selection and fail-closed handling.
+    return $this->processInput(new ChatInput([new ChatMessage('user', $text)]));
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function processDecisionOutput(DecisionOutput $output): GuardrailResultInterface {
     return new PassResult('Output processing is not applicable for this guardrail.', $this);
   }
 

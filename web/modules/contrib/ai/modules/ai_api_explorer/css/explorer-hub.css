@@ -1,0 +1,313 @@
+/**
+ * @file
+ * The list of AI API Explorers.
+ */
+
+.aie-hub__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+}
+
+.aie-hub__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 320px;
+  max-width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  color: var(--aie-muted);
+  border: 1px solid var(--aie-form);
+  border-radius: 8px;
+  background: var(--aie-input);
+}
+
+.aie-hub__search:focus-within {
+  border-color: var(--aie-primary);
+  box-shadow: 0 0 0 3px var(--aie-primary-soft);
+}
+
+.aie .aie-hub__search input {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  color: var(--aie-text);
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: 14px;
+}
+
+/* Gin does not style this field, so the browser's placeholder is too faint. */
+.aie .aie-hub__search input::placeholder {
+  opacity: 1;
+  color: var(--aie-muted-strong);
+}
+
+.aie-hub__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aie-hub__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px 0 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-border);
+  border-radius: 999px;
+  background: var(--aie-layer);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aie-hub__filter:hover {
+  border-color: var(--aie-primary-line);
+}
+
+.aie-hub__filter[aria-pressed="true"] {
+  color: var(--aie-on-primary);
+  border-color: var(--aie-primary);
+  background: var(--aie-primary);
+}
+
+/* A white tint on the accent is below 4.5:1; the count turns the colours
+   round instead. */
+.aie-hub__filter[aria-pressed="true"] .aie-count {
+  color: var(--aie-primary-text);
+  background: var(--aie-on-primary);
+}
+
+.aie-hub__ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  cursor: pointer;
+  color: var(--aie-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.aie-hub__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 0 0 16px;
+  color: var(--aie-muted);
+  font-size: 13px;
+}
+
+.aie-hub__summary > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aie-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--aie-muted);
+  border-radius: 50%;
+}
+
+.aie-dot--ok {
+  border-color: var(--aie-green);
+  background: var(--aie-green);
+}
+
+.aie-hub__group {
+  margin: 0 0 24px;
+}
+
+.aie-hub__group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 12px;
+  color: var(--aie-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.aie-hub__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.aie-hub__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 176px;
+  padding: 18px;
+  transition: border-color 0.15s, transform 0.15s;
+  text-decoration: none;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-soft);
+  border-radius: 12px;
+  background: var(--aie-layer);
+  box-shadow: var(--aie-shadow);
+}
+
+.aie-hub__card:hover,
+.aie-hub__card:focus {
+  transform: translateY(-1px);
+  text-decoration: none;
+  color: var(--aie-text);
+  border-color: var(--aie-primary-line);
+}
+
+.aie-hub__card--off {
+  border: 1px dashed var(--aie-border);
+  background: transparent;
+  box-shadow: none;
+}
+
+.aie-hub__icon {
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  color: var(--aie-primary-text);
+  border-radius: 10px;
+  background: var(--aie-primary-soft);
+  place-items: center;
+}
+
+.aie-hub__card--off .aie-hub__icon {
+  color: var(--aie-muted);
+  background: var(--aie-layer2);
+}
+
+.aie-hub__body {
+  display: block;
+  min-width: 0;
+}
+
+.aie-hub__title {
+  display: block;
+  color: var(--aie-title);
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.aie-hub__desc {
+  display: block;
+  margin-top: 3px;
+  color: var(--aie-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.aie-hub__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 22px;
+  margin-top: auto;
+  font-size: 12.5px;
+}
+
+.aie-hub__providers {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.aie-hub__providers--none {
+  color: var(--aie-muted);
+}
+
+.aie-hub__link {
+  color: var(--aie-primary-text);
+  font-weight: 600;
+}
+
+.aie-hub__warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--aie-warning-text);
+}
+
+@container (max-width: 1240px) {
+  .aie-hub__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 980px) {
+  .aie-hub__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aie-hub__ready {
+    margin-left: 0;
+  }
+}
+
+@container (max-width: 640px) {
+  .aie-hub__search {
+    width: 100%;
+    height: 44px;
+  }
+
+  .aie-hub__filters {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+
+  .aie-hub__filter {
+    flex: none;
+    height: 40px;
+  }
+
+  .aie-hub__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .aie-hub__card {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 4px 12px;
+    min-height: 0;
+    padding: 14px;
+  }
+
+  .aie-hub__foot {
+    grid-column: 2;
+    margin-top: 6px;
+  }
+
+  .aie-hub__desc {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}

@@ -26,22 +26,22 @@ final class AiApiExplorerRouteSubscriber extends RouteSubscriberBase {
    * {@inheritdoc}
    */
   protected function alterRoutes(RouteCollection $collection): void {
+    // The title comes from the plugin definition, so a router rebuild does
+    // not create every explorer. One that throws in create() (a missing
+    // service, a broken provider) would otherwise take the whole site down
+    // on every cache clear; its page denies access and logs instead.
     foreach ($this->pluginManager->getDefinitions() as $plugin_id => $definition) {
-      if ($plugin = $this->pluginManager->createInstance($plugin_id, $definition)) {
-        $string_title = $plugin->getLabel()->__toString();
+      $route = new Route('/admin/config/ai/explorers/' . $plugin_id);
+      $route
+        ->setDefaults([
+          '_title' => (string) ($definition['title'] ?? $plugin_id),
+          '_form' => AiApiExplorerForm::class,
+          'plugin_id' => $plugin_id,
+        ])
+        ->setOption('_admin_route', TRUE)
+        ->setRequirement('_ai_api_explorer_access', 'TRUE');
 
-        $route = new Route('/admin/config/ai/explorers/' . $plugin_id);
-        $route
-          ->setDefaults([
-            '_title' => $string_title,
-            '_form' => AiApiExplorerForm::class,
-            'plugin_id' => $plugin_id,
-          ])
-          ->setOption('_admin_route', TRUE)
-          ->setRequirement('_ai_api_explorer_access', 'TRUE');
-
-        $collection->add('ai_api_explorer.form.' . $plugin_id, $route);
-      }
+      $collection->add('ai_api_explorer.form.' . $plugin_id, $route);
     }
   }
 

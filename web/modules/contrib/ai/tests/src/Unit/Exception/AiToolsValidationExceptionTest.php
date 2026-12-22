@@ -13,6 +13,8 @@ use Drupal\ai\Exception\AiRequestErrorException;
 use Drupal\ai\Exception\AiSetupFailureException;
 use Drupal\ai\Exception\AiToolsRecoverableExceptionInterface;
 use Drupal\ai\Exception\AiToolsValidationException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that tool validation failures can be fed back to the model.
@@ -20,6 +22,7 @@ use Drupal\ai\Exception\AiToolsValidationException;
  * @coversDefaultClass \Drupal\ai\Exception\AiToolsValidationException
  * @group ai
  */
+#[Group('ai')]
 class AiToolsValidationExceptionTest extends UnitTestCase {
 
   /**
@@ -54,6 +57,7 @@ class AiToolsValidationExceptionTest extends UnitTestCase {
    * @return void
    *   Nothing.
    */
+  #[DataProvider('recoverableExceptionProvider')]
   public function testRecoverableExceptions(string $class): void {
     $exception = new $class('Something the model can fix.');
 
@@ -88,6 +92,7 @@ class AiToolsValidationExceptionTest extends UnitTestCase {
    * @return void
    *   Nothing.
    */
+  #[DataProvider('fatalExceptionProvider')]
   public function testFatalExceptionsAreNotRecoverable(string $class): void {
     $exception = new $class('Something the model cannot fix.');
 

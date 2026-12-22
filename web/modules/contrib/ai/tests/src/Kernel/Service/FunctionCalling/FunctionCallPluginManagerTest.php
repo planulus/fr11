@@ -7,12 +7,16 @@ namespace Drupal\Tests\ai\Kernel\Service\FunctionCalling;
 use Drupal\ai\OperationType\Chat\Tools\ToolsFunctionOutput;
 use Drupal\ai_test\Plugin\AiFunctionCall\Calculator;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests for the FunctionCallPluginManagerTest class.
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 final class FunctionCallPluginManagerTest extends KernelTestBase {
 
   /**

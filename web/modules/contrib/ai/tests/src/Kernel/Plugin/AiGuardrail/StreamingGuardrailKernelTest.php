@@ -11,8 +11,14 @@ use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\ChatOutput;
 use Drupal\ai\OperationType\Chat\StreamedChatMessageIteratorInterface;
 use Drupal\ai\Guardrail\StreamableGuardrailInterface;
+use Drupal\ai_test\Mock\MockIterator;
+use Drupal\ai_test\Mock\MockStreamedChatIterator;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Kernel test for streaming guardrails using a real guardrail plugin.
@@ -28,6 +34,9 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @see https://git.drupalcode.org/project/ai/-/work_items/3584951
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Plugin\AiGuardrail\SensitiveContentStream::class)]
+#[CoversMethod(\Drupal\ai\OperationType\Chat\StreamedChatMessageIterator::class, 'processStreamingGuardrails')]
 class StreamingGuardrailKernelTest extends KernelTestBase {
 
   /**
@@ -158,6 +167,115 @@ class StreamingGuardrailKernelTest extends KernelTestBase {
     $this->assertStringContainsString('Clean input', $full_output);
     // No replacement text should be present.
     $this->assertStringNotContainsString('[Content removed.]', $full_output);
+  }
+
+  /**
+   * Tests that only the sensitive part of a streamed answer is replaced.
+   *
+   * @param string $text
+   *   The text EchoAI answers with. It streams 10 characters at a time, so the
+   *   markers are split over chunks.
+   * @param string $expected
+   *   The expected text.
+   *
+   * @dataProvider sensitivePartProvider
+   */
+  #[DataProvider('sensitivePartProvider')]
+  public function testOnlySensitivePartIsReplaced(string $text, string $expected): void {
+    $input = new ChatInput([
+      new ChatMessage('user', $text),
+    ]);
+    $input->setStreamedOutput(TRUE);
+    $input = \Drupal::service('ai.guardrail_helper')->applyGuardrailSetToChatInput('test_streaming_set', $input);
+
+    $iterator = $this->provider->chat($input, 'gpt-test', ['test'])->getNormalized();
+    $this->assertInstanceOf(StreamedChatMessageIteratorInterface::class, $iterator);
+    $full_output = '';
+    foreach ($iterator as $chunk) {
+      $full_output .= $chunk->getText();
+    }
+    // EchoAI echoes "Hello world! Input: {text}. Config: {json}.".
+    $this->assertStringContainsString('Hello world! Input: ' . $expected . '. Config: ', $full_output);
+    $this->assertSame($full_output, $iterator->reconstructChatOutput()->getNormalized()->getText());
+  }
+
+  /**
+   * Tests that only the sensitive part of a single chunk is replaced.
+   *
+   * @param string $text
+   *   The text of the chunk.
+   * @param string $expected
+   *   The expected text.
+   *
+   * @dataProvider sensitivePartProvider
+   */
+  #[DataProvider('sensitivePartProvider')]
+  public function testOnlySensitivePartOfSingleChunkIsReplaced(string $text, string $expected): void {
+    $guardrail = AiGuardrail::load('test_sensitive_stream')->getGuardrail();
+    $this->assertInstanceOf(StreamableGuardrailInterface::class, $guardrail);
+    // With a newline at the end, the chunk is processed while streaming.
+    // Without, it is processed at the end of the stream.
+    foreach (['', "\n"] as $end) {
+      $iterator = new MockStreamedChatIterator(new MockIterator([$text . $end]));
+      $iterator->addStreamingGuardrail($guardrail);
+      $full_output = '';
+      foreach ($iterator as $chunk) {
+        $full_output .= $chunk->getText();
+      }
+      $this->assertSame($expected . $end, $full_output);
+      $this->assertSame($full_output, $iterator->reconstructChatOutput()->getNormalized()->getText());
+    }
+  }
+
+  /**
+   * Tests that equal markers do not release the content between them.
+   */
+  public function testEqualMarkers(): void {
+    $guardrail = \Drupal::service('plugin.manager.ai_guardrail')->createInstance('sensitive_content_stream', [
+      'start_marker' => '%%',
+      'stop_marker' => '%%',
+      'replacement_message' => '[Content removed.]',
+    ]);
+    foreach ([1, 3, 100] as $size) {
+      $iterator = new MockStreamedChatIterator(new MockIterator(str_split("Name: %%John\nDoe%% is well", $size)));
+      $iterator->addStreamingGuardrail($guardrail);
+      $full_output = '';
+      foreach ($iterator as $chunk) {
+        $full_output .= $chunk->getText();
+      }
+      $this->assertSame('Name: [Content removed.] is well', $full_output);
+    }
+  }
+
+  /**
+   * Provides texts with sensitive parts.
+   *
+   * @return array<string, string[]>
+   *   The text and the expected text.
+   */
+  public static function sensitivePartProvider(): array {
+    return [
+      'one part' => [
+        'Patient is fine. Name: [SENSITIVE]John Doe[/SENSITIVE] is well.',
+        'Patient is fine. Name: [Content removed.] is well.',
+      ],
+      'two parts' => [
+        '[SENSITIVE]John Doe[/SENSITIVE] met [SENSITIVE]Jane Doe[/SENSITIVE] today',
+        '[Content removed.] met [Content removed.] today',
+      ],
+      'sentences and lines in the part' => [
+        "A patient: [SENSITIVE]John. Doe.\nAge 50.[/SENSITIVE], who is well",
+        'A patient: [Content removed.], who is well',
+      ],
+      'characters of several bytes' => [
+        '患者 [SENSITIVE]山田太郎[/SENSITIVE] は元気です',
+        '患者 [Content removed.] は元気です',
+      ],
+      'no part' => [
+        'Patient is fine. [/SENSITIVE] All is well',
+        'Patient is fine. [/SENSITIVE] All is well',
+      ],
+    ];
   }
 
   /**

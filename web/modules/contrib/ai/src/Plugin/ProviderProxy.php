@@ -5,6 +5,7 @@ namespace Drupal\ai\Plugin;
 use Drupal\Component\Uuid\UuidInterface;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
+use Drupal\ai\Attribute\OperationType as OperationTypeAttribute;
 use Drupal\ai\Base\AiProviderClientBase;
 use Drupal\ai\Event\AiExceptionEvent;
 use Drupal\ai\Event\PostGenerateResponseEvent;
@@ -17,15 +18,18 @@ use Drupal\ai\Exception\AiRateLimitException;
 use Drupal\ai\Exception\AiRequestErrorException;
 use Drupal\ai\Exception\AiResponseErrorException;
 use Drupal\ai\Exception\AiUnsafePromptException;
+use Drupal\ai\Exception\AiSetupFailureException;
 use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\ChatOutput;
 use Drupal\ai\OperationType\Chat\StreamedChatMessageIteratorInterface;
 use Drupal\ai\OperationType\InputInterface;
 use Drupal\ai\OperationType\OperationTypeInterface;
+use Drupal\ai\OperationType\OutputInterface;
 use Drupal\ai\Service\HostnameFilter;
 use Psr\Http\Client\ClientExceptionInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use function Symfony\Component\String\u;
 
 /**
  * Proxies calls to a plugin and logs before and after the method execution.
@@ -239,12 +243,11 @@ class ProviderProxy {
     // And also do the reverse for the providers that might not have updated.
     // @todo Remove in 2.0.0.
     // @phpstan-ignore-next-line
-    if (!empty($this->plugin->getChatSystemRole()) && isset($arguments[0]) && $arguments[0] instanceof ChatInput) {
+    if (!empty($this->plugin->getChatSystemRole()) && isset($arguments[0]) && $arguments[0] instanceof ChatInput && empty($arguments[0]->getSystemPrompt())) {
       // @phpstan-ignore-next-line
       $arguments[0]->setSystemPrompt($this->plugin->getChatSystemRole());
     }
-    // @phpstan-ignore-next-line
-    if (empty($this->plugin->getChatSystemRole()) && isset($arguments[0]) && $arguments[0] instanceof ChatInput && !empty($arguments[0]->getSystemPrompt())) {
+    if (isset($arguments[0]) && $arguments[0] instanceof ChatInput && !empty($arguments[0]->getSystemPrompt())) {
       // @phpstan-ignore-next-line
       $this->plugin->setChatSystemRole($arguments[0]->getSystemPrompt());
     }
@@ -273,6 +276,20 @@ class ProviderProxy {
     // Too not have breaking changes, it can't be in the constructor and check.
     if (method_exists($pre_generate_event, 'setRequestParentId') && $this->requestParentId) {
       $pre_generate_event->setRequestParentId($this->requestParentId);
+    }
+
+    // Validate on this configured instance before any paid pre-generation work.
+    try {
+      $validator = $this->getInputValidator($operation_type);
+      if ($validator !== NULL) {
+        if (!$this->acceptsInput($validator->getParameters()[0]->getType(), $arguments[0])) {
+          throw new AiBadRequestException(sprintf('Invalid input type for %s: expected %s, got %s.', $operation_type, $validator->getParameters()[0]->getType(), get_debug_type($arguments[0])));
+        }
+        $validator->invoke($this->plugin, $arguments[0], $arguments[1]);
+      }
+    }
+    catch (\Exception $e) {
+      return $this->handleOperationException($e, $pre_generate_event, $arguments[0]);
     }
 
     $this->eventDispatcher->dispatch($pre_generate_event, PreGenerateResponseEvent::EVENT_NAME);
@@ -320,35 +337,7 @@ class ProviderProxy {
       }
       // Catch one of the known exceptions.
       catch (ClientExceptionInterface | AiResponseErrorException | AiMissingFeatureException | AiQuotaException | AiRateLimitException | AiUnsafePromptException | AiRequestErrorException | \Exception $e) {
-        // Wrap raw HTTP client exceptions so downstream code and event
-        // subscribers always receive a typed AiBadRequestException, preserving
-        // the original exception as the previous for full stack traces.
-        $exception = $e instanceof ClientExceptionInterface ? new AiBadRequestException('Error invoking client: ' . $e->getMessage(), 0, $e) : $e;
-        // Dispatch the exception event for customization and logging, carrying
-        // the request context so failover subscribers know which provider,
-        // model and input failed.
-        $event = new AiExceptionEvent(
-          exception: $exception,
-          requestThreadId: $event_id,
-          providerId: $this->plugin->getPluginId(),
-          operationType: $operation_type,
-          configuration: $this->plugin->configuration ?? [],
-          input: $arguments[0],
-          modelId: $arguments[1] ?? '',
-          tags: $this->plugin->getTags(),
-          debugData: $this->plugin->getDebugData(),
-          metadata: $pre_generate_event->getAllMetadata(),
-        );
-        $this->eventDispatcher->dispatch($event);
-        // If a subscriber forced a response output object, return it instead of
-        // throwing. The subscriber providing the forced output is responsible '
-        // for ensuring that output is safe and filtered, matching the same
-        // design as the PreGenerateResponseEvent early return above.
-        if ($forced = $event->getForcedOutputObject()) {
-          return $forced;
-        }
-        // Throw the possibly customized exception.
-        throw $event->getException();
+        return $this->handleOperationException($e, $pre_generate_event, $arguments[0]);
       }
 
       // Invoke the post generate response event.
@@ -422,6 +411,97 @@ class ProviderProxy {
         $this->hostnameFilterService->restoreSettings($hostname_snapshot);
       }
     }
+  }
+
+  /**
+   * Reports validation and transport exceptions through the same event path.
+   */
+  private function handleOperationException(\Exception $exception, PreGenerateResponseEvent $context, mixed $input): OutputInterface {
+    if ($exception instanceof ClientExceptionInterface) {
+      $exception = new AiBadRequestException('Error invoking client: ' . $exception->getMessage(), 0, $exception);
+    }
+    $event = new AiExceptionEvent(
+      exception: $exception,
+      requestThreadId: $context->getRequestThreadId(),
+      providerId: $this->plugin->getPluginId(),
+      operationType: $context->getOperationType(),
+      configuration: $this->plugin->configuration ?? [],
+      input: $input,
+      modelId: $context->getModelId(),
+      tags: $this->plugin->getTags(),
+      debugData: $this->plugin->getDebugData(),
+      metadata: $context->getAllMetadata(),
+    );
+    $this->eventDispatcher->dispatch($event);
+    // As with pre-generation forced outputs, the subscriber owns validation
+    // and safety of a replacement response.
+    if ($forced = $event->getForcedOutputObject()) {
+      return $forced;
+    }
+    throw $event->getException();
+  }
+
+  /**
+   * Resolves the provider's validate{Operation}Input method, if it has one.
+   *
+   * For example, the chat operation is validated by validateChatInput().
+   */
+  private function getInputValidator(string $operation_type): ?\ReflectionMethod {
+    $name = u('validate_' . $operation_type . '_input')->camel()->toString();
+    $provider = new \ReflectionClass($this->plugin);
+    if (!$provider->hasMethod($name)) {
+      return NULL;
+    }
+    $method = $provider->getMethod($name);
+    $parameters = $method->getParameters();
+    if (!$method->isPublic() || $method->isStatic() || count($parameters) !== 2 || (string) $parameters[1]->getType() !== 'string' || (string) $method->getReturnType() !== 'void' || $method->returnsReference() || array_filter($parameters, static fn (\ReflectionParameter $parameter): bool => $parameter->isPassedByReference() || $parameter->isVariadic())) {
+      throw new AiSetupFailureException(sprintf('Operation validator "%s" must be a public instance method accepting input and a string model ID, returning void without references.', $name));
+    }
+    return $method;
+  }
+
+  /**
+   * Checks argument types without disguising errors inside a validator.
+   */
+  private function acceptsInput(?\ReflectionType $type, mixed $input): bool {
+    if ($type === NULL || ($input === NULL && $type->allowsNull())) {
+      return TRUE;
+    }
+    if ($type instanceof \ReflectionUnionType) {
+      foreach ($type->getTypes() as $part) {
+        if ($this->acceptsInput($part, $input)) {
+          return TRUE;
+        }
+      }
+      return FALSE;
+    }
+    if ($type instanceof \ReflectionIntersectionType) {
+      foreach ($type->getTypes() as $part) {
+        if (!$this->acceptsInput($part, $input)) {
+          return FALSE;
+        }
+      }
+      return TRUE;
+    }
+    if (!$type instanceof \ReflectionNamedType) {
+      return FALSE;
+    }
+    $name = $type->getName();
+    return match ($name) {
+      'mixed' => TRUE,
+      'string' => is_string($input),
+      'int' => is_int($input),
+      'float' => is_float($input) || is_int($input),
+      'bool' => is_bool($input),
+      'array' => is_array($input),
+      'object' => is_object($input),
+      'iterable' => is_iterable($input),
+      'callable' => is_callable($input),
+      'true' => $input === TRUE,
+      'false' => $input === FALSE,
+      'null' => $input === NULL,
+      default => $input instanceof $name,
+    };
   }
 
   /**
@@ -542,7 +622,15 @@ class ProviderProxy {
   }
 
   /**
-   * We have to figure out the operation type trigger methods.
+   * Gets the operation type trigger methods of a provider class.
+   *
+   * A trigger method is the method of an operation type interface that makes
+   * the request, for example chat() of ChatInterface. Two rules find it:
+   * - The method has the name of the interface without "Interface", compared
+   *   without case. This rule runs first, for every operation type interface.
+   * - If that finds nothing and the interface has the OperationType attribute,
+   *   the method has the name of the attribute id in camel case, for example
+   *   summarize() of SummarizationInterface.
    *
    * @param string $className
    *   The class name.
@@ -552,31 +640,46 @@ class ProviderProxy {
    */
   public function getOperationTypeTriggerMethods(string $className): array {
     $reflectionClass = new \ReflectionClass($className);
-    $methods = $reflectionClass->getMethods();
-
-    $interfaces = $reflectionClass->getInterfaces();
-
     $methodInterfaces = [];
 
-    foreach ($methods as $method) {
-      $methodName = $method->getName();
+    foreach ($reflectionClass->getInterfaces() as $interface) {
+      // Only operation type interfaces can have trigger methods.
+      if (!in_array(OperationTypeInterface::class, $interface->getInterfaceNames(), TRUE)) {
+        continue;
+      }
 
-      foreach ($interfaces as $interface) {
-        if ($interface->hasMethod($methodName)) {
-          // Get the parent interface.
-          foreach ($interface->getInterfaces() as $parentInterface) {
-            // Only run if its the actual trigger method name of the interface.
-            if (
-              isset($parentInterface->name) && OperationTypeInterface::class === $parentInterface->name &&
-              str_replace('interface', '', strtolower($interface->getShortName())) == strtolower($methodName)) {
-              $methodInterfaces[] = $methodName;
-            }
-          }
+      // The trigger method is named after the interface, e.g. ChatInterface
+      // has chat() and TextToImageInterface has textToImage().
+      $nameRule = str_replace('interface', '', strtolower($interface->getShortName()));
+      $found = FALSE;
+      foreach ($reflectionClass->getMethods() as $method) {
+        $methodName = $method->getName();
+        if ($interface->hasMethod($methodName) && strtolower($methodName) === $nameRule) {
+          $methodInterfaces[] = $methodName;
+          $found = TRUE;
         }
+      }
+      if ($found) {
+        continue;
+      }
+
+      // The name rule found nothing. Interfaces that declare their operation
+      // type with the attribute can differ in name, e.g. SummarizationInterface
+      // has summarize(), so use the attribute id, e.g. text_to_image becomes
+      // textToImage. Interfaces without the attribute are left as they are.
+      $attributes = $interface->getAttributes(OperationTypeAttribute::class);
+      if (!$attributes) {
+        continue;
+      }
+      $methodName = u($attributes[0]->newInstance()->id)->camel()->toString();
+      if ($interface->hasMethod($methodName) && $reflectionClass->hasMethod($methodName)) {
+        // Method lookup ignores case, but wrapperCall() compares the declared
+        // name, so return the name as the provider class declares it.
+        $methodInterfaces[] = $reflectionClass->getMethod($methodName)->getName();
       }
     }
 
-    return $methodInterfaces;
+    return array_values(array_unique($methodInterfaces));
   }
 
   /**

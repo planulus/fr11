@@ -5,6 +5,10 @@ namespace Drupal\Tests\ai_search\Kernel;
 use Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\test_ai_provider_mysql\Plugin\AiProvider\TestEmbeddingCollectionProvider;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests multi embedding behavior of the EmbeddingBase strategy plugin.
@@ -18,6 +22,9 @@ use Drupal\test_ai_provider_mysql\Plugin\AiProvider\TestEmbeddingCollectionProvi
  * @coversDefaultClass \Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase
  * @group ai_search
  */
+#[Group('ai_search')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'getRawEmbeddings')]
+#[RunTestsInSeparateProcesses]
 class EmbeddingBaseCollectionTest extends KernelTestBase {
 
   /**
@@ -65,7 +72,6 @@ class EmbeddingBaseCollectionTest extends KernelTestBase {
   protected function getRawEmbeddings(array $chunks): array {
     $class = new \ReflectionClass(EmbeddingBase::class);
     $method = $class->getMethod('getRawEmbeddings');
-    $method->setAccessible(TRUE);
     return $method->invoke($this->embeddingStrategy, $chunks);
   }
 
@@ -92,6 +98,7 @@ class EmbeddingBaseCollectionTest extends KernelTestBase {
    *
    * @covers ::getRawEmbeddings
    */
+  #[Test]
   public function testBatchMapsEachChunkToItsVector(): void {
     $chunks = ['apple', 'banana', 'cherry', 'date', 'elderberry'];
     $result = $this->getRawEmbeddings($chunks);
@@ -112,6 +119,7 @@ class EmbeddingBaseCollectionTest extends KernelTestBase {
    *
    * @covers ::getRawEmbeddings
    */
+  #[Test]
   public function testSkippedChunksKeepAlignment(): void {
     // The empty middle chunk is dropped during validation.
     $chunks = ['apple', '', 'cherry'];
@@ -129,6 +137,7 @@ class EmbeddingBaseCollectionTest extends KernelTestBase {
    *
    * @covers ::getRawEmbeddings
    */
+  #[Test]
   public function testFallbackToSinglePathOnBatchFailure(): void {
     TestEmbeddingCollectionProvider::$failBatch = TRUE;
 
@@ -149,6 +158,7 @@ class EmbeddingBaseCollectionTest extends KernelTestBase {
    *
    * @covers ::getRawEmbeddings
    */
+  #[Test]
   public function testFallbackForwardsSkipModerationTag(): void {
     // Re-init with moderation skipping enabled and force the batch to fail.
     $this->embeddingStrategy->init('test_collection_provider__model', 'gpt-3.5', [

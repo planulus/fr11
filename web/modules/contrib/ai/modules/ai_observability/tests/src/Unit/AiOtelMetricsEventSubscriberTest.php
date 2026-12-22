@@ -13,17 +13,30 @@ use Drupal\ai_observability\EventSubscriber\AiOtelMetricsEventSubscriber;
 use Drupal\ai_observability\Form\SettingsForm;
 use Drupal\opentelemetry_metrics\OpentelemetryMetrics;
 use Drupal\test_helpers\TestHelpers;
+use Drupal\Tests\ai_observability\Traits\TestHelpersSupportTrait;
 use Drupal\Tests\UnitTestCase;
 use OpenTelemetry\API\Metrics\CounterInterface;
 use OpenTelemetry\API\Metrics\HistogramInterface;
 use OpenTelemetry\API\Metrics\MeterInterface;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests AI OpenTelemetry metrics event subscriber.
  *
  * @group ai_observability
  */
+#[Group('ai_observability')]
 class AiOtelMetricsEventSubscriberTest extends UnitTestCase {
+
+  use TestHelpersSupportTrait;
+
+  /**
+   * {@inheritdoc}
+   */
+  public function setUp(): void {
+    parent::setUp();
+    $this->setUpTestHelpers();
+  }
 
   /**
    * Tests that no metrics are exported when OTEL is disabled.
@@ -64,14 +77,13 @@ class AiOtelMetricsEventSubscriberTest extends UnitTestCase {
       );
 
     $histogram = $this->createMock(HistogramInterface::class);
-    $histogram->expects($this->any())->method('record');
+    $histogram->method('record');
 
     $meter = $this->createMock(MeterInterface::class);
     $meter->expects($this->exactly(6))
       ->method('createCounter')
       ->willReturn($counter);
-    $meter->expects($this->any())
-      ->method('createHistogram')
+    $meter->method('createHistogram')
       ->willReturn($histogram);
 
     $otelMetrics = $this->createMock(OpentelemetryMetrics::class);
@@ -104,7 +116,7 @@ class AiOtelMetricsEventSubscriberTest extends UnitTestCase {
     ]);
 
     $counter = $this->createMock(CounterInterface::class);
-    $counter->expects($this->any())->method('add');
+    $counter->method('add');
 
     // Capture (value, attributes) pairs to assert exact recorded values.
     $recordedCalls = [];
@@ -116,8 +128,7 @@ class AiOtelMetricsEventSubscriberTest extends UnitTestCase {
       });
 
     $meter = $this->createMock(MeterInterface::class);
-    $meter->expects($this->any())
-      ->method('createCounter')
+    $meter->method('createCounter')
       ->willReturn($counter);
     $meter->expects($this->once())
       ->method('createHistogram')
@@ -168,7 +179,7 @@ class AiOtelMetricsEventSubscriberTest extends UnitTestCase {
     ]);
 
     $counter = $this->createMock(CounterInterface::class);
-    $counter->expects($this->any())->method('add');
+    $counter->method('add');
 
     $recordedCalls = [];
     $histogram = $this->createMock(HistogramInterface::class);
@@ -179,8 +190,7 @@ class AiOtelMetricsEventSubscriberTest extends UnitTestCase {
       });
 
     $meter = $this->createMock(MeterInterface::class);
-    $meter->expects($this->any())
-      ->method('createCounter')
+    $meter->method('createCounter')
       ->willReturn($counter);
     $meter->expects($this->once())
       ->method('createHistogram')

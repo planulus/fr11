@@ -4,12 +4,17 @@ namespace Drupal\Tests\ai_automators\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai_automators\PluginBaseClasses\RuleBase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Regression tests for RuleBase::decodeValueArray().
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class RuleBaseDecodeValueArrayTest extends KernelTestBase {
 
   /**
@@ -79,6 +84,7 @@ class RuleBaseDecodeValueArrayTest extends KernelTestBase {
    *
    * @dataProvider providerRecordShapes
    */
+  #[DataProvider('providerRecordShapes')]
   public function testDecodeValueArrayKeepsRecordsIntact(array $record): void {
     $rule = $this->container
       ->get('plugin.manager.ai_automator')

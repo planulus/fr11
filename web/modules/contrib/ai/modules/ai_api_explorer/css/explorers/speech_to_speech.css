@@ -1,0 +1,105 @@
+/**
+ * @file
+ * Styles of the speech to speech explorer.
+ */
+
+/* The hint and the usage note are shared, see explorer-ui.css. */
+.aie-speech-to-speech__task-hint {
+  margin: 0 0 4px;
+}
+
+/* The tasks: two radios that read as cards with a short text. The grid, the
+   hidden radio, the selected state and the icon are shared with the other
+   card pickers, see explorer-ui.css. */
+.aie fieldset.aie-speech-to-speech__tasks {
+  margin: 0 0 10px;
+}
+
+.aie .aie-speech-to-speech__tasks .form-item {
+  position: relative;
+  margin: 0;
+  padding: 0;
+}
+
+.aie .aie-speech-to-speech__tasks label {
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  height: 100%;
+  min-height: 96px;
+  margin: 0;
+  padding: 10px 12px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--aie-text);
+  border: 1px solid var(--aie-border);
+  border-radius: 10px;
+  background: var(--aie-layer);
+  font-weight: 400;
+}
+
+.aie .aie-speech-to-speech__tasks label::before,
+.aie .aie-speech-to-speech__tasks label::after {
+  display: none !important;
+}
+
+.aie .aie-speech-to-speech__tasks label:hover {
+  border-color: var(--aie-primary-line);
+}
+
+.aie .aie-speech-to-speech__tasks input:focus-visible + label {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 2px;
+}
+
+.aie-speech-to-speech__task-title {
+  color: var(--aie-title);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aie-speech-to-speech__task-text {
+  color: var(--aie-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* Both transcripts, side by side. */
+.aie-speech-to-speech__texts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.aie-speech-to-speech__text {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--aie-soft);
+  border-radius: 10px;
+  background: var(--aie-bg);
+}
+
+.aie-speech-to-speech__text-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--aie-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.aie-speech-to-speech__text p {
+  margin: 0;
+  color: var(--aie-text);
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 640px) {
+  .aie-speech-to-speech__texts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

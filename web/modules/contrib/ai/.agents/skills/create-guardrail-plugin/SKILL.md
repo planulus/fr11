@@ -305,6 +305,7 @@ class {ClassName}KernelTest extends KernelTestBase {
 9. **Config schema** - add a `ai.guardrail.settings.{plugin_id}` entry to `config/schema/ai.schema.yml` for each configurable guardrail. This is required for Drupal's strict config schema validation.
 10. **Plugin discovery** - plugins live in `src/Plugin/AiGuardrail/` and use the `#[AiGuardrail]` attribute.
 11. **No routing needed** - guardrails are managed through the admin UI at `/admin/config/ai/guardrails`. The guardrail entity system handles the rest.
+12. **Decision support is opt-in** - to run on Decision requests, implement `DecisionGuardrailInterface`, declare phases in `supportsOperation('decision', $phase)` and return only `PassResult` or `StopResult`. The Decision handler rejects plugins without it.
 
 ## Reference Examples
 

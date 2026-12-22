@@ -34,7 +34,7 @@ chat:
     frequency_penalty:
       label: 'Frequency Penalty'
       description: 'Number between -2.0 and 2.0. Positive values penalize new tokens based on existing frequency in the text so far.'
-      type: 'integer'
+      type: 'float'
       default: 0
       required: false
       constraints:
@@ -44,7 +44,7 @@ chat:
     presence_penalty:
       label: 'Presence Penalty'
       description: 'Number between -2.0 and 2.0. Positive values penalize new tokens on whether they appear in the text so far.'
-      type: 'integer'
+      type: 'float'
       default: 0
       required: false
       constraints:

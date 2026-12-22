@@ -9,6 +9,7 @@ use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\ai_automators\PluginBaseClasses\Metatag;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests how generated metatag values are stored.
@@ -22,6 +23,7 @@ use Drupal\Tests\UnitTestCase;
  * @group ai_automators
  * @coversDefaultClass \Drupal\ai_automators\PluginBaseClasses\Metatag
  */
+#[Group('ai_automators')]
 class MetatagStoreValuesTest extends UnitTestCase {
 
   /**
@@ -84,7 +86,7 @@ class MetatagStoreValuesTest extends UnitTestCase {
     $entity = $this->createMock(ContentEntityInterface::class);
     $entity->expects($this->never())->method('set');
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $fieldDefinition->method('getName')->willReturn('field_meta');
 
     $this->rule()->storeValues($entity, ['nope', ['abstract' => '']], $fieldDefinition, []);
@@ -125,7 +127,7 @@ class MetatagStoreValuesTest extends UnitTestCase {
     $entity = $this->createMock(ContentEntityInterface::class);
     $entity->expects($this->never())->method('set');
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $fieldDefinition->method('getName')->willReturn('field_meta');
 
     $this->rule()->storeValues(
@@ -157,7 +159,7 @@ class MetatagStoreValuesTest extends UnitTestCase {
         return NULL;
       });
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $fieldDefinition->method('getName')->willReturn('field_meta');
 
     $this->rule()->storeValues($entity, $values, $fieldDefinition, $automatorConfig);

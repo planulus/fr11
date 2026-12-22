@@ -32,3 +32,4 @@ The AI Logging module and the AI External Moderation are examples of modules usi
 * [Text translations Call](call_translate_text.md)
 * [Image To Image Call](call_image_to_image.md)
 * [Object Detection Call](call_object_detection.md)
+* [Decision Call](call_decision.md)

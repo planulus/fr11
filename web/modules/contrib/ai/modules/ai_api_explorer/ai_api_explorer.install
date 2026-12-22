@@ -1,0 +1,29 @@
+<?php
+
+/**
+ * @file
+ * Install and update functions for the AI API Explorer module.
+ */
+
+/**
+ * Add the run history: the explorer run entity type and its settings.
+ */
+function ai_api_explorer_update_16001(): string {
+  $definition_manager = \Drupal::entityDefinitionUpdateManager();
+  if (!$definition_manager->getEntityType('ai_api_explorer_run')) {
+    $definition_manager->installEntityType(\Drupal::entityTypeManager()->getDefinition('ai_api_explorer_run'));
+  }
+  // Same defaults as config/install: a site has to turn the history on, so
+  // an update does not start storing prompts and files on its own.
+  $config = \Drupal::configFactory()->getEditable('ai_api_explorer.settings');
+  if ($config->isNew()) {
+    $config->setData([
+      'history' => [
+        'enabled' => FALSE,
+        'max_runs' => 50,
+        'max_age' => 30,
+      ],
+    ])->save();
+  }
+  return (string) t('Explorer runs can now be kept per user. Turn the history on at /admin/config/ai/explorers/settings.');
+}

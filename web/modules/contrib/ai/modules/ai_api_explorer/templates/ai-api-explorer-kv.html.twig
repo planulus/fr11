@@ -1,0 +1,17 @@
+{#
+/**
+ * @file
+ * A list of labels and values.
+ *
+ * Available variables:
+ * - items: Values keyed by label.
+ *
+ * @ingroup themeable
+ */
+#}
+<dl class="aie-kv">
+  {% for label, value in items %}
+    <dt>{{ label }}</dt>
+    <dd>{{ value }}</dd>
+  {% endfor %}
+</dl>

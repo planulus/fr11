@@ -1,0 +1,26 @@
+{#
+/**
+ * @file
+ * Layout of the Chat explorer: chats, thread and request settings.
+ *
+ * Available variables:
+ * - attributes: HTML attributes for the wrapper.
+ * - chats: The list of chats.
+ * - thread: The messages and the composer.
+ * - settings: The request settings in tabs.
+ * - import: The import dialog.
+ * - rest: The remaining form elements, such as hidden fields.
+ *
+ * @ingroup themeable
+ */
+#}
+<div{{ attributes }}>
+  <div class="aie-chat__ws">
+    {{ chats }}
+    {{ thread }}
+    {{ settings }}
+    <button type="button" class="aie-chat__scrim" data-aie-chat-panel="none" aria-label="{{ 'Close panel'|t }}"></button>
+  </div>
+  {{ import }}
+  {{ rest }}
+</div>

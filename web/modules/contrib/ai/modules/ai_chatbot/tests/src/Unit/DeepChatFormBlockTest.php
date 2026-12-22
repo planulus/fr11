@@ -12,26 +12,28 @@ use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\Utility\Token;
 use Drupal\Tests\UnitTestCase;
 use Drupal\user\UserInterface;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests avatar resolution in the DeepChat block.
  *
  * @group ai_chatbot
  */
+#[Group('ai_chatbot')]
 class DeepChatFormBlockTest extends UnitTestCase {
 
   /**
    * Tests current-user tokens resolve without requiring use_avatar or Profile.
    */
   public function testDefaultAvatarUserTokenGetsUserContext(): void {
-    $account = $this->createMock(AccountInterface::class);
+    $account = $this->createStub(AccountInterface::class);
     $account->method('isAuthenticated')->willReturn(TRUE);
     $account->method('id')->willReturn(7);
 
-    $currentUser = $this->createMock(AccountProxyInterface::class);
+    $currentUser = $this->createStub(AccountProxyInterface::class);
     $currentUser->method('getAccount')->willReturn($account);
 
-    $userEntity = $this->createMock(UserInterface::class);
+    $userEntity = $this->createStub(UserInterface::class);
     $userStorage = $this->createMock(EntityStorageInterface::class);
     $userStorage->expects($this->once())
       ->method('load')
@@ -77,14 +79,14 @@ class DeepChatFormBlockTest extends UnitTestCase {
    * Tests profile token resolution still includes the profile entity context.
    */
   public function testDefaultAvatarProfileTokenGetsProfileContext(): void {
-    $account = $this->createMock(AccountInterface::class);
+    $account = $this->createStub(AccountInterface::class);
     $account->method('isAuthenticated')->willReturn(TRUE);
     $account->method('id')->willReturn(11);
 
-    $currentUser = $this->createMock(AccountProxyInterface::class);
+    $currentUser = $this->createStub(AccountProxyInterface::class);
     $currentUser->method('getAccount')->willReturn($account);
 
-    $userEntity = $this->createMock(UserInterface::class);
+    $userEntity = $this->createStub(UserInterface::class);
     $profile = (object) ['id' => 'profile-1'];
 
     $userStorage = $this->createMock(EntityStorageInterface::class);
@@ -140,14 +142,14 @@ class DeepChatFormBlockTest extends UnitTestCase {
    * Tests non-profile tokens do not trigger profile lookups.
    */
   public function testNonProfileTokensDoNotTriggerProfileLookup(): void {
-    $account = $this->createMock(AccountInterface::class);
+    $account = $this->createStub(AccountInterface::class);
     $account->method('isAuthenticated')->willReturn(TRUE);
     $account->method('id')->willReturn(13);
 
-    $currentUser = $this->createMock(AccountProxyInterface::class);
+    $currentUser = $this->createStub(AccountProxyInterface::class);
     $currentUser->method('getAccount')->willReturn($account);
 
-    $userEntity = $this->createMock(UserInterface::class);
+    $userEntity = $this->createStub(UserInterface::class);
 
     $userStorage = $this->createMock(EntityStorageInterface::class);
     $userStorage->expects($this->once())

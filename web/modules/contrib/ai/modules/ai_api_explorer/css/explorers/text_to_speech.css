@@ -1,0 +1,204 @@
+/**
+ * @file
+ * Styles of the text to speech explorer.
+ */
+
+.aie-text-to-speech__count {
+  margin: -8px 0 0;
+  color: var(--aie-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Voice: the section title with the Compare voices switch beside it. */
+.aie-text-to-speech__head {
+  margin-bottom: 6px;
+}
+
+.aie-text-to-speech__head .form-item__label {
+  color: var(--aie-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* The voice grid is a variant of the chips, see .aie-chips in explorer-ui.css.
+   The play button of a voice sits at the end of its chip. */
+.aie-text-to-speech__voice-section .aie-text-to-speech__chip--sample {
+  position: relative;
+}
+
+.aie-text-to-speech__voice-section .aie-text-to-speech__chip--sample label {
+  padding-right: 40px;
+}
+
+.aie-text-to-speech__play {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  cursor: pointer;
+  transform: translateY(-50%);
+  color: var(--aie-muted);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  place-items: center;
+}
+
+.aie-text-to-speech__play:hover,
+.aie-text-to-speech__play[aria-pressed="true"] {
+  color: var(--aie-primary-text);
+  background: var(--aie-primary-soft);
+}
+
+.aie-text-to-speech__play:focus-visible {
+  outline: 2px solid var(--aie-focus);
+  outline-offset: 1px;
+}
+
+.aie-text-to-speech__play span {
+  display: grid;
+}
+
+.aie-text-to-speech__play svg {
+  fill: currentColor;
+}
+
+.aie-text-to-speech__play.is-loading {
+  cursor: progress;
+  animation: aie-tts-pulse 1s ease-in-out infinite alternate;
+}
+
+.aie-text-to-speech__play.is-error {
+  color: var(--aie-warning);
+}
+
+@keyframes aie-tts-pulse {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aie-text-to-speech__play.is-loading {
+    animation: none;
+  }
+}
+
+/* The check box shows while voices are compared. */
+.aie-text-to-speech__check {
+  display: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: transparent;
+  border: 1.5px solid var(--aie-form);
+  border-radius: 4px;
+  place-items: center;
+}
+
+.aie:has(input[name="compare"]:checked) .aie-text-to-speech__check {
+  display: grid;
+}
+
+.aie-chips input:checked + label .aie-text-to-speech__check {
+  color: var(--aie-on-primary);
+  border-color: var(--aie-primary);
+  background: var(--aie-primary);
+}
+
+.aie-text-to-speech__multi,
+.aie:has(input[name="compare"]:checked) .aie-text-to-speech__single {
+  display: none;
+}
+
+.aie:has(input[name="compare"]:checked) .aie-text-to-speech__multi {
+  display: inline;
+}
+
+/* The hint is shared, see explorer-ui.css. */
+.aie-text-to-speech__hint--warning .aie-icon {
+  color: var(--aie-warning);
+}
+
+/* Format: six formats share one row, also on phones. */
+.aie-text-to-speech__format fieldset.aie-seg {
+  margin-bottom: 0 !important;
+}
+
+.aie-text-to-speech__format .aie-seg .form-item {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.aie-text-to-speech__format .aie-seg label {
+  padding: 0 4px;
+}
+
+/* Results: one version per voice. */
+.aie-text-to-speech__text {
+  font-weight: 400;
+  white-space: pre-wrap;
+}
+
+/* Versions stack, and sit side by side when there is room. */
+.aie-text-to-speech__versions {
+  container: aie-tts-versions / inline-size;
+}
+
+.aie-text-to-speech__version-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+@container aie-tts-versions (min-width: 600px) {
+  .aie-text-to-speech__version-list {
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  }
+}
+
+.aie-text-to-speech__version {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--aie-soft);
+  border-radius: 12px;
+  background: var(--aie-bg);
+}
+
+.aie-text-to-speech__version-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.aie-text-to-speech__voice {
+  margin-right: 4px;
+  color: var(--aie-title);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.aie-text-to-speech__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.aie-text-to-speech__links .aie-text-to-speech__hint {
+  margin: 0;
+}
+
+@container (max-width: 640px) {
+  .aie-text-to-speech__took {
+    display: none;
+  }
+}

@@ -6,6 +6,8 @@ namespace Drupal\Tests\ai\Kernel\Schema;
 
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the ai.provider_config config schema type.
@@ -18,6 +20,8 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class AiProviderConfigSchemaTest extends KernelTestBase {
 
   /**

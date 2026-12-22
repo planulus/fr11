@@ -19,7 +19,7 @@ interface ChatInterface extends OperationTypeInterface {
   /**
    * Generate chats.
    *
-   * @param array|string|\Drupal\ai\Operation\Chat\ChatInput $input
+   * @param array|string|\Drupal\ai\OperationType\Chat\ChatInput $input
    *   The chat array, string or ChatInput.
    * @param string $model_id
    *   The model id to use.

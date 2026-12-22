@@ -11,6 +11,8 @@ use Drupal\Core\Queue\QueueFactory;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai_automators\AutomatorFallbackUser;
 use Drupal\ai_automators\Plugin\AiAutomatorProcess\QueueWorkerProcessor;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests queue deduplication logic in QueueWorkerProcessor.
@@ -22,6 +24,8 @@ use Drupal\ai_automators\Plugin\AiAutomatorProcess\QueueWorkerProcessor;
  * @group ai_automators
  */
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]
+#[Group('ai_automators')]
+#[AllowMockObjectsWithoutExpectations]
 class QueueWorkerProcessorTest extends KernelTestBase {
 
   /**
@@ -54,7 +58,7 @@ class QueueWorkerProcessorTest extends KernelTestBase {
 
     // Mock QueueFactory so the processor always writes to the same database
     // queue that isAlreadyQueued() reads from.
-    $queueFactory = $this->createMock(QueueFactory::class);
+    $queueFactory = $this->createStub(QueueFactory::class);
     $queueFactory->method('get')->willReturn($this->dbQueue);
 
     $fallbackUser = new AutomatorFallbackUser($this->container->get('state'), $this->container->get('entity_type.manager'), $this->container->get('logger.factory'));

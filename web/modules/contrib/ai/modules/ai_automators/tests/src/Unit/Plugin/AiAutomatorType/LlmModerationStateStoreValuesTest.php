@@ -8,6 +8,8 @@ use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\ai_automators\Plugin\AiAutomatorType\LlmModerationState;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests how the moderation state rule stores a generated state.
@@ -20,6 +22,7 @@ use Drupal\Tests\UnitTestCase;
  * @group ai_automators
  * @coversDefaultClass \Drupal\ai_automators\Plugin\AiAutomatorType\LlmModerationState
  */
+#[Group('ai_automators')]
 class LlmModerationStateStoreValuesTest extends UnitTestCase {
 
   /**
@@ -102,13 +105,14 @@ class LlmModerationStateStoreValuesTest extends UnitTestCase {
    *
    * @dataProvider providerVerifyValues
    */
+  #[DataProvider('providerVerifyValues')]
   public function testVerifyValue($value, bool $expected): void {
     $rule = $this->rule();
 
     $this->assertSame($expected, $rule->verifyValue(
-      $this->createMock(ContentEntityInterface::class),
+      $this->createStub(ContentEntityInterface::class),
       $value,
-      $this->createMock(FieldDefinitionInterface::class),
+      $this->createStub(FieldDefinitionInterface::class),
       [],
     ));
   }
@@ -141,7 +145,7 @@ class LlmModerationStateStoreValuesTest extends UnitTestCase {
    *   The automator configuration.
    */
   private function store(ContentEntityInterface $entity, array $values, array $automatorConfig): void {
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $fieldDefinition->method('getName')->willReturn('moderation_state');
 
     $this->rule()->storeValues($entity, $values, $fieldDefinition, $automatorConfig);

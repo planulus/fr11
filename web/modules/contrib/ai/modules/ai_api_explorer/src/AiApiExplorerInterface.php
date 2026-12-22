@@ -57,10 +57,10 @@ interface AiApiExplorerInterface {
   public function hasAccess(AccountInterface $account): bool;
 
   /**
-   * Returns the correct AJAX method from the AiApiExplorerForm.
+   * Returns the AJAX callback of the explorer's buttons.
    *
    * @return string
-   *   The AJAX method name. MUST be a method on the form.
+   *   A method on the form, such as '::ajaxResponse', or a static method.
    */
   public function getAjaxResponseId(): string;
 

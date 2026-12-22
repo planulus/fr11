@@ -58,6 +58,13 @@ class ChatInput extends InputBase {
   protected bool $streamOutput = FALSE;
 
   /**
+   * Whether to force synchronous transport even inside a Fiber.
+   *
+   * @var bool
+   */
+  protected bool $forceSynchronous = FALSE;
+
+  /**
    * The system prompt.
    *
    * @var string
@@ -120,6 +127,32 @@ class ChatInput extends InputBase {
   public function setStreamedOutput(bool $streamOutput): void {
     $this->setDebugDataValue('stream_output', $streamOutput);
     $this->streamOutput = $streamOutput;
+  }
+
+  /**
+   * Get whether synchronous transport is forced.
+   *
+   * @return bool
+   *   TRUE if the Fiber streaming path is bypassed.
+   */
+  public function isForceSynchronous(): bool {
+    return $this->forceSynchronous;
+  }
+
+  /**
+   * Set whether to force synchronous transport.
+   *
+   * When TRUE, the call takes the normal synchronous path even if executing
+   * inside a Fiber. Use this for providers or callers that cannot use streamed
+   * transport (e.g. a broken streaming endpoint, or a consumer that requires a
+   * complete response before continuing).
+   *
+   * @param bool $forceSynchronous
+   *   TRUE to bypass Fiber-based streaming transport.
+   */
+  public function setForceSynchronous(bool $forceSynchronous): void {
+    $this->setDebugDataValue('force_synchronous', $forceSynchronous);
+    $this->forceSynchronous = $forceSynchronous;
   }
 
   /**

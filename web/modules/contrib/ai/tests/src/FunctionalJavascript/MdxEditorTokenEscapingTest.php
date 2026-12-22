@@ -8,6 +8,7 @@ use Drupal\ai\Entity\AiPrompt;
 use Drupal\ai\Entity\AiPromptType;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that raw Drupal tokens survive the MDXEditor source/rich-text toggle.
@@ -16,6 +17,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3586613
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[Group('3586613')]
 class MdxEditorTokenEscapingTest extends BaseClassFunctionalJavascriptTests {
 
   /**

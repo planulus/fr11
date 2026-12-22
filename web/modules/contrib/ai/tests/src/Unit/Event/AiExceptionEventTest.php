@@ -7,6 +7,8 @@ use Drupal\ai\Exception\AiQuotaException;
 use Drupal\ai\Exception\AiRateLimitException;
 use Drupal\ai\OperationType\OutputInterface;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the AiExceptionEvent.
@@ -14,6 +16,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\Event\AiExceptionEvent
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Event\AiExceptionEvent::class)]
 class AiExceptionEventTest extends TestCase {
 
   /**
@@ -73,7 +77,7 @@ class AiExceptionEventTest extends TestCase {
    */
   public function testForcedOutputObjectRoundTrip(): void {
     $event = $this->getEvent();
-    $output = $this->createMock(OutputInterface::class);
+    $output = $this->createStub(OutputInterface::class);
 
     $event->setForcedOutputObject($output);
 
@@ -85,7 +89,7 @@ class AiExceptionEventTest extends TestCase {
    */
   public function testForcedOutputAndRewrittenMessageCoexist(): void {
     $event = $this->getEvent();
-    $output = $this->createMock(OutputInterface::class);
+    $output = $this->createStub(OutputInterface::class);
 
     $event->setMessage('swapped');
     $event->setForcedOutputObject($output);

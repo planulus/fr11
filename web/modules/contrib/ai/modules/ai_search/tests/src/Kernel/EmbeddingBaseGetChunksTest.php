@@ -7,6 +7,10 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\search_api\IndexInterface;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the chunking logic of the EmbeddingBase strategy plugin.
@@ -14,6 +18,10 @@ use Drupal\search_api\IndexInterface;
  * @coversDefaultClass \Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase
  * @group ai_search
  */
+#[Group('ai_search')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'getChunks')]
+#[CoversMethod(\Drupal\ai_search\Plugin\EmbeddingStrategy\EmbeddingBase::class, 'prepareChunkText')]
+#[RunTestsInSeparateProcesses]
 class EmbeddingBaseGetChunksTest extends KernelTestBase {
 
   /**
@@ -37,7 +45,7 @@ class EmbeddingBaseGetChunksTest extends KernelTestBase {
   /**
    * A mock of the Search API Index used in tests.
    *
-   * @var \PHPUnit\Framework\MockObject\MockObject|\Drupal\search_api\IndexInterface
+   * @var \PHPUnit\Framework\MockObject\Stub|\Drupal\search_api\IndexInterface
    */
   protected $index;
 
@@ -55,7 +63,7 @@ class EmbeddingBaseGetChunksTest extends KernelTestBase {
     $this->embeddingStrategy = $manager->createInstance('contextual_chunks');
 
     // Mock the Search API Index.
-    $this->index = $this->createMock(IndexInterface::class);
+    $this->index = $this->createStub(IndexInterface::class);
     $this->index->method('id')->willReturn('test_index');
 
     // Initialize the plugin with a default configuration.
@@ -78,7 +86,6 @@ class EmbeddingBaseGetChunksTest extends KernelTestBase {
   protected function getProtectedMethod(string $methodName): \ReflectionMethod {
     $class = new \ReflectionClass(EmbeddingBase::class);
     $method = $class->getMethod($methodName);
-    $method->setAccessible(TRUE);
     return $method;
   }
 
@@ -125,17 +132,17 @@ class EmbeddingBaseGetChunksTest extends KernelTestBase {
    * @covers ::prepareChunkText
    * @dataProvider chunkingDataProvider
    */
+  #[DataProvider('chunkingDataProvider')]
   public function testGetChunks(string $case_id, string $title, string $main_content, string $contextual_content, int $expected_chunks) {
     // Mock the config factory to return a specific config for this test case.
-    $config = $this->createMock(ImmutableConfig::class);
+    $config = $this->createStub(ImmutableConfig::class);
     $config->method('getRawData')->willReturn([]);
     $configFactory = $this->createMock(ConfigFactoryInterface::class);
-    $configFactory->method('get')->with('ai_search.index.test_index')->willReturn($config);
+    $configFactory->expects($this->atLeastOnce())->method('get')->with('ai_search.index.test_index')->willReturn($config);
 
     // Use reflection to inject the mocked config factory into the plugin.
     $reflection = new \ReflectionClass(EmbeddingBase::class);
     $property = $reflection->getParentClass()->getProperty('configFactory');
-    $property->setAccessible(TRUE);
     $property->setValue($this->embeddingStrategy, $configFactory);
 
     // Get the protected getChunks method and invoke it with test data.

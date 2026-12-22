@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Drupal\Tests\ai\Kernel\Plugin\AiDataTypeConverter;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * This tests bool converter.
@@ -13,6 +15,8 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class BoolConverterTest extends KernelTestBase {
 
   /**

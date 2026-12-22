@@ -159,7 +159,7 @@ class ModerationConfigurations extends ConfigFormBase {
     ];
 
     // Get all moderation models.
-    $moderation_models = $this->providerManager->getSimpleProviderModelOptions('moderation');
+    $moderation_models = $this->providerManager->getGroupedProviderModelOptions('moderation');
     // Get all providers for chat.
     $providers = $this->providerManager->getProvidersForOperationType('chat');
     $options = [];
@@ -169,7 +169,8 @@ class ModerationConfigurations extends ConfigFormBase {
 
     $form['moderations'][$i]['provider'] = [
       '#type' => 'select',
-      '#title' => $this->t('Provider'),
+      '#title' => $this->t('Provider to moderate'),
+      '#description' => $this->t('The provider being moderated. Prompts sent to this provider are first checked by the moderation models selected below.'),
       '#options' => $options,
       '#empty_option' => $this->t('Select a provider'),
       '#default_value' => $moderation['provider'] ?? NULL,
@@ -185,7 +186,8 @@ class ModerationConfigurations extends ConfigFormBase {
     $model_order = $moderation['models'] ?? [];
     $form['moderations'][$i]['model_title'] = [
       '#type' => 'item',
-      '#title' => $this->t('Model Order'),
+      '#title' => $this->t('Moderate using'),
+      '#description' => $this->t('The moderation models that check the prompts, in the order they run.'),
     ];
     $t = 0;
     foreach ($model_order as $t => $model) {

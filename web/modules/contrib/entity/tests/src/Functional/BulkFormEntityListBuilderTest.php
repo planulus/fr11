@@ -6,6 +6,8 @@ use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\entity_module_test\Entity\EnhancedEntityWithOwner;
 use Drupal\Tests\block\Traits\BlockCreationTrait;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the bulk-form list builder.
@@ -16,6 +18,8 @@ use Drupal\Tests\BrowserTestBase;
  *
  * @preserveGlobalState disabled
  */
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class BulkFormEntityListBuilderTest extends BrowserTestBase {
 
   use BlockCreationTrait;

@@ -3,3 +3,7 @@ services:
     class: Drupal\entity_module_test\EventSubscriber\QueryAccessSubscriber
     tags:
       - { name: event_subscriber }
+
+  Drupal\entity_module_test\Hook\EntityModuleTestHooks:
+    class: Drupal\entity_module_test\Hook\EntityModuleTestHooks
+    autowire: true

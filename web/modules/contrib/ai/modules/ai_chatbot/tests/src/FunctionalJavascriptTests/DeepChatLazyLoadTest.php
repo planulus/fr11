@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\ai_chatbot\FunctionalJavascriptTests;
 
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
@@ -30,6 +31,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3586671
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_chatbot')]
+#[Group('3586671')]
 class DeepChatLazyLoadTest extends BaseClassFunctionalJavascriptTests {
 
   /**
@@ -55,6 +58,18 @@ class DeepChatLazyLoadTest extends BaseClassFunctionalJavascriptTests {
    * {@inheritdoc}
    */
   protected bool $videoRecording = TRUE;
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp(): void {
+    // Drupal 12 removed the Toolbar module from core. It is a contrib project
+    // now, so skip when it is not in the codebase.
+    if (!class_exists('Drupal\\toolbar\\Element\\Toolbar')) {
+      $this->markTestSkipped('This test needs the Toolbar module.');
+    }
+    parent::setUp();
+  }
 
   /**
    * Tests the toolbar placement, which opens by a class on <body>.

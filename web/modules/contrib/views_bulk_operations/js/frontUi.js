@@ -24,6 +24,7 @@
       this.$actionSelect = $('select[name="action"]', vboForm);
       this.view_id = '';
       this.display_id = '';
+      this.ajax_url = '';
       this.$summary = null;
       this.totalCount = 0;
       this.ajaxing = false;
@@ -146,12 +147,9 @@
 
       const $summary = this.$summary;
       const $selectionInfo = this.$selectionInfo;
-      const targetUri = `${
-        drupalSettings.path.baseUrl + drupalSettings.path.pathPrefix
-      }views-bulk-operations/ajax/${this.view_id}/${this.display_id}`;
 
       const ajaxOptions = {
-        url: targetUri,
+        url: this.ajax_url,
         progress: false,
         submit: {
           list,
@@ -227,6 +225,7 @@
       vboSelection.$summary = $multiSelectElement.find('summary').first();
       vboSelection.view_id = $multiSelectElement.attr('data-view-id');
       vboSelection.display_id = $multiSelectElement.attr('data-display-id');
+      vboSelection.ajax_url = $multiSelectElement.attr('data-ajax-url');
       vboSelection.totalCount =
         drupalSettings.vbo_selected_count[vboSelection.view_id][
           vboSelection.display_id

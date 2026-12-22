@@ -216,10 +216,15 @@ class AiAssistantApiRunner {
   /**
    * Sets an assistant message. Because of streaming this is post render.
    *
+   * Empty (tool-only) turns are skipped so they don't drop real messages.
+   *
    * @param string $message
    *   The message to set.
    */
   public function setAssistantMessage($message) {
+    if (trim((string) $message) === '') {
+      return;
+    }
     // If session is set, we store the assistant message.
     if ($this->shouldStoreSession()) {
       $this->addMessageToSession('assistant', $message);
@@ -321,12 +326,17 @@ class AiAssistantApiRunner {
 
     // If we are using an agent as assistant.
     if ($this->assistant->get('ai_agent') && $this->moduleHandler->moduleExists('ai_agents')) {
+      // Pass the assistant's LLM configuration (e.g. max tokens, reasoning
+      // effort) along so the agent applies it, the same way the non-agent
+      // path does in assistantMessage().
+      $defaults = $this->getProviderAndModel();
+      $defaults['configuration'] = $this->assistant->get('llm_configuration') ?? [];
       // Use the agent to run the task, kid of anti pattern in requirement.
       // @phpstan-ignore-next-line
       return \Drupal::service('ai_assistant_api.agent_runner')->runAsAgent( // phpcs:ignore
         $this->assistant->get('ai_agent'),
         $this->getMessageHistory(),
-        $this->getProviderAndModel(),
+        $defaults,
         $this->getThreadsKey(),
         $this->getVerboseMode(),
         $this->getContext(),

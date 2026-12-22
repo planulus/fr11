@@ -55,8 +55,15 @@ Field UI module enabled**.
     1. **Automator Input Mode**: A dropdown to select the method of applying the
        AI Automator. Basic allows you to specify a single field attached to the
        entity to provide the context for the AI Automator; Advanced Mode (Token)
-       allow you to use supported tokens (see [the Token module for more information](https://www.drupal.org/project/token))
-       to inject multiple conditional values into the context.
+       allows you to use supported tokens (see [the Token module for more information](https://www.drupal.org/project/token))
+       to inject multiple conditional values into the context. In Advanced Mode,
+       automator type plugins may also provide additional tokens as
+       `[ai_automator:*]`. The available tokens depend on the automator
+       type — for example, taxonomy automators provide
+       `[ai_automator:value_options_nl]` (list of available terms). These can
+       be combined with regular entity tokens like `[node:title]` in the same
+       prompt. See the "Automator tokens available" section on the field
+       config form for the list of tokens provided by your selected automator.
     2. **Automator Base Field**: Selects the field to use the value of to provide
        context to the AI.
     3. **Automator Prompt**: Allows you to add a custom prompt to send to the AI
@@ -427,3 +434,66 @@ call `$this->attachEntityContext($input, $entity, $automatorConfig)` and pass
 `$this->getTags(...)` to `chat()`. Subscribers to `AutomatorConfigEvent` that
 rebuild the automator configuration array must keep its `id` key, otherwise
 the ID tag and `automator_id` are dropped for that request.
+
+## Decision rules
+
+AI Automators includes field rules that use any provider implementing the
+[Decision operation](../../developers/call_decision.md). They are offered once
+a Decision provider module is installed:
+
+| Automator | Field types | Question type |
+| --- | --- | --- |
+| Decision: Boolean | boolean | One noul (true/false) question: TRUE above the true threshold, FALSE below the false threshold |
+| Decision: List | list_string, list_integer | One choice (single value) or one noul question per option (multi value) |
+| Decision: Integer / Decimal / Float | integer, decimal, float | One score over levels you describe, mapped to a value |
+
+In base mode the automator prompt is the **question** and the base field text
+is sent as state (reference it as `content`). In token mode the rendered
+token text is the state and the "Question for token mode" setting is asked
+about it.
+
+Each source-field delta is evaluated separately. Probability thresholds must be
+exceeded: a tie at exactly the threshold, such as a rounded 0.50 from an
+undecided model, does not qualify. Boolean fields store FALSE only below a
+separate false threshold (default 0.5, capped at the true threshold); an answer
+at or between the two is undecided. Single-value lists and numeric fields have
+an optional "Minimum confidence" (how concentrated the probabilities are). The
+minimum is inclusive, and 0, the default, always stores. Boolean and multi-value
+list fields use noul answers, which have no confidence.
+
+Boolean, numeric and single-choice fields keep source order and evaluate only as
+many source values as the field cardinality allows. When any evaluated value is
+undecided or below the minimum confidence, nothing is stored and the field keeps
+its current values. Multi-select lists use the highest probability per option
+across source values, sort descending, break ties in allowed-value order, and
+keep only the field's cardinality. Static and entity-dependent allowed values
+are supported; option keys are stored exactly, without HTML decoding or label
+substitution.
+
+Models that declare Decision refusals may decline a question. A refusal is an
+abstention, never a negative answer: for every Decision rule, including
+multi-select lists where one option is refused, nothing is stored and the field
+keeps its current values. Each refusal is logged as a notice on the
+`ai_automators` channel, naming the model, provider, refused questions and
+entity.
+
+Configuration forms check the generated question structure against the selected
+model. Base mode requires structured state. Multi-value lists generate structured
+instructions, custom noul criteria, and one question per option. Dynamic lists
+require support for described choices or multiple noul questions, as applicable;
+actual entity-dependent counts are checked at execution. Numeric rules accept any
+structurally valid scale that the selected model supports, while still requiring
+one numeric value per level when values are supplied.
+
+Rendered content, changed defaults, dynamic options, and additional provider
+restrictions are checked again at execution. An unknown limit is not unlimited.
+A request blocked by a guardrail set, or by the provider's own safety filter,
+is handled like a refusal: nothing is stored, the destination field keeps its
+current values, and a notice on the `ai_automators` channel names the model,
+provider, entity, field and reason. Other errors are still reported as errors.
+
+## Rule dependencies
+
+Automator configuration records the module that provides its rule plugin, so
+uninstalling a module that supplies Automator rules also removes the
+configurations that use them.

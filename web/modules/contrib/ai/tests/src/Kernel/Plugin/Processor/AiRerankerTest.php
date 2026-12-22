@@ -14,8 +14,10 @@ use Drupal\search_api\Plugin\search_api\data_type\value\TextValue;
 use Drupal\search_api\Query\QueryInterface;
 use Drupal\search_api\Query\ResultSet;
 use Drupal\search_api\Utility\Utility;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Log\AbstractLogger;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the AiReranker search_api processor.
@@ -28,6 +30,8 @@ use Psr\Log\AbstractLogger;
  * @group ai
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[AllowMockObjectsWithoutExpectations]
 class AiRerankerTest extends KernelTestBase {
 
   /**
@@ -175,7 +179,7 @@ class AiRerankerTest extends KernelTestBase {
    *   The populated result set.
    */
   protected function buildResultSet(QueryInterface $query, array $item_ids, bool $use_text_value = FALSE, bool $with_document_text = FALSE): ResultSet {
-    $index = $this->createMock(IndexInterface::class);
+    $index = $this->createStub(IndexInterface::class);
 
     $items = [];
     foreach ($item_ids as $raw_id) {
@@ -216,7 +220,7 @@ class AiRerankerTest extends KernelTestBase {
    */
   public function testSupportsIndexWithRerankProvider(): void {
     // The ai_test EchoProvider supports the rerank operation.
-    $index = $this->createMock(IndexInterface::class);
+    $index = $this->createStub(IndexInterface::class);
     $this->assertTrue(AiReranker::supportsIndex($index));
   }
 
@@ -334,7 +338,7 @@ class AiRerankerTest extends KernelTestBase {
    *   The item, whose body field reads 'full entity text, not the chunk'.
    */
   protected function buildItemWithSourceAndExtraData(?string $declared_document_text = NULL, ?string $generic_content = NULL): Item {
-    $index = $this->createMock(IndexInterface::class);
+    $index = $this->createStub(IndexInterface::class);
     $item = new Item($index, Utility::createCombinedId('entity:node', '1:en'));
 
     $field = new Field($index, 'body');

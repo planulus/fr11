@@ -10,6 +10,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\Element\AiProviderConfiguration;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Kernel tests for the ai_provider_configuration element's config wrapper.
@@ -25,6 +26,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3586636
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[Group('3586636')]
 class AiProviderConfigurationElementKernelTest extends KernelTestBase implements FormInterface {
 
   /**
@@ -205,6 +208,31 @@ class AiProviderConfigurationElementKernelTest extends KernelTestBase implements
 
     $this->assertSame('container', $result['#type'], 'The rebuilt wrapper is collapsed to a container.');
     $this->assertSame('edit-provider_config-config', $result['#attributes']['id'], 'The collapsed wrapper keeps the AJAX wrapper HTML id.');
+  }
+
+  /**
+   * The AJAX callback returns the processed fields of the submitted model.
+   *
+   * Fields built from scratch in the callback have no name, so values the
+   * user changed after picking a model would not be submitted.
+   */
+  public function testAjaxCallbackReturnsProcessedFields(): void {
+    $this->operationType = 'chat';
+    $this->elementDefaultValue = NULL;
+
+    $form_state = new FormState();
+    $form_state->setUserInput([
+      'provider_config' => [
+        'provider_model' => 'echoai__gpt-test',
+        'config' => ['max_tokens' => '77'],
+      ],
+    ]);
+    $form = \Drupal::formBuilder()->buildForm($this, $form_state);
+    $form_state->setTriggeringElement($form['provider_config']['provider_model']);
+    $result = AiProviderConfiguration::ajaxCallback($form, $form_state);
+
+    $this->assertSame('provider_config[config][max_tokens]', $result['max_tokens']['#name']);
+    $this->assertEquals(77, $result['max_tokens']['#value'], 'The submitted value is kept.');
   }
 
   /**

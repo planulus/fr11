@@ -106,7 +106,7 @@ class RagTool extends FunctionCallBase implements StructuredExecutableFunctionCa
   /**
    * {@inheritdoc}
    */
-  public function execute() {
+  public function execute(?object $object = NULL) {
     // Collect the context values.
     $this->index = $this->getContextValue('index');
     $this->searchString = $this->getContextValue('search_string');

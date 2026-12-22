@@ -5,6 +5,10 @@ namespace Drupal\Tests\entity\Kernel\QueryAccess;
 use Drupal\entity\QueryAccess\Condition;
 use Drupal\entity\QueryAccess\ConditionGroup;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the condition group class.
@@ -15,6 +19,13 @@ use Drupal\KernelTests\KernelTestBase;
  * @coversDefaultClass \Drupal\entity\QueryAccess\ConditionGroup
  * @group entity
  */
+#[CoversClass(ConditionGroup::class)]
+#[CoversMethod(ConditionGroup::class, 'getConjunction')]
+#[CoversMethod(ConditionGroup::class, 'addCondition')]
+#[CoversMethod(ConditionGroup::class, 'getConditions')]
+#[CoversMethod(ConditionGroup::class, 'count')]
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class ConditionGroupTest extends KernelTestBase {
 
   /**

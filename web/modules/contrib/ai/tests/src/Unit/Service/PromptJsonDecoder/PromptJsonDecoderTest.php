@@ -10,11 +10,14 @@ use Drupal\ai\OperationType\Chat\StreamedChatMessageIteratorInterface;
 use Drupal\ai\Service\PromptJsonDecoder\PromptJsonDecoder;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Yaml\Yaml;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * @coversDefaultClass \Drupal\ai\Service\PromptJsonDecoder\PromptJsonDecoder
  * @group ai
  */
+#[Group('ai')]
 class PromptJsonDecoderTest extends UnitTestCase {
 
   /**
@@ -32,10 +35,11 @@ class PromptJsonDecoderTest extends UnitTestCase {
    * @return void
    *   Nothing.
    */
+  #[DataProvider('messageProvider')]
   public function testJsonMessage(string $message, int $placements, bool $json_exist): void {
     $prompt_json_decoder = new PromptJsonDecoder();
     // Set the event dispatcher.
-    $mock_event_dispatcher = $this->createMock(EventDispatcherInterface::class);
+    $mock_event_dispatcher = $this->createStub(EventDispatcherInterface::class);
 
     // Optionally define behavior or expectations:
     $mock_event_dispatcher

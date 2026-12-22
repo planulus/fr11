@@ -25,11 +25,16 @@ final class AiApiExplorer extends AttributeBase {
    *   The human-readable name of the plugin.
    * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
    *   The human-readable description of the plugin.
+   * @param string[] $operation_types
+   *   The AI operation types the explorer calls. The explorers list shows
+   *   the providers behind them, and an explorer without a provider for one
+   *   of them explains how to set one up.
    */
   public function __construct(
     public readonly string $id,
     public readonly TranslatableMarkup|null $title,
     public readonly TranslatableMarkup|null $description,
+    public readonly array $operation_types = [],
   ) {
   }
 

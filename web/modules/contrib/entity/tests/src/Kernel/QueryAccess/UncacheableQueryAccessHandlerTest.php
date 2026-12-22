@@ -6,6 +6,10 @@ use Drupal\entity\QueryAccess\Condition;
 use Drupal\entity\QueryAccess\ConditionGroup;
 use Drupal\entity\QueryAccess\UncacheableQueryAccessHandler;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the uncacheable query access handler.
@@ -17,6 +21,10 @@ use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
  * @coversDefaultClass \Drupal\entity\QueryAccess\UncacheableQueryAccessHandler
  * @group entity
  */
+#[CoversClass(UncacheableQueryAccessHandler::class)]
+#[CoversMethod(UncacheableQueryAccessHandler::class, 'getConditions')]
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class UncacheableQueryAccessHandlerTest extends EntityKernelTestBase {
 
   /**
@@ -154,6 +162,29 @@ class UncacheableQueryAccessHandlerTest extends EntityKernelTestBase {
     $this->assertEquals(2, $conditions->count());
     $this->assertEquals($expected_conditions, $conditions->getConditions());
     $this->assertEqualsCanonicalizing(['user', 'user.permissions'], $conditions->getCacheContexts());
+    $this->assertFalse($conditions->isAlwaysFalse());
+
+    // View any unpublished permission.
+    $user = $this->createUser(['view any unpublished entity_test_enhanced_with_owner']);
+    $conditions = $this->handler->buildConditions('view', $user);
+    $expected_conditions = [
+      new Condition('status', '0'),
+    ];
+    $this->assertEquals(1, $conditions->count());
+    $this->assertEquals($expected_conditions, $conditions->getConditions());
+    $this->assertEquals(['user.permissions'], $conditions->getCacheContexts());
+    $this->assertFalse($conditions->isAlwaysFalse());
+
+    // Both view own and view any unpublished permissions. The owner isn't
+    // checked, since the user may view any unpublished entity.
+    $user = $this->createUser([
+      'view own unpublished entity_test_enhanced_with_owner',
+      'view any unpublished entity_test_enhanced_with_owner',
+    ]);
+    $conditions = $this->handler->buildConditions('view', $user);
+    $this->assertEquals(1, $conditions->count());
+    $this->assertEquals($expected_conditions, $conditions->getConditions());
+    $this->assertEquals(['user.permissions'], $conditions->getCacheContexts());
     $this->assertFalse($conditions->isAlwaysFalse());
   }
 

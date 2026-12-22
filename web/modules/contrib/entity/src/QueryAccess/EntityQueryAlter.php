@@ -104,7 +104,9 @@ class EntityQueryAlter implements ContainerInjectionInterface {
 
     /** @var \Drupal\entity\QueryAccess\QueryAccessHandlerInterface $query_access */
     $query_access = $this->entityTypeManager->getHandler($entity_type_id, 'query_access');
-    $conditions = $query_access->getConditions($query->getMetaData('op') ?: 'view');
+    $operation = $query->getMetaData('op') ?: 'view';
+    $account = $query->getMetaData('account') ?: NULL;
+    $conditions = $query_access->getConditions($operation, $account);
     if ($conditions->isAlwaysFalse()) {
       $query->where('1 = 0');
     }
@@ -172,7 +174,7 @@ class EntityQueryAlter implements ContainerInjectionInterface {
    */
   protected function applyCacheability(CacheableMetadata $cacheable_metadata) {
     $request = $this->requestStack->getCurrentRequest();
-    if ($request->isMethodCacheable() && $this->renderer->hasRenderContext() && $this->hasCacheableMetadata($cacheable_metadata)) {
+    if ($request?->isMethodCacheable() && $this->renderer->hasRenderContext() && $this->hasCacheableMetadata($cacheable_metadata)) {
       $build = [];
       $cacheable_metadata->applyTo($build);
       $this->renderer->render($build);

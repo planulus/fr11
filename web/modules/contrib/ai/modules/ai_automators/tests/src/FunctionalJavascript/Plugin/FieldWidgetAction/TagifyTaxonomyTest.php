@@ -8,7 +8,9 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\taxonomy\Entity\Vocabulary;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\Yaml\Yaml;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the field widget action for the Tagify autocomplete widget.
@@ -19,6 +21,9 @@ use Symfony\Component\Yaml\Yaml;
  * @group ai_automators
  * @group 3536912
  */
+#[Group('ai_automators')]
+#[Group('3536912')]
+#[RunTestsInSeparateProcesses]
 class TagifyTaxonomyTest extends BaseClassFunctionalJavascriptTests {
 
   /**

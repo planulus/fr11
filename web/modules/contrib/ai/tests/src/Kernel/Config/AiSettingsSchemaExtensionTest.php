@@ -9,6 +9,8 @@ use Drupal\ai\Form\AiSettingsForm;
 use Drupal\Core\Form\FormState;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\SchemaCheckTestTrait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests ai.settings schema when third-party modules extend operation types.
@@ -17,6 +19,8 @@ use Drupal\Tests\SchemaCheckTestTrait;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class AiSettingsSchemaExtensionTest extends KernelTestBase {
 
   use SchemaCheckTestTrait;
@@ -100,6 +104,7 @@ class AiSettingsSchemaExtensionTest extends KernelTestBase {
 
     $submit_state = new FormState();
     $submit_state->setValues([
+      'allowed_hosts' => '',
       'vdb_table' => [
         'vdb' => [
           'provider' => [

@@ -3,12 +3,16 @@
 namespace Drupal\Tests\ai_automators\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests enabling ai_automators and its dependencies.
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class InstallAiAutomatorsTest extends KernelTestBase {
 
   /**

@@ -1,0 +1,31 @@
+{#
+/**
+ * @file
+ * Layout of an AI API Explorer form.
+ *
+ * Available variables:
+ * - attributes: HTML attributes for the wrapper.
+ * - intro: The description and page actions.
+ * - setup: The set up panel with the inputs and the submit button.
+ * - results: The results region.
+ * - results_label: Label of the Results tab on narrow screens.
+ * - run_count: How many runs the results show.
+ * - rest: The remaining form elements, such as hidden fields.
+ *
+ * @ingroup themeable
+ */
+#}
+<div{{ attributes }}>
+  {{ intro }}
+  {% if setup and results %}
+    <div class="aie-tabs" role="tablist" aria-label="{{ 'Explorer sections'|t }}">
+      <button type="button" role="tab" data-aie-tab="setup" aria-selected="true">{{ 'Set up'|t }}</button>
+      <button type="button" role="tab" data-aie-tab="results" aria-selected="false">{{ results_label }}<span data-aie-tab-count>{{ run_count ? ' · ' ~ run_count }}</span></button>
+    </div>
+  {% endif %}
+  <div class="aie-ws">
+    {{ setup }}
+    {{ results }}
+  </div>
+  {{ rest }}
+</div>

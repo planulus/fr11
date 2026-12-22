@@ -23,7 +23,7 @@ interface TextToSpeechInterface extends OperationTypeInterface {
    * TextToSpeechOperation as the operation type to make sure logging and
    * event triggering is working correctly.
    *
-   * @param string|\Drupal\ai\Operation\TextToSpeech\TextToSpeechInput $input
+   * @param string|\Drupal\ai\OperationType\TextToSpeech\TextToSpeechInput $input
    *   The text to generate audio from or a Output.
    * @param string $model_id
    *   The model id to use.

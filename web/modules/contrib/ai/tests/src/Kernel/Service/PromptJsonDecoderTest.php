@@ -8,12 +8,16 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\ReplayedChatMessageIterator;
 use Drupal\ai\OperationType\Chat\StreamedChatMessage;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the PromptJsonDecoder service.
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class PromptJsonDecoderTest extends KernelTestBase {
 
   /**

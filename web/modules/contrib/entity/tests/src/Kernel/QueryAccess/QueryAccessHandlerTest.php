@@ -5,6 +5,10 @@ namespace Drupal\Tests\entity\Kernel\QueryAccess;
 use Drupal\entity\QueryAccess\Condition;
 use Drupal\entity\QueryAccess\QueryAccessHandler;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the query access handler.
@@ -17,6 +21,10 @@ use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
  * @coversDefaultClass \Drupal\entity\QueryAccess\QueryAccessHandler
  * @group entity
  */
+#[CoversClass(QueryAccessHandler::class)]
+#[CoversMethod(QueryAccessHandler::class, 'getConditions')]
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class QueryAccessHandlerTest extends EntityKernelTestBase {
 
   /**
@@ -99,6 +107,33 @@ class QueryAccessHandlerTest extends EntityKernelTestBase {
       new Condition('status', '1'),
     ];
     $this->assertEquals('AND', $conditions->getConjunction());
+    $this->assertEquals(2, $conditions->count());
+    $this->assertEquals($expected_conditions, $conditions->getConditions());
+    $this->assertEquals(['user.permissions'], $conditions->getCacheContexts());
+    $this->assertFalse($conditions->isAlwaysFalse());
+
+    // View any unpublished permission.
+    $user = $this->createUser(['view any unpublished entity_test_enhanced']);
+    $conditions = $this->handler->getConditions('view', $user);
+    $expected_conditions = [
+      new Condition('status', '0'),
+    ];
+    $this->assertEquals(1, $conditions->count());
+    $this->assertEquals($expected_conditions, $conditions->getConditions());
+    $this->assertEquals(['user.permissions'], $conditions->getCacheContexts());
+    $this->assertFalse($conditions->isAlwaysFalse());
+
+    // Both the entity type and the view any unpublished permissions.
+    $user = $this->createUser([
+      'view entity_test_enhanced',
+      'view any unpublished entity_test_enhanced',
+    ]);
+    $conditions = $this->handler->getConditions('view', $user);
+    $expected_conditions = [
+      new Condition('status', '1'),
+      new Condition('status', '0'),
+    ];
+    $this->assertEquals('OR', $conditions->getConjunction());
     $this->assertEquals(2, $conditions->count());
     $this->assertEquals($expected_conditions, $conditions->getConditions());
     $this->assertEquals(['user.permissions'], $conditions->getCacheContexts());

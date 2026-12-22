@@ -6,6 +6,8 @@ use Drupal\ai\Event\PostGenerateResponseEvent;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\ChatOutput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the event function works.
@@ -13,6 +15,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\Event\PostGenerateResponseEvent
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Event\PostGenerateResponseEvent::class)]
 class PostGenerateResponseEventTest extends TestCase {
 
   /**

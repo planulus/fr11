@@ -15,7 +15,7 @@ abstract class AbstractModelFormBase implements ModelFormInterface {
    * {@inheritdoc}
    */
   public static function form(&$form, FormStateInterface $form_state, array $config = [], string|NULL $operation_type = NULL): array {
-    if (!empty($config['has_predefined_models'])) {
+    if (!empty($config['has_predefined_models']) && empty($config['has_overriden_settings'])) {
       $form['override'] = [
         '#type' => 'markup',
         '#markup' => t('Because this provider is predefined, it cannot be overriden or added to by default. Please add <strong>$settings["ai_override_models"] = TRUE;</strong> to settings.php to be able to override this.'),

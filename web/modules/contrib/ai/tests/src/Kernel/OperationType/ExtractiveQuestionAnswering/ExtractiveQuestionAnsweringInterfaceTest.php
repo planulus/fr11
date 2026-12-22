@@ -9,6 +9,8 @@ use Drupal\ai\Exception\AiBadRequestException;
 use Drupal\ai\OperationType\ExtractiveQuestionAnswering\ExtractiveQuestionAnsweringInput;
 use Drupal\ai\OperationType\ExtractiveQuestionAnswering\ExtractiveQuestionAnsweringItem;
 use Drupal\ai\OperationType\ExtractiveQuestionAnswering\ExtractiveQuestionAnsweringOutput;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * This tests the Extractive Question Answering calling.
@@ -17,6 +19,8 @@ use Drupal\ai\OperationType\ExtractiveQuestionAnswering\ExtractiveQuestionAnswer
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class ExtractiveQuestionAnsweringInterfaceTest extends KernelTestBase {
 
   /**

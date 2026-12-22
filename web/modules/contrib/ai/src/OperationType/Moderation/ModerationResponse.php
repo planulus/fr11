@@ -47,13 +47,25 @@ class ModerationResponse {
   }
 
   /**
-   * Get the role of the message.
+   * Gets the moderation flag in its legacy string format.
    *
    * @return string
-   *   The role.
+   *   '1' if the content was flagged, or an empty string otherwise.
+   *
+   * @see self::isFlaggedBoolean()
    */
   public function isFlagged(): string {
     return $this->flagged;
+  }
+
+  /**
+   * Returns whether the content was flagged.
+   *
+   * @return bool
+   *   TRUE if the content was flagged.
+   */
+  public function isFlaggedBoolean(): bool {
+    return (bool) $this->isFlagged();
   }
 
   /**

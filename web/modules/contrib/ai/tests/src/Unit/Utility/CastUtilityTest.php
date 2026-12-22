@@ -6,11 +6,14 @@ namespace Drupal\Tests\ai\Unit\Utility;
 
 use Drupal\Tests\UnitTestCase;
 use Drupal\ai\Utility\CastUtility;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * @coversDefaultClass \Drupal\ai\Utility\CastUtility
  * @group ai
  */
+#[Group('ai')]
 class CastUtilityTest extends UnitTestCase {
 
   /**
@@ -28,6 +31,7 @@ class CastUtilityTest extends UnitTestCase {
    * @return void
    *   Nothing.
    */
+  #[DataProvider('typeAndValueProvider')]
   public function testTypeCasting(string $type, mixed $value, $expected): void {
     $this->assertSame($expected, CastUtility::typeCast($type, $value));
   }

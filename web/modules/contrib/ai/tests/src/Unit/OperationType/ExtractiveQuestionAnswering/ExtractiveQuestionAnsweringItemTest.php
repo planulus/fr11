@@ -4,6 +4,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\ExtractiveQuestionAnswering;
 
 use Drupal\ai\OperationType\ExtractiveQuestionAnswering\ExtractiveQuestionAnsweringItem;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the item functions function works.
@@ -11,6 +13,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\ExtractiveQuestionAnswering\ExtractiveQuestionAnsweringItem
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\ExtractiveQuestionAnswering\ExtractiveQuestionAnsweringItem::class)]
 class ExtractiveQuestionAnsweringItemTest extends TestCase {
 
   /**

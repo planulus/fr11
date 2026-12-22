@@ -8,6 +8,7 @@ use Drupal\ai\AiProviderInterface;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
 use Drupal\user\UserInterface;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the AI Provider Configuration form element.
@@ -18,6 +19,10 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3586636
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[Group('3582633')]
+#[Group('3580935')]
+#[Group('3586636')]
 class AiProviderConfigurationElementTest extends BaseClassFunctionalJavascriptTests {
 
   /**

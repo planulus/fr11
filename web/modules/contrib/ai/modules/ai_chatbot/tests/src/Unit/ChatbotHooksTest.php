@@ -17,12 +17,16 @@ use Drupal\Core\Theme\ThemeManagerInterface;
 use Drupal\Tests\UnitTestCase;
 use Drupal\ai_chatbot\Hook\ChatbotHooks;
 use Drupal\block\BlockInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the ai_chatbot hook implementations.
  *
  * @group ai_chatbot
  */
+#[Group('ai_chatbot')]
+#[AllowMockObjectsWithoutExpectations]
 class ChatbotHooksTest extends UnitTestCase {
 
   /**
@@ -48,7 +52,7 @@ class ChatbotHooksTest extends UnitTestCase {
 
     // Cache::mergeContexts() validates its tokens through the container, so
     // any code building cacheability metadata needs this service present.
-    $cacheContextsManager = $this->createMock(CacheContextsManager::class);
+    $cacheContextsManager = $this->createStub(CacheContextsManager::class);
     $cacheContextsManager->method('assertValidTokens')->willReturn(TRUE);
 
     $container = new ContainerBuilder();
@@ -62,12 +66,12 @@ class ChatbotHooksTest extends UnitTestCase {
    */
   public function testTopbarSkippedWithoutPermission(): void {
     $currentUser = $this->createMock(AccountProxyInterface::class);
-    $currentUser->method('hasPermission')->with('access deepchat api')->willReturn(FALSE);
+    $currentUser->expects($this->atLeastOnce())->method('hasPermission')->with('access deepchat api')->willReturn(FALSE);
 
     $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
     $entityTypeManager->expects($this->never())->method('getStorage');
 
-    $hooks = new ChatbotHooks($currentUser, $entityTypeManager, $this->createMock(ThemeManagerInterface::class));
+    $hooks = new ChatbotHooks($currentUser, $entityTypeManager, $this->createStub(ThemeManagerInterface::class));
 
     $variables = [];
     $hooks->topbar($variables);
@@ -153,10 +157,11 @@ class ChatbotHooksTest extends UnitTestCase {
       'ai_chatbot/toolbar-chatbot-early',
       'ai_chatbot/toolbar-chatbot',
     ], $attachments['#attached']['library']);
+    $this->assertSame('olivero', $attachments['#attached']['drupalSettings']['theme']);
   }
 
   /**
-   * Tests pageAttachments() attaches nothing when no toolbar block applies.
+   * Tests pageAttachments() keeps theme settings without a toolbar block.
    */
   public function testPageAttachmentsSkipsLibrariesWithoutDeepChatBlock(): void {
     $hooks = $this->createHooks(TRUE, []);
@@ -164,7 +169,8 @@ class ChatbotHooksTest extends UnitTestCase {
     $attachments = [];
     $hooks->pageAttachments($attachments);
 
-    $this->assertArrayNotHasKey('#attached', $attachments);
+    $this->assertArrayNotHasKey('library', $attachments['#attached']);
+    $this->assertSame('olivero', $attachments['#attached']['drupalSettings']['theme']);
     $this->assertSame(self::LIST_CACHE_TAGS, $attachments['#cache']['tags']);
   }
 
@@ -173,9 +179,9 @@ class ChatbotHooksTest extends UnitTestCase {
    */
   public function testToolbarReturnsCacheOnlyEntryWithoutPermission(): void {
     $currentUser = $this->createMock(AccountProxyInterface::class);
-    $currentUser->method('hasPermission')->with('access deepchat api')->willReturn(FALSE);
+    $currentUser->expects($this->atLeastOnce())->method('hasPermission')->with('access deepchat api')->willReturn(FALSE);
 
-    $hooks = new ChatbotHooks($currentUser, $this->createMock(EntityTypeManagerInterface::class), $this->createMock(ThemeManagerInterface::class));
+    $hooks = new ChatbotHooks($currentUser, $this->createStub(EntityTypeManagerInterface::class), $this->createStub(ThemeManagerInterface::class));
 
     $items = $hooks->toolbar();
 
@@ -208,9 +214,9 @@ class ChatbotHooksTest extends UnitTestCase {
    */
   public function testThemeSuggestionsAiDeepchatAlterAddsPlacementSuggestion(): void {
     $hooks = new ChatbotHooks(
-      $this->createMock(AccountProxyInterface::class),
-      $this->createMock(EntityTypeManagerInterface::class),
-      $this->createMock(ThemeManagerInterface::class),
+      $this->createStub(AccountProxyInterface::class),
+      $this->createStub(EntityTypeManagerInterface::class),
+      $this->createStub(ThemeManagerInterface::class),
     );
 
     $suggestions = [];
@@ -226,7 +232,7 @@ class ChatbotHooksTest extends UnitTestCase {
     $currentUser = $this->createMock(AccountProxyInterface::class);
     $currentUser->method('hasPermission')->willReturn(TRUE);
 
-    $themeManager = $this->createMock(ThemeManagerInterface::class);
+    $themeManager = $this->createStub(ThemeManagerInterface::class);
     $themeManager->method('getActiveTheme')->willThrowException(new \Exception('No active theme.'));
 
     $hooks = new ChatbotHooks($currentUser, $this->mockEntityTypeManager(), $themeManager);
@@ -252,12 +258,12 @@ class ChatbotHooksTest extends UnitTestCase {
    */
   private function createHooks(bool $hasPermission, array $blocks): ChatbotHooks {
     $currentUser = $this->createMock(AccountProxyInterface::class);
-    $currentUser->method('hasPermission')->with('access deepchat api')->willReturn($hasPermission);
+    $currentUser->expects($this->atLeastOnce())->method('hasPermission')->with('access deepchat api')->willReturn($hasPermission);
 
-    $activeTheme = $this->createMock(ActiveTheme::class);
+    $activeTheme = $this->createStub(ActiveTheme::class);
     $activeTheme->method('getName')->willReturn('olivero');
 
-    $themeManager = $this->createMock(ThemeManagerInterface::class);
+    $themeManager = $this->createStub(ThemeManagerInterface::class);
     $themeManager->method('getActiveTheme')->willReturn($activeTheme);
 
     return new ChatbotHooks($currentUser, $this->mockEntityTypeManager($blocks), $themeManager);
@@ -273,16 +279,19 @@ class ChatbotHooksTest extends UnitTestCase {
    *   The mocked entity type manager.
    */
   private function mockEntityTypeManager(array $blocks = []): EntityTypeManagerInterface {
-    $blockStorage = $this->createMock(EntityStorageInterface::class);
-    $blockStorage->method('loadByProperties')
-      ->with([
-        'theme' => 'olivero',
-        'plugin' => 'ai_deepchat_block',
-        'status' => TRUE,
-      ])
-      ->willReturn($blocks);
+    $blockStorage = $this->createStub(EntityStorageInterface::class);
+    $blockStorage->method('loadByProperties')->willReturnMap([
+      [
+        [
+          'theme' => 'olivero',
+          'plugin' => 'ai_deepchat_block',
+          'status' => TRUE,
+        ],
+        $blocks,
+      ],
+    ]);
 
-    $entityType = $this->createMock(EntityTypeInterface::class);
+    $entityType = $this->createStub(EntityTypeInterface::class);
     $entityType->method('getListCacheTags')->willReturn(self::LIST_CACHE_TAGS);
 
     $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);

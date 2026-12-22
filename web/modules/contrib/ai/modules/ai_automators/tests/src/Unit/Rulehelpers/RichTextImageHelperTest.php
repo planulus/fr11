@@ -9,12 +9,16 @@ use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\file\FileInterface;
 use Drupal\media\MediaInterface;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests rich-text image helper behavior.
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[AllowMockObjectsWithoutExpectations]
 class RichTextImageHelperTest extends UnitTestCase {
 
   /**
@@ -31,8 +35,8 @@ class RichTextImageHelperTest extends UnitTestCase {
   private function helperWithStubbedDns(?EntityTypeManagerInterface $entityTypeManager = NULL, ?AccountProxyInterface $currentUser = NULL): RichTextImageHelper {
     $helper = $this->getMockBuilder(RichTextImageHelper::class)
       ->setConstructorArgs([
-        $entityTypeManager ?? $this->createMock(EntityTypeManagerInterface::class),
-        $currentUser ?? $this->createMock(AccountProxyInterface::class),
+        $entityTypeManager ?? $this->createStub(EntityTypeManagerInterface::class),
+        $currentUser ?? $this->createStub(AccountProxyInterface::class),
       ])
       ->onlyMethods(['resolveHostIps'])
       ->getMock();
@@ -128,15 +132,15 @@ class RichTextImageHelperTest extends UnitTestCase {
    * Tests media candidates are skipped when media access is denied.
    */
   public function testSkipsMediaWithoutViewAccess(): void {
-    $currentUser = $this->createMock(AccountProxyInterface::class);
+    $currentUser = $this->createStub(AccountProxyInterface::class);
     $media = $this->createMock(MediaInterface::class);
-    $media->method('access')->with('view', $currentUser)->willReturn(FALSE);
+    $media->expects($this->atLeastOnce())->method('access')->with('view', $currentUser)->willReturn(FALSE);
 
-    $mediaStorage = $this->createMock(EntityStorageInterface::class);
+    $mediaStorage = $this->createStub(EntityStorageInterface::class);
     $mediaStorage->method('loadByProperties')->willReturn([$media]);
 
     $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-    $entityTypeManager->method('getStorage')->with('media')->willReturn($mediaStorage);
+    $entityTypeManager->expects($this->atLeastOnce())->method('getStorage')->with('media')->willReturn($mediaStorage);
 
     $helper = new RichTextImageHelper($entityTypeManager, $currentUser);
     $html = '<drupal-media data-entity-uuid="22222222-2222-2222-2222-222222222222"></drupal-media>';
@@ -150,15 +154,15 @@ class RichTextImageHelperTest extends UnitTestCase {
    * Tests file candidates are skipped when file access is denied.
    */
   public function testSkipsFileWithoutViewAccess(): void {
-    $currentUser = $this->createMock(AccountProxyInterface::class);
+    $currentUser = $this->createStub(AccountProxyInterface::class);
     $file = $this->createMock(FileInterface::class);
-    $file->method('access')->with('view', $currentUser)->willReturn(FALSE);
+    $file->expects($this->atLeastOnce())->method('access')->with('view', $currentUser)->willReturn(FALSE);
 
-    $fileStorage = $this->createMock(EntityStorageInterface::class);
+    $fileStorage = $this->createStub(EntityStorageInterface::class);
     $fileStorage->method('loadByProperties')->willReturn([$file]);
 
     $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-    $entityTypeManager->method('getStorage')->with('file')->willReturn($fileStorage);
+    $entityTypeManager->expects($this->atLeastOnce())->method('getStorage')->with('file')->willReturn($fileStorage);
 
     $helper = new RichTextImageHelper($entityTypeManager, $currentUser);
     $html = '<img data-entity-type="file" data-entity-uuid="33333333-3333-3333-3333-333333333333" src="https://example.com/private.jpg">';

@@ -11,8 +11,8 @@ use Drupal\Core\Entity\Sql\DefaultTableMapping;
 use Drupal\Core\Entity\Sql\SqlContentEntityStorage;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\views\Plugin\views\query\Sql;
+use Drupal\views\Plugin\ViewsHandlerManager;
 use Drupal\views\ViewExecutable;
-use Drupal\views\Views;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -23,61 +23,14 @@ use Symfony\Component\HttpFoundation\RequestStack;
  */
 class ViewsQueryAlter implements ContainerInjectionInterface {
 
-  /**
-   * The database connection.
-   *
-   * @var \Drupal\Core\Database\Connection
-   */
-  protected $connection;
-
-  /**
-   * The entity field manager.
-   *
-   * @var \Drupal\Core\Entity\EntityFieldManagerInterface
-   */
-  protected $entityFieldManager;
-
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The renderer.
-   *
-   * @var \Drupal\Core\Render\RendererInterface
-   */
-  protected $renderer;
-
-  /**
-   * The request stack.
-   *
-   * @var \Symfony\Component\HttpFoundation\RequestStack
-   */
-  protected $requestStack;
-
-  /**
-   * Constructs a new ViewsQueryAlter object.
-   *
-   * @param \Drupal\Core\Database\Connection $connection
-   *   The database connection.
-   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager
-   *   The entity field manager.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   * @param \Drupal\Core\Render\RendererInterface $renderer
-   *   The renderer.
-   * @param \Symfony\Component\HttpFoundation\RequestStack $request_stack
-   *   The request stack.
-   */
-  public function __construct(Connection $connection, EntityFieldManagerInterface $entity_field_manager, EntityTypeManagerInterface $entity_type_manager, RendererInterface $renderer, RequestStack $request_stack) {
-    $this->connection = $connection;
-    $this->entityFieldManager = $entity_field_manager;
-    $this->entityTypeManager = $entity_type_manager;
-    $this->renderer = $renderer;
-    $this->requestStack = $request_stack;
+  public function __construct(
+    protected Connection $connection,
+    protected EntityFieldManagerInterface $entityFieldManager,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected RendererInterface $renderer,
+    protected RequestStack $requestStack,
+    protected ViewsHandlerManager $joinViewsHandlerManager,
+  ) {
   }
 
   /**
@@ -89,7 +42,8 @@ class ViewsQueryAlter implements ContainerInjectionInterface {
       $container->get('entity_field.manager'),
       $container->get('entity_type.manager'),
       $container->get('renderer'),
-      $container->get('request_stack')
+      $container->get('request_stack'),
+      $container->get('plugin.manager.views.join'),
     );
   }
 
@@ -202,9 +156,7 @@ class ViewsQueryAlter implements ContainerInjectionInterface {
               'left_field' => 'id',
             ];
             /** @var \Drupal\Views\Plugin\views\join\JoinPluginBase $join */
-            // @todo Use dependency injection in Entity API 2.x
-            // @phpstan-ignore staticMethod.deprecated
-            $join = Views::pluginManager('join')->createInstance('standard', $configuration);
+            $join = $this->joinViewsHandlerManager->createInstance('standard', $configuration);
             $alias = $query->addRelationship($base_table['data_table'], $join, $data_table);
           }
         }

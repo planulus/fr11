@@ -4,6 +4,9 @@ namespace Drupal\Tests\ai\Unit\Base;
 
 use Drupal\Tests\UnitTestCase;
 use Drupal\ai\Base\AiVdbProviderClientBase;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests the batch-insert fallback on the VDB provider base class.
@@ -14,6 +17,8 @@ use Drupal\ai\Base\AiVdbProviderClientBase;
  * @coversDefaultClass \Drupal\ai\Base\AiVdbProviderClientBase
  * @group ai
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Base\AiVdbProviderClientBase::class, 'insertBatchIntoCollection')]
 class AiVdbProviderClientBaseTest extends UnitTestCase {
 
   /**
@@ -50,6 +55,7 @@ class AiVdbProviderClientBaseTest extends UnitTestCase {
    *
    * @covers ::insertBatchIntoCollection
    */
+  #[Test]
   public function testFallbackInsertsEachRecord(): void {
     $provider = $this->provider();
 
@@ -77,6 +83,7 @@ class AiVdbProviderClientBaseTest extends UnitTestCase {
    *
    * @covers ::insertBatchIntoCollection
    */
+  #[Test]
   public function testFallbackEmptyBatchDoesNothing(): void {
     $provider = $this->provider();
     $provider->expects($this->never())->method('insertIntoCollection');

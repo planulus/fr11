@@ -228,6 +228,77 @@ class MyAiGuardrail extends AiGuardrailPluginBase implements NonDeterministicGua
 }
 ```
 
+### OperationAwareGuardrailInterface
+
+Declares which operation types and phases your guardrail can check. Operation guardrail handlers, such as Decision's, ask each configured plugin before contacting the provider and reject a check it doesn't support instead of letting it pass silently. `ChatGuardrailHandler` doesn't consult this interface yet.
+
+Throw `AiSetupFailureException` from `supportsOperation()` when the operation and phase are supported but the current configuration can't be applied to them, so the error says what to change.
+
+```php
+use Drupal\ai\Entity\AiGuardrailModeEnum;
+use Drupal\ai\Guardrail\OperationAwareGuardrailInterface;
+
+class MaxWordCount extends AiGuardrailPluginBase implements OperationAwareGuardrailInterface {
+
+  public function supportsOperation(string $operation_type, AiGuardrailModeEnum $phase): bool {
+    return $operation_type === 'chat' && $phase === AiGuardrailModeEnum::PreGenerate;
+  }
+
+}
+```
+
+### GuardrailEntityIdAwareInterface
+
+Several guardrail entities can use the same plugin, and a plugin only receives its settings. Implement this interface when your plugin must report which guardrail acted, for example in a log message. `AiGuardrail::getGuardrail()` calls `setGuardrailEntityId()` with the entity ID. The ID is `NULL` while the entity has no ID yet, and the method isn't called when the plugin is created without an entity.
+
+```php
+use Drupal\ai\Guardrail\GuardrailEntityIdAwareInterface;
+
+class MaxWordCount extends AiGuardrailPluginBase implements GuardrailEntityIdAwareInterface {
+
+  protected ?string $guardrailEntityId = NULL;
+
+  public function setGuardrailEntityId(?string $guardrail_entity_id): void {
+    $this->guardrailEntityId = $guardrail_entity_id;
+  }
+
+}
+```
+
+### DecisionGuardrailInterface
+
+To run on [Decision](../call_decision.md#decision-guardrails) requests, implement `DecisionGuardrailInterface`. It extends `OperationAwareGuardrailInterface` with typed `processDecisionInput()` and `processDecisionOutput()` methods. Declare the phases you check with `supportsOperation('decision', $phase)`, return only `PassResult` or `StopResult`, and don't modify the input or output. The Decision handler rejects any other plugin with `AiSetupFailureException`.
+
+The built-in RegEx, Input Length Limit and Moderation guardrails implement it. Subclasses inherit that support; override `supportsOperation()` to opt out.
+
+```php
+use Drupal\ai\Entity\AiGuardrailModeEnum;
+use Drupal\ai\Guardrail\DecisionGuardrailInterface;
+use Drupal\ai\OperationType\Decision\DecisionInput;
+use Drupal\ai\OperationType\Decision\DecisionOutput;
+
+class MaxWordCount extends AiGuardrailPluginBase implements DecisionGuardrailInterface {
+
+  public function supportsOperation(string $operation_type, AiGuardrailModeEnum $phase): bool {
+    return in_array($operation_type, ['chat', 'decision'], TRUE) && $phase === AiGuardrailModeEnum::PreGenerate;
+  }
+
+  public function processDecisionInput(DecisionInput $input): GuardrailResultInterface {
+    // toString() is the JSON form of the state and questions.
+    $word_count = str_word_count($input->toString());
+    if ($word_count > 500) {
+      return new StopResult("The request has $word_count words, which exceeds the 500 word limit.", $this);
+    }
+    return new PassResult('Word count within limits.', $this);
+  }
+
+  public function processDecisionOutput(DecisionOutput $output): GuardrailResultInterface {
+    return new PassResult('Output check not applicable.', $this);
+  }
+
+}
+```
+
 ---
 
 ### StreamableGuardrailInterface
@@ -240,10 +311,10 @@ This is the right interface when you need to stop harmful content from reaching 
 
 1. Each incoming chunk of streamed text is checked against the pattern returned by `getStartRegex()`. If `getStartRegex()` returns an empty string, the guardrail treats the very first chunk as a match and activates immediately. Otherwise, the guardrail accumulates chunks in an internal buffer and checks the combined text against the start regex on each chunk.
 2. Because a start pattern can be split across two consecutive chunks (e.g. `<sta` followed by `rt>`), the guardrail system does not pass the full buffer to the consumer straight away. Instead, it only passes content up to the last sentence boundary (period or newline) and holds the remainder back for the next chunk. If no sentence boundary exists yet, nothing is passed to the consumer until one appears or the start regex matches.
-3. Once `getStartRegex()` matches, the guardrail becomes **active**. From this point all incoming chunks are held in the buffer and nothing reaches the consumer.
-4. While active, each new chunk is appended to the buffer and the full buffer is tested against `getStopRegex()`. When the stop regex matches, `processStreamedBuffer()` is called with everything that was buffered since activation. The return value decides what the consumer receives: pass the original content through (`PassResult`), replace it with a different message (`RewriteOutputResult`), or suppress it entirely (`StopResult`).
+3. Once `getStartRegex()` matches, the text before the match is passed to the consumer and the guardrail becomes **active**. From the match on, all text is held in the buffer and nothing reaches the consumer.
+4. While active, each new chunk is appended to the buffer and the full buffer is tested against `getStopRegex()`. When the stop regex matches, `processStreamedBuffer()` is called with the text from the start match up to the end of the stop match. The text after it is checked against `getStartRegex()` again. The return value decides what the consumer receives: pass the original content through (`PassResult`), replace it with a different message (`RewriteOutputResult`), or suppress it entirely (`StopResult`).
 5. If the buffer grows beyond `maxGuardrailBufferSize` (default 8,192 characters) before the stop regex matches, `processStreamedBuffer()` is called immediately to prevent unbounded memory growth.
-6. When the stream ends, any content that was buffered while the guardrail was active is passed to `processStreamedBuffer()`. Any content that was buffered while the guardrail was inactive (held back waiting for a sentence boundary that never arrived) is passed to the consumer as-is to prevent data loss.
+6. When the stream ends, any content that was buffered while the guardrail was active is passed to `processStreamedBuffer()`. Any content that was buffered while the guardrail was inactive (held back waiting for a sentence boundary that never arrived) is passed on as-is to prevent data loss. Both still pass through the guardrails registered after it.
 
 #### Minimal Example
 
@@ -300,7 +371,7 @@ class SensitiveBlockStream extends AiGuardrailPluginBase implements StreamableGu
 
 #### Registration
 
-Streaming guardrails are registered on the **post-generate** list of a guardrail set. The `GuardrailsEventSubscriber` automatically detects `StreamableGuardrailInterface` implementations and registers them with the stream iterator before the stream starts. They do not run through the normal `processOutput()` post-generate path.
+Streaming guardrails are registered on the **post-generate** list of a guardrail set. The `ChatGuardrailHandler` automatically detects `StreamableGuardrailInterface` implementations and registers them with the stream iterator before the stream starts. They do not run through the normal `processOutput()` post-generate path.
 
 #### Tuning the Max Buffer Size
 

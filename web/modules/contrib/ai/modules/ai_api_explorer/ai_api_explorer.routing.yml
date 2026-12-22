@@ -1,7 +1,43 @@
 ai_api_explorer.list_page:
   path: '/admin/config/ai/explorers'
   defaults:
-    _controller: '\Drupal\ai_api_explorer\Controller\ExplorerSetupList::list'
+    _controller: '\Drupal\ai_api_explorer\Controller\ExplorerHub::build'
     _title: 'AI API Explorers'
   requirements:
     _permission: 'access ai prompt'
+ai_api_explorer.settings:
+  path: '/admin/config/ai/explorers/settings'
+  defaults:
+    _form: '\Drupal\ai_api_explorer\Form\ExplorerSettingsForm'
+    _title: 'AI API Explorer settings'
+  requirements:
+    _permission: 'administer ai api explorer'
+ai_api_explorer.runs_delete_all:
+  path: '/admin/config/ai/explorers/settings/delete-runs'
+  defaults:
+    _form: '\Drupal\ai_api_explorer\Form\ExplorerRunsDeleteAllForm'
+    _title: 'Delete all stored explorer runs'
+  requirements:
+    _permission: 'administer ai api explorer'
+ai_api_explorer.run_delete:
+  path: '/admin/config/ai/explorers/runs/{ai_api_explorer_run}/delete'
+  defaults:
+    _controller: '\Drupal\ai_api_explorer\Controller\ExplorerRunController::delete'
+  requirements:
+    _entity_access: 'ai_api_explorer_run.delete'
+    _csrf_token: 'TRUE'
+  options:
+    parameters:
+      ai_api_explorer_run:
+        type: 'entity:ai_api_explorer_run'
+ai_api_explorer.file_forget:
+  path: '/admin/config/ai/explorers/files/{file}/forget'
+  defaults:
+    _controller: '\Drupal\ai_api_explorer\Controller\ExplorerRunController::forgetFile'
+  methods: [POST]
+  requirements:
+    _permission: 'access ai prompt'
+  options:
+    parameters:
+      file:
+        type: 'entity:file'

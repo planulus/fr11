@@ -324,3 +324,12 @@ ai.global_guardrails_settings:
     _title: 'Global AI guardrails'
   requirements:
     _permission: 'administer guardrail sets'
+ai.json_schema_generate:
+  path: '/admin/config/ai/json-schema/generate'
+  defaults:
+    _form: '\Drupal\ai\Form\AiJsonSchemaGenerateForm'
+    _title: 'Create a schema with AI'
+  requirements:
+    _permission: 'use ai json schema generator'
+  options:
+    _admin_route: TRUE

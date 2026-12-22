@@ -5,6 +5,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\ImageToImage;
 use Drupal\ai\OperationType\GenericType\ImageFile;
 use Drupal\ai\OperationType\ImageToImage\ImageToImageInput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the input functions function works.
@@ -12,6 +14,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\ImageToImage\ImageToImageInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\ImageToImage\ImageToImageInput::class)]
 class ImageToImageInputTest extends TestCase {
 
   /**

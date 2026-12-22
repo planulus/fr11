@@ -17,12 +17,14 @@ use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Tests\UnitTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests automator processing decision behavior.
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
 class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
   /**
@@ -46,7 +48,7 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
     $modifier = $this->createModifier($fieldRules, $eventDispatcher);
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $entity = $this->createEntityWithFieldValue([['value' => 'already filled']]);
 
     $processor = $this->createMock(AiAutomatorFieldProcessInterface::class);
@@ -89,7 +91,7 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
     $modifier = $this->createModifier($fieldRules, $eventDispatcher);
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $entity = $this->createEntityWithFieldValue([['value' => 'already filled']]);
 
     $processor = $this->createMock(AiAutomatorFieldProcessInterface::class);
@@ -132,7 +134,7 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
     $modifier = $this->createModifier($fieldRules, $eventDispatcher);
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $entity = $this->createEntityWithFieldValue([]);
 
     $processor = $this->createMock(AiAutomatorFieldProcessInterface::class);
@@ -173,7 +175,7 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
     $modifier = $this->createModifier($fieldRules, $eventDispatcher);
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $entity = $this->createEntityWithFieldValue([['value' => 'already filled']]);
 
     $processor = $this->createMock(AiAutomatorFieldProcessInterface::class);
@@ -215,7 +217,7 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
     $modifier = $this->createModifier($fieldRules, $eventDispatcher);
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $entity = $this->createEntityWithFieldValue([['value' => 'already filled']]);
 
     $processor = $this->createMock(AiAutomatorFieldProcessInterface::class);
@@ -254,7 +256,7 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
     $modifier = $this->createModifier($fieldRules, $eventDispatcher);
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $entity = $this->createBaseModeEntity(
       [['value' => 'already filled']],
       [['value' => 'new base text']],
@@ -300,7 +302,7 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
     $modifier = $this->createModifier($fieldRules, $eventDispatcher);
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $entity = $this->createBaseModeEntity(
       [['value' => 'already filled']],
       [['value' => 'same base text']],
@@ -345,7 +347,7 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
     $modifier = $this->createModifier($fieldRules, $eventDispatcher);
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $entity = $this->createBaseModeEntity(
       [['value' => 'already filled']],
       [['value' => 'new base text']],
@@ -391,7 +393,7 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
     $modifier = $this->createModifier($fieldRules, $eventDispatcher);
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $entity = $this->createBaseModeEntity(
       [['value' => 'already filled']],
       [['value' => 'same base text']],
@@ -436,7 +438,7 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
     $modifier = $this->createModifier($fieldRules, $eventDispatcher);
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $entity = $this->createEntityWithFieldValue([['value' => 'already filled']]);
 
     $processor = $this->createMock(AiAutomatorFieldProcessInterface::class);
@@ -477,7 +479,7 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
 
     $modifier = $this->createModifier($fieldRules, $eventDispatcher);
 
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $entity = $this->createEntityWithFieldValue([['value' => 'already filled']]);
 
     $processor = $this->createMock(AiAutomatorFieldProcessInterface::class);
@@ -511,9 +513,9 @@ class AiAutomatorEntityModifierDecisionTest extends UnitTestCase {
    *   Test wrapper exposing markFieldForProcessing().
    */
   private function createModifier(AiFieldRules $fieldRules, EventDispatcher $eventDispatcher): TestableAiAutomatorEntityModifier {
-    $fieldManager = $this->createMock(EntityFieldManagerInterface::class);
-    $processes = $this->createMock(AiAutomatorFieldProcessManager::class);
-    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $fieldManager = $this->createStub(EntityFieldManagerInterface::class);
+    $processes = $this->createStub(AiAutomatorFieldProcessManager::class);
+    $entityTypeManager = $this->createStub(EntityTypeManagerInterface::class);
 
     return new TestableAiAutomatorEntityModifier(
       $fieldManager,

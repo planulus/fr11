@@ -9,6 +9,8 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\NodeType;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests AutomatorFieldWidgetActionTrait::isAvailable(), getAutomatorsOptions().
@@ -20,6 +22,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class AutomatorFieldWidgetActionTraitTest extends KernelTestBase {
 
   /**

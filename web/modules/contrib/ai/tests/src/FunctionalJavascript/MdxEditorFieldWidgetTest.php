@@ -8,6 +8,8 @@ use Drupal\Core\Entity\Entity\EntityFormDisplay;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests MDXEditor presence on field widget based on the use_mdx_editor setting.
@@ -15,6 +17,9 @@ use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests
  * @group ai
  * @group 3586451
  */
+#[Group('ai')]
+#[Group('3586451')]
+#[RunTestsInSeparateProcesses]
 class MdxEditorFieldWidgetTest extends BaseClassFunctionalJavascriptTests {
 
   /**

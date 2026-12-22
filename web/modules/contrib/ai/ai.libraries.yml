@@ -92,3 +92,13 @@ default_tools_editor:
   dependencies:
     - core/drupal
     - core/once
+json_schema_generate:
+  js:
+    assets/js/ai_json_schema_generate.js: {}
+  css:
+    component:
+      assets/css/ai_json_schema_generate.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupal.ajax
+    - core/once

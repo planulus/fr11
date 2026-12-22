@@ -51,7 +51,7 @@ class Weather extends FunctionCallBase implements StructuredExecutableFunctionCa
   /**
    * {@inheritdoc}
    */
-  public function execute() {
+  public function execute(?object $object = NULL) {
     // Since this is for testing we will just simulate a weather response.
     $city = $this->getContextValue('city');
     $country = $this->getContextValue('country');

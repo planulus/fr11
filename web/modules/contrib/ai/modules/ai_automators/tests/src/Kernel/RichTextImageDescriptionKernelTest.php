@@ -12,6 +12,8 @@ use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\workflows\Entity\Workflow;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Integration tests for rich-text image description support.
@@ -21,6 +23,8 @@ use Drupal\workflows\Entity\Workflow;
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class RichTextImageDescriptionKernelTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -220,12 +224,13 @@ class RichTextImageDescriptionKernelTest extends KernelTestBase {
   public function testModerationFlaggedWhenLimitExceeded(): void {
     $file1 = $this->createImageFile('mod1.gif');
     $file2 = $this->createImageFile('mod2.gif');
+    $body = '<img data-entity-uuid="' . $file1->uuid() . '" data-entity-type="file">'
+      . '<img data-entity-uuid="' . $file2->uuid() . '" data-entity-type="file">';
     $node = Node::create([
       'type' => 'article',
       'title' => 'Moderate me',
       'body' => [
-        'value' => '<img data-entity-uuid="' . $file1->uuid() . '" data-entity-type="file">'
-        . '<img data-entity-uuid="' . $file2->uuid() . '" data-entity-type="file">',
+        'value' => $body,
         'format' => 'plain_text',
       ],
       'moderation_state' => 'draft',

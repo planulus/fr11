@@ -25,6 +25,10 @@ Use this guardrail to:
 Your input has @count @unit, which exceeds the maximum of @max @unit.
 ```
 
+## Decision Requests
+
+On [Decision](../call_decision.md#decision-guardrails) requests the guardrail runs before generation only. It counts the characters of the whole input's JSON form: the state, every question and file metadata, but not file contents. Token-based counting, or a missing maximum, fails a Decision request with a setup error.
+
 ## Example Configuration
 
 Below is an example configuration for enforcing a 1,000-token limit across all user messages in the conversation using the GPT-4 tokenizer:

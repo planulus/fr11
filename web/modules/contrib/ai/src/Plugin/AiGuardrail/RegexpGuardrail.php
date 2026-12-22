@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Drupal\ai\Plugin\AiGuardrail;
 
 use Drupal\ai\Attribute\AiGuardrail;
+use Drupal\ai\Entity\AiGuardrailModeEnum;
+use Drupal\ai\Exception\AiSetupFailureException;
 use Drupal\ai\Guardrail\AiGuardrailPluginBase;
+use Drupal\ai\Guardrail\DecisionGuardrailInterface;
 use Drupal\ai\Guardrail\Result\GuardrailResultInterface;
 use Drupal\ai\Guardrail\Result\PassResult;
 use Drupal\ai\Guardrail\Result\StopResult;
@@ -14,6 +17,10 @@ use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\ChatOutput;
 use Drupal\ai\OperationType\Chat\StreamedChatMessageIteratorInterface;
+use Drupal\ai\OperationType\Decision\DecisionInput;
+use Drupal\ai\OperationType\Decision\DecisionOutput;
+use Drupal\ai\OperationType\Decision\Value\ChoiceAnswer;
+use Drupal\ai\OperationType\Decision\Value\ScoreAnswer;
 use Drupal\ai\OperationType\InputInterface;
 use Drupal\ai\OperationType\OutputInterface;
 use Drupal\ai\Utility\Textarea;
@@ -33,7 +40,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
     "Checks if text's content matches a specified regular expression pattern."
   ),
 )]
-class RegexpGuardrail extends AiGuardrailPluginBase implements ConfigurableInterface, PluginFormInterface {
+class RegexpGuardrail extends AiGuardrailPluginBase implements ConfigurableInterface, PluginFormInterface, DecisionGuardrailInterface {
 
   use StringTranslationTrait;
   use UserMessageSelectionTrait;
@@ -152,6 +159,115 @@ class RegexpGuardrail extends AiGuardrailPluginBase implements ConfigurableInter
     if (is_object($value) && method_exists($value, '__toString')) {
       $haystacks[] = (string) $value;
     }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function supportsOperation(string $operation_type, AiGuardrailModeEnum $phase): bool {
+    if ($operation_type === 'chat') {
+      return TRUE;
+    }
+    if ($operation_type !== 'decision') {
+      return FALSE;
+    }
+    // Compile now so an invalid pattern fails before the provider is called.
+    $this->matchesDecisionText($this->getDecisionPattern(), '');
+    return TRUE;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function processDecisionInput(DecisionInput $input): GuardrailResultInterface {
+    // Scan the state, instructions and criteria; never file contents or the
+    // question structure (IDs, types, schema keys).
+    $texts = [$input->getState()];
+    foreach ($input->getQuestions() as $question) {
+      $texts[] = $question->getInstructions();
+      $texts[] = $question->getCriteria() ?? [];
+    }
+    return $this->checkDecisionValues($texts);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function processDecisionOutput(DecisionOutput $output): GuardrailResultInterface {
+    // Only answers carry text: the chosen option and a score's legend.
+    // Probabilities, scores and confidence are numbers, not content.
+    $texts = [];
+    foreach ($output->getNormalized()->getAnswers() as $answer) {
+      if ($answer instanceof ChoiceAnswer) {
+        $texts[] = $answer->getChoice();
+      }
+      elseif ($answer instanceof ScoreAnswer) {
+        $texts[] = $answer->getLegend();
+      }
+    }
+    return $this->checkDecisionValues($texts);
+  }
+
+  /**
+   * Stops on the first key or scalar value of Decision content that matches.
+   *
+   * @param array $texts
+   *   A list of content values: strings or structured arrays.
+   */
+  private function checkDecisionValues(array $texts): GuardrailResultInterface {
+    $pattern = $this->getDecisionPattern();
+    foreach ($texts as $content) {
+      foreach ($this->decisionStrings($content) as $text) {
+        if ($this->matchesDecisionText($pattern, $text)) {
+          $message = $this->configuration['violation_message'] ?? 'Decision content matches the blocked pattern: @pattern';
+          return new StopResult(str_replace('@pattern', $pattern, $message), $this);
+        }
+      }
+    }
+    return new PassResult('Decision content passed the check.', $this);
+  }
+
+  /**
+   * Gets the pattern; Decision checks fail rather than skip without one.
+   */
+  private function getDecisionPattern(): string {
+    $pattern = $this->configuration['regexp_pattern'] ?? '';
+    if (!is_string($pattern) || $pattern === '') {
+      throw new AiSetupFailureException('Decision regular-expression checks require a pattern.');
+    }
+    return $pattern;
+  }
+
+  /**
+   * Walks keys and scalar values without JSON escape artifacts hiding matches.
+   */
+  private function decisionStrings(mixed $value): iterable {
+    if (is_array($value)) {
+      foreach ($value as $key => $item) {
+        yield (string) $key;
+        yield from $this->decisionStrings($item);
+      }
+    }
+    elseif (is_scalar($value)) {
+      yield (string) $value;
+    }
+  }
+
+  /**
+   * Treats invalid patterns and runtime PCRE errors as configuration failures.
+   */
+  private function matchesDecisionText(string $pattern, string $text): bool {
+    set_error_handler(static fn (): bool => TRUE, E_WARNING);
+    try {
+      $result = preg_match($pattern, $text);
+    }
+    finally {
+      restore_error_handler();
+    }
+    if ($result === FALSE) {
+      throw new AiSetupFailureException('Decision guardrail regular expression failed: ' . preg_last_error_msg());
+    }
+    return $result === 1;
   }
 
   /**

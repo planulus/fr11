@@ -6,6 +6,7 @@ namespace Drupal\Tests\ai_chatbot\Functional;
 
 use Drupal\Tests\BrowserTestBase;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the DeepChat block when no chat executor is configured.
@@ -19,6 +20,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3585077
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_chatbot')]
+#[Group('3585077')]
 class DeepChatNoChatProcessorTest extends BrowserTestBase {
 
   /**

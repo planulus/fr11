@@ -7,6 +7,9 @@ namespace Drupal\Tests\ai\Unit\Service;
 use Drupal\ai\Service\CommonMarkConverterFactory;
 use Drupal\Tests\UnitTestCase;
 use League\CommonMark\CommonMarkConverter;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests the CommonMark converter factory.
@@ -14,6 +17,8 @@ use League\CommonMark\CommonMarkConverter;
  * @group ai
  * @coversDefaultClass \Drupal\ai\Service\CommonMarkConverterFactory
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Service\CommonMarkConverterFactory::class, 'fromOptions')]
 class CommonMarkConverterFactoryTest extends UnitTestCase {
 
   /**
@@ -36,6 +41,7 @@ class CommonMarkConverterFactoryTest extends UnitTestCase {
    *
    * @covers ::fromOptions
    */
+  #[Test]
   public function testFromOptionsReturnsConverter(): void {
     $this->assertInstanceOf(CommonMarkConverter::class, $this->factory->fromOptions());
   }
@@ -45,6 +51,7 @@ class CommonMarkConverterFactoryTest extends UnitTestCase {
    *
    * @covers ::fromOptions
    */
+  #[Test]
   public function testFromOptionsWithDefaultOptions(): void {
     $html = trim($this->factory->fromOptions()->convert('**bold**')->getContent());
     $this->assertSame('<p><strong>bold</strong></p>', $html);
@@ -55,6 +62,7 @@ class CommonMarkConverterFactoryTest extends UnitTestCase {
    *
    * @covers ::fromOptions
    */
+  #[Test]
   public function testFromOptionsStripsHtmlByDefault(): void {
     $html = $this->factory->fromOptions()->convert('<b>raw</b>')->getContent();
     $this->assertStringNotContainsString('<b>', $html);
@@ -66,6 +74,7 @@ class CommonMarkConverterFactoryTest extends UnitTestCase {
    *
    * @covers ::fromOptions
    */
+  #[Test]
   public function testFromOptionsDisallowsUnsafeLinksByDefault(): void {
     $html = $this->factory->fromOptions()->convert('[x](javascript:alert(1))')->getContent();
     $this->assertStringNotContainsString('javascript:', $html);
@@ -79,6 +88,7 @@ class CommonMarkConverterFactoryTest extends UnitTestCase {
    *
    * @covers ::fromOptions
    */
+  #[Test]
   public function testFromOptionsMergesCallerOverrides(): void {
     $converter = $this->factory->fromOptions(['html_input' => 'escape']);
     $html = $converter->convert('<b>raw</b>')->getContent();

@@ -11,6 +11,8 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\node\NodeInterface;
 use Drupal\user\Entity\Role;
 use Drupal\user\UserInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests access control on the action plugin function call wrapper.
@@ -19,6 +21,8 @@ use Drupal\user\UserInterface;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class ActionPluginAccessTest extends KernelTestBase {
 
   use ContentTypeCreationTrait;

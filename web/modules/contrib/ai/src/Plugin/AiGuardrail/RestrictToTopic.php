@@ -6,6 +6,7 @@ namespace Drupal\ai\Plugin\AiGuardrail;
 
 use Drupal\ai\Attribute\AiGuardrail;
 use Drupal\ai\Guardrail\AiGuardrailPluginBase;
+use Drupal\ai\Guardrail\GuardrailEntityIdAwareInterface;
 use Drupal\ai\Guardrail\NeedsAiPluginManagerTrait;
 use Drupal\ai\Guardrail\NonDeterministicGuardrailInterface;
 use Drupal\ai\Guardrail\NonStreamableGuardrailInterface;
@@ -21,6 +22,7 @@ use Drupal\ai\Service\PromptJsonDecoder\PromptJsonDecoderInterface;
 use Drupal\ai\Utility\Textarea;
 use Drupal\Component\Plugin\ConfigurableInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Plugin\PluginFormInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
@@ -37,11 +39,16 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
     "Checks if text's main topic is specified within a list of valid topics."
   ),
 )]
-final class RestrictToTopic extends AiGuardrailPluginBase implements ConfigurableInterface, ContainerFactoryPluginInterface, PluginFormInterface, NonDeterministicGuardrailInterface, NonStreamableGuardrailInterface {
+final class RestrictToTopic extends AiGuardrailPluginBase implements ConfigurableInterface, ContainerFactoryPluginInterface, PluginFormInterface, NonDeterministicGuardrailInterface, NonStreamableGuardrailInterface, GuardrailEntityIdAwareInterface {
 
   use NeedsAiPluginManagerTrait;
   use StringTranslationTrait;
   use UserMessageSelectionTrait;
+
+  /**
+   * The ID of the guardrail entity this plugin belongs to, if any.
+   */
+  protected ?string $guardrailEntityId = NULL;
 
   public function __construct(
     array $configuration,
@@ -51,6 +58,8 @@ final class RestrictToTopic extends AiGuardrailPluginBase implements Configurabl
     // the base class can swap this service out for its ID when the guardrail
     // form is written to the form cache.
     protected PromptJsonDecoderInterface $promptJsonDecoder,
+    // Same constraint as above: protected and non-readonly.
+    protected LoggerChannelFactoryInterface $loggerFactory,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
 
@@ -66,6 +75,7 @@ final class RestrictToTopic extends AiGuardrailPluginBase implements Configurabl
       $plugin_id,
       $plugin_definition,
       $container->get('ai.prompt_json_decode'),
+      $container->get('logger.factory'),
     );
   }
 
@@ -76,6 +86,7 @@ final class RestrictToTopic extends AiGuardrailPluginBase implements Configurabl
     return [
       'matching_mode' => 'exact',
       'similarity_threshold' => 0.75,
+      'log_flagged_topics' => FALSE,
     ];
   }
 
@@ -91,6 +102,13 @@ final class RestrictToTopic extends AiGuardrailPluginBase implements Configurabl
    */
   public function setConfiguration(array $configuration): void {
     $this->configuration = $configuration;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function setGuardrailEntityId(?string $guardrail_entity_id): void {
+    $this->guardrailEntityId = $guardrail_entity_id;
   }
 
   /**
@@ -189,6 +207,13 @@ final class RestrictToTopic extends AiGuardrailPluginBase implements Configurabl
       ],
     ];
 
+    $form['log_flagged_topics'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Log when topics are flagged'),
+      '#description' => $this->t('Write a warning to the Drupal log, in the <em>ai</em> channel, when this guardrail flags a request. It lists the flagged topics as the AI model returned them, so they can contain words from the user message.'),
+      '#default_value' => $this->configuration['log_flagged_topics'] ?? FALSE,
+    ];
+
     $default_ai_provider_value = [
       'provider' => $this->configuration['llm_provider'] ?? '',
       'model' => $this->configuration['llm_model'] ?? '',
@@ -202,6 +227,7 @@ final class RestrictToTopic extends AiGuardrailPluginBase implements Configurabl
       '#operation_type' => 'chat',
       '#advanced_config' => TRUE,
       '#default_provider_allowed' => TRUE,
+      '#group_by_provider' => TRUE,
       '#default_value' => $default_ai_provider_value,
     ];
 
@@ -228,6 +254,7 @@ final class RestrictToTopic extends AiGuardrailPluginBase implements Configurabl
     $values['llm_provider'] = $values['llm_ai_provider']['provider'];
     $values['llm_config'] = $values['llm_ai_provider']['config'];
     unset($values['llm_ai_provider']);
+    $values['log_flagged_topics'] = (bool) ($values['log_flagged_topics'] ?? FALSE);
 
     $this->setConfiguration($values);
   }
@@ -314,6 +341,7 @@ final class RestrictToTopic extends AiGuardrailPluginBase implements Configurabl
     $unmatched_topics = $buckets['unmatched'];
 
     if (\count($invalid_topics_found) > 0) {
+      $this->logFlaggedTopics('Restrict to Topic guardrail "@guardrail" flagged the following invalid topic(s): @topics', $invalid_topics_found);
       return new StopResult(
         ($this->configuration['invalid_topics_present_message'] ?? '') ?: 'The text contains invalid topics',
         $this,
@@ -326,6 +354,14 @@ final class RestrictToTopic extends AiGuardrailPluginBase implements Configurabl
     }
 
     if (\count($valid_topics) > 0 && \count($valid_topics_found) === 0) {
+      if ($topics_present === []) {
+        // The prompt asks for an empty list when no listed topic is present, so
+        // this is the usual answer for an off-topic request.
+        $this->logFlaggedTopics('Restrict to Topic guardrail "@guardrail" flagged a request because no valid topic was found in it.');
+      }
+      else {
+        $this->logFlaggedTopics('Restrict to Topic guardrail "@guardrail" flagged the following topic(s) because they are not in the valid list: @topics', $topics_present);
+      }
       return new StopResult(
         ($this->configuration['valid_topics_missing_message'] ?? '') ?: 'The text does not contain any of the valid topics',
         $this,
@@ -347,6 +383,25 @@ final class RestrictToTopic extends AiGuardrailPluginBase implements Configurabl
         'unmatched_topics' => $unmatched_topics,
       ],
     );
+  }
+
+  /**
+   * Logs the flagged topics when the site builder has opted in.
+   *
+   * @param string $message
+   *   The untranslated log message. It can use the @guardrail and @topics
+   *   placeholders.
+   * @param string[] $topics
+   *   The flagged topics.
+   */
+  protected function logFlaggedTopics(string $message, array $topics = []): void {
+    if (empty($this->configuration['log_flagged_topics'])) {
+      return;
+    }
+    $this->loggerFactory->get('ai')->warning($message, [
+      '@guardrail' => $this->guardrailEntityId ?? $this->getPluginId(),
+      '@topics' => implode(', ', array_unique($topics)),
+    ]);
   }
 
   /**

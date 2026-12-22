@@ -3,12 +3,16 @@
 namespace Drupal\Tests\ai_chatbot\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests enabling ai_chatbot and its dependencies.
  *
  * @group ai_chatbot
  */
+#[Group('ai_chatbot')]
+#[RunTestsInSeparateProcesses]
 class InstallAiChatbotTest extends KernelTestBase {
 
   /**

@@ -46,4 +46,4 @@ The following files define the methods available when doing a text translation c
 * [TranslateTextOutput.php](https://git.drupalcode.org/project/ai/-/blob/1.0.x/src/OperationType/TranslateText/TranslateTextOutput.php?ref_type=heads)
 
 ### Text Translation Explorer
-If you install the AI API Explorer, you can go `configuration > AI > AI API Explorer > Text Translation Explorer` under `/admin/config/ai/explorers/ai-translate-text` to test out different calls and see the code that you need for it.
+If you install the AI API Explorer, you can go to `Configuration > AI > AI API Explorers > Translate Text Explorer` at `/admin/config/ai/explorers/translation_generator` to try out calls and copy the code for them.

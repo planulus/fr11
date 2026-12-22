@@ -7,6 +7,8 @@ namespace Drupal\Tests\ai\Kernel\PluginManager;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\Tools\ToolsFunctionInput;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * This tests the action plugin deriver.
@@ -15,6 +17,8 @@ use Drupal\ai\OperationType\Chat\Tools\ToolsFunctionInput;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class AiShortTermMemoryPluginManagerTest extends KernelTestBase {
 
   /**

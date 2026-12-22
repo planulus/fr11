@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">
+<rect width="640" height="420" fill="#2f3e46"/>
+<circle cx="200" cy="230" r="110" fill="#84a98c"/>
+<rect x="360" y="120" width="190" height="210" rx="18" fill="#84a98c" opacity=".75"/>
+<text x="32" y="58" font-family="sans-serif" font-size="30" fill="#fff">Before</text>
+</svg>

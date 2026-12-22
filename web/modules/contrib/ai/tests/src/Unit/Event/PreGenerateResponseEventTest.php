@@ -4,6 +4,8 @@ namespace Drupal\Tests\ai\Unit\Event;
 
 use Drupal\ai\Event\PreGenerateResponseEvent;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the event function works.
@@ -11,6 +13,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\Event\PreGenerateResponseEvent
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Event\PreGenerateResponseEvent::class)]
 class PreGenerateResponseEventTest extends TestCase {
 
   /**

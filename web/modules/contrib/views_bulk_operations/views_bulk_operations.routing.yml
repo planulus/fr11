@@ -5,6 +5,7 @@ views_bulk_operations.execute_batch:
     _title: 'Views Bulk Operations batch starter'
   requirements:
     _views_bulk_operation_access: 'TRUE'
+    _csrf_token: 'TRUE'
   options:
     _admin_route: TRUE
 views_bulk_operations.update_selection:
@@ -14,6 +15,7 @@ views_bulk_operations.update_selection:
     _title: 'Views Bulk Operations multi - page AJAX'
   requirements:
     _views_bulk_operation_access: 'TRUE'
+    _csrf_token: 'TRUE'
 views_bulk_operations.execute_configurable:
   path: '/views-bulk-operations/configure/{view_id}/{display_id}'
   defaults:

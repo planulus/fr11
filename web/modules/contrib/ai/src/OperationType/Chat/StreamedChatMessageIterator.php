@@ -222,11 +222,13 @@ abstract class StreamedChatMessageIterator implements StreamedChatMessageIterato
    * Per-guardrail state for streaming guardrail evaluation.
    *
    * Each entry has the shape:
-   *   'guardrail' => StreamableGuardrailInterface
-   *   'active'    => bool   (TRUE while buffering this guardrail's content)
-   *   'buffer'    => string (accumulated text since the start regex matched)
+   *   'guardrail'    => StreamableGuardrailInterface
+   *   'active'       => bool   (TRUE while buffering this guardrail's content)
+   *   'buffer'       => string (text not passed on yet; while active, it begins
+   *                     with the start match)
+   *   'start_length' => int    (length of the start match, while active)
    *
-   * @var array<int, array{guardrail: \Drupal\ai\Guardrail\StreamableGuardrailInterface, active: bool, buffer: string, window: string}>
+   * @var array<int, array{guardrail: \Drupal\ai\Guardrail\StreamableGuardrailInterface, active: bool, buffer: string, start_length: int}>
    */
   protected array $streamingGuardrailStates = [];
 
@@ -413,38 +415,14 @@ abstract class StreamedChatMessageIterator implements StreamedChatMessageIterato
         }
       }
     }
-    // Flush any streaming guardrail buffers still active at end-of-stream.
-    foreach ($this->streamingGuardrailStates as &$state) {
-      // Evaluate any active guardrail buffer (may be empty if stream ended
-      // immediately after the start match with no follow-up chunks).
-      if ($state['active']) {
-        $buffered = $state['buffer'];
-        $state['active'] = FALSE;
-        $state['buffer'] = '';
-        $result = $state['guardrail']->processStreamedBuffer($buffered);
-        $final_text = ($result instanceof PassResult) ? $buffered : $result->getMessage();
-        if ($final_text !== '') {
-          $message = new StreamedChatMessage('assistant', $final_text, []);
-          $this->messages[] = $message;
-          foreach ($this->splitIntoWordTokens($final_text) as $token) {
-            yield new StreamedChatMessage('assistant', $token, []);
-          }
-        }
-      }
-      elseif ($state['buffer'] !== '') {
-        // The stream has ended but text remains in the buffer. This can happen
-        // when no sentence boundary (period or newline) was found and the start
-        // regex never matched. Yield it as-is to prevent data loss.
-        $final_text = $state['buffer'];
-        $state['buffer'] = '';
-        $message = new StreamedChatMessage('assistant', $final_text, []);
-        $this->messages[] = $message;
-        foreach ($this->splitIntoWordTokens($final_text) as $token) {
-          yield new StreamedChatMessage('assistant', $token, []);
-        }
+    // Flush what the streaming guardrails still hold at end-of-stream.
+    $text_message = $this->flushStreamingGuardrails();
+    if ($text_message !== '') {
+      $this->messages[] = new StreamedChatMessage('assistant', $text_message, []);
+      foreach ($this->splitIntoWordTokens($text_message) as $token) {
+        yield new StreamedChatMessage('assistant', $token, []);
       }
     }
-    unset($state);
     $this->reconstructChatOutput();
     $this->triggerEvent();
 
@@ -751,6 +729,7 @@ abstract class StreamedChatMessageIterator implements StreamedChatMessageIterato
       'guardrail' => $guardrail,
       'active' => FALSE,
       'buffer' => '',
+      'start_length' => 0,
     ];
   }
 
@@ -764,135 +743,199 @@ abstract class StreamedChatMessageIterator implements StreamedChatMessageIterato
   /**
    * Passes a flushed text chunk through all registered streaming guardrails.
    *
-   * Each guardrail independently manages its own start/stop state.
-   *
-   * Before the guardrail activates, incoming chunks are appended to the buffer
-   * but only content up to the last sentence boundary (period or newline) is
-   * flushed to the consumer. The tail is held back so that start patterns
-   * split across chunk boundaries are still detected reliably.
-   *
-   * Once buffering is active, all content is suppressed until the stop regex
-   * matches the accumulated buffer (or the stream ends). If the buffer grows
-   * beyond $maxGuardrailBufferSize the buffer is force-evaluated to prevent
-   * unbounded memory growth.
-   *
-   * Guardrails are applied in registration order; each guardrail sees the
-   * output of the previous one.
+   * Each guardrail independently manages its own start/stop state. Guardrails
+   * are applied in registration order; each guardrail sees the output of the
+   * previous one.
    *
    * @param string $text
    *   The text chunk to process.
    *
    * @return string
    *   The (possibly suppressed or rewritten) text to yield to the consumer.
+   *
+   * @see ::applyStreamingGuardrail()
    */
   protected function processStreamingGuardrails(string $text): string {
-    if (empty($this->streamingGuardrailStates)) {
-      return $text;
-    }
-
     foreach ($this->streamingGuardrailStates as &$state) {
-      /** @var \Drupal\ai\Guardrail\StreamableGuardrailInterface $guardrail */
-      $guardrail = $state['guardrail'];
-
-      if ($state['active']) {
-        // A previous chunk has triggered this guardrail. The buffered text will
-        // be evaluated once the stop regex matches or maxGuardrailBufferSize is
-        // exceeded. First, append the current chunk to the buffer.
-        $state['buffer'] .= $text;
-        $text = '';
-        $stop_regex = $guardrail->getStopRegex();
-        // Checks if the text in the buffer has exceeded the max guardrail
-        // buffer size.
-        $force_flush = strlen($state['buffer']) >= $this->maxGuardrailBufferSize;
-
-        if ($force_flush || ($stop_regex !== '' && preg_match($stop_regex, $state['buffer']))) {
-          // Stop pattern matched or buffer exceeded max size. Evaluate
-          // the guardrail on the buffered content and reset state.
-          $buffered = $state['buffer'];
-          // Deactivate the guardrail since buffering is complete. It will
-          // reactivate once the start regex matches again.
-          $state['active'] = FALSE;
-          $state['buffer'] = '';
-          $result = $guardrail->processStreamedBuffer($buffered);
-          // Return the processed output to continue the stream.
-          $text = ($result instanceof PassResult) ? $buffered : $result->getMessage();
-        }
-      }
-      else {
-        // Guardrail is not active. Check if it should become active based
-        // on the start regex.
-        $start_regex = $guardrail->getStartRegex();
-
-        if ($start_regex === '') {
-          // An empty start regex means the guardrail should activate on the
-          // very first token the model outputs. Store the current chunk in the
-          // guardrail buffer for evaluation instead of passing it through.
-          // Activate the guardrail so it evaluates buffered text once the stop
-          // regex matches or the buffer exceeds maxGuardrailBufferSize.
-          $state['active'] = TRUE;
-          // Store the current chunk in the guardrail buffer.
-          $state['buffer'] = $text;
-          // Clear the outgoing text so nothing is streamed to the user. The
-          // current content is held in the buffer until the stop regex matches
-          // or the buffer exceeds maxGuardrailBufferSize.
-          $text = '';
-        }
-        else {
-          // Append the current chunk to the buffer. The buffer holds all
-          // unsent content accumulated since the guardrail became inactive.
-          // Nothing in the buffer has been shown to the user yet.
-          $state['buffer'] .= $text;
-
-          // Check if the accumulated unsent content matches the start regex.
-          if (preg_match($start_regex, $state['buffer'])) {
-            // Start pattern found. Activate the guardrail — the buffer
-            // already holds all unsent content and will be evaluated once
-            // the stop regex matches or the buffer exceeds
-            // maxGuardrailBufferSize.
-            $state['active'] = TRUE;
-            $text = '';
-          }
-          else {
-            // No start regex match yet. We cannot safely stream the entire
-            // buffer because the start pattern might begin in this chunk and
-            // complete in the next one (e.g. a word split mid-chunk). Instead,
-            // find the last sentence boundary (period or newline) in the
-            // buffer. Everything up to that boundary is safe to stream because
-            // no sentence-spanning pattern can start after a completed
-            // sentence. The tail after the boundary is kept in the buffer and
-            // re-evaluated when the next chunk arrives.
-            $boundary = max(
-              ($p = strrpos($state['buffer'], '.')) !== FALSE ? $p : -1,
-              ($p = strrpos($state['buffer'], "\n")) !== FALSE ? $p : -1,
-            );
-
-            if ($boundary >= 0) {
-              // Stream the safe portion up to and including the boundary
-              // character.
-              $text = substr($state['buffer'], 0, $boundary + 1);
-              // Keep only the tail (after the boundary) in the buffer.
-              $state['buffer'] = substr($state['buffer'], $boundary + 1);
-            }
-            else {
-              // No sentence boundary found anywhere in the buffer. Hold
-              // everything and stream nothing until a boundary or start
-              // regex appears.
-              $text = '';
-            }
-
-            // If the buffer has grown beyond maxGuardrailBufferSize without a
-            // sentence boundary or start regex match, the content is clearly
-            // safe to stream. Flush it all to the user and start fresh.
-            if (strlen($state['buffer']) > $this->maxGuardrailBufferSize) {
-              $text .= $state['buffer'];
-              $state['buffer'] = '';
-            }
-          }
-        }
-      }
+      $text = $this->applyStreamingGuardrail($state, $text);
     }
     unset($state);
 
+    return $text;
+  }
+
+  /**
+   * Flushes the text the streaming guardrails hold when the stream has ended.
+   *
+   * An active guardrail evaluates its buffer, as no stop match can follow.
+   * Other text was only held back because a start match could follow. The text
+   * of each guardrail still passes through the guardrails after it.
+   *
+   * @return string
+   *   The text to yield to the consumer.
+   */
+  private function flushStreamingGuardrails(): string {
+    $text = '';
+    foreach ($this->streamingGuardrailStates as &$state) {
+      $text = $this->applyStreamingGuardrail($state, $text);
+      if ($state['active'] && $state['buffer'] !== '') {
+        $text .= $this->evaluateStreamingGuardrail($state, strlen($state['buffer']));
+      }
+      $text .= $state['buffer'];
+      $state['buffer'] = '';
+      $state['active'] = FALSE;
+    }
+    unset($state);
+
+    return $text;
+  }
+
+  /**
+   * Passes text through one streaming guardrail.
+   *
+   * Before the guardrail activates, incoming text is appended to the buffer
+   * but only content up to the last sentence boundary (period or newline) is
+   * passed on. The tail is held back so that start patterns split across chunk
+   * boundaries are still detected reliably.
+   *
+   * Once the start regex matches, the text before the match is passed on and
+   * everything from the match on is suppressed until the stop regex matches
+   * (or the stream ends). Only the text up to the end of the stop match is
+   * evaluated; the rest is processed again, as it can hold another start match.
+   * If the buffer grows beyond $maxGuardrailBufferSize it is force-evaluated to
+   * prevent unbounded memory growth.
+   *
+   * @param array $state
+   *   The guardrail state, passed by reference.
+   * @param string $text
+   *   The text to process.
+   *
+   * @return string
+   *   The text to pass on.
+   */
+  private function applyStreamingGuardrail(array &$state, string $text): string {
+    /** @var \Drupal\ai\Guardrail\StreamableGuardrailInterface $guardrail */
+    $guardrail = $state['guardrail'];
+    // The buffer holds all content that has not been passed on yet. Nothing in
+    // it has been shown to the user.
+    $state['buffer'] .= $text;
+    $output = '';
+    $activated = FALSE;
+
+    while ($state['buffer'] !== '') {
+      if (!$state['active']) {
+        $start_regex = $guardrail->getStartRegex();
+        // An empty start regex means the guardrail is active from the very
+        // first token the model outputs.
+        $start = ['', 0];
+        if ($start_regex !== '') {
+          if (!preg_match($start_regex, $state['buffer'], $matches, PREG_OFFSET_CAPTURE)) {
+            return $output . $this->releaseTextWithoutStart($state);
+          }
+          $start = $matches[0];
+        }
+        $output .= substr($state['buffer'], 0, $start[1]);
+        $state['buffer'] = substr($state['buffer'], $start[1]);
+        $state['start_length'] = strlen($start[0]);
+        $state['active'] = TRUE;
+        $activated = TRUE;
+      }
+
+      $end = $this->findStreamingGuardrailStop($guardrail->getStopRegex(), $state);
+      if ($end === NULL) {
+        // The stop match can still follow in the next text, so content that
+        // was just found is never force-evaluated right away.
+        if ($activated || strlen($state['buffer']) < $this->maxGuardrailBufferSize) {
+          return $output;
+        }
+        $end = strlen($state['buffer']);
+      }
+      // The replacement is not processed again, only what follows it.
+      $output .= $this->evaluateStreamingGuardrail($state, $end);
+    }
+
+    return $output;
+  }
+
+  /**
+   * Finds where the suppressed content of an active guardrail ends.
+   *
+   * @param string $stop_regex
+   *   The stop regex of the guardrail.
+   * @param array $state
+   *   The guardrail state.
+   *
+   * @return int|null
+   *   The offset after the stop match, or NULL if there is none yet.
+   */
+  private function findStreamingGuardrailStop(string $stop_regex, array $state): ?int {
+    if ($stop_regex === '' || !preg_match_all($stop_regex, $state['buffer'], $matches, PREG_OFFSET_CAPTURE)) {
+      return NULL;
+    }
+    foreach ($matches[0] as [$match, $offset]) {
+      $end = $offset + strlen($match);
+      // A match within the start match does not end the content, such as "```"
+      // for a guardrail that starts at "```secret". A match of the whole start
+      // match does, as the guardrail then looks for a single pattern.
+      if ($end > $state['start_length'] || ($offset === 0 && $end > 0 && $end === $state['start_length'])) {
+        return $end;
+      }
+    }
+    return NULL;
+  }
+
+  /**
+   * Evaluates the buffer of an active guardrail and deactivates it.
+   *
+   * The guardrail reactivates once the start regex matches again.
+   *
+   * @param array $state
+   *   The guardrail state, passed by reference. Keeps the rest of the buffer.
+   * @param int $length
+   *   The length of the text to evaluate.
+   *
+   * @return string
+   *   The text to pass on instead.
+   */
+  private function evaluateStreamingGuardrail(array &$state, int $length): string {
+    $buffered = substr($state['buffer'], 0, $length);
+    $state['buffer'] = substr($state['buffer'], $length);
+    $state['active'] = FALSE;
+    $result = $state['guardrail']->processStreamedBuffer($buffered);
+    return ($result instanceof PassResult) ? $buffered : $result->getMessage();
+  }
+
+  /**
+   * Releases the part of an inactive guardrail's buffer that is safe to stream.
+   *
+   * @param array $state
+   *   The guardrail state, passed by reference. Keeps the rest of the buffer.
+   *
+   * @return string
+   *   The text to pass on.
+   */
+  private function releaseTextWithoutStart(array &$state): string {
+    // We cannot safely stream the entire buffer because the start pattern might
+    // begin in this chunk and complete in the next one (e.g. a word split
+    // mid-chunk). Instead, find the last sentence boundary (period or newline)
+    // in the buffer. Everything up to that boundary is safe to stream because
+    // no sentence-spanning pattern can start after a completed sentence. The
+    // tail after the boundary is kept in the buffer and re-evaluated when the
+    // next chunk arrives. Without a boundary, everything is held.
+    $boundary = max(
+      ($p = strrpos($state['buffer'], '.')) !== FALSE ? $p : -1,
+      ($p = strrpos($state['buffer'], "\n")) !== FALSE ? $p : -1,
+    );
+    $text = substr($state['buffer'], 0, $boundary + 1);
+    $state['buffer'] = substr($state['buffer'], $boundary + 1);
+
+    // If the buffer has grown beyond maxGuardrailBufferSize without a sentence
+    // boundary or start regex match, the content is clearly safe to stream.
+    // Flush it all to the user and start fresh.
+    if (strlen($state['buffer']) > $this->maxGuardrailBufferSize) {
+      $text .= $state['buffer'];
+      $state['buffer'] = '';
+    }
     return $text;
   }
 

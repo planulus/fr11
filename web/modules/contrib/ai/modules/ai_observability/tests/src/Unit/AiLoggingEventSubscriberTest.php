@@ -12,14 +12,27 @@ use Drupal\ai_observability\AiObservabilityUtils;
 use Drupal\ai_observability\EventSubscriber\AiLoggingEventSubscriber;
 use Drupal\ai_observability\Form\SettingsForm;
 use Drupal\test_helpers\TestHelpers;
+use Drupal\Tests\ai_observability\Traits\TestHelpersSupportTrait;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests AI logging event subscriber.
  *
  * @group ai_observability
  */
+#[Group('ai_observability')]
 class AiLoggingEventSubscriberTest extends UnitTestCase {
+
+  use TestHelpersSupportTrait;
+
+  /**
+   * {@inheritdoc}
+   */
+  public function setUp(): void {
+    parent::setUp();
+    $this->setUpTestHelpers();
+  }
 
   /**
    * Tests that no events are logged when logging is disabled.

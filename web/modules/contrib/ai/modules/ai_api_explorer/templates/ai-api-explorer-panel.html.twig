@@ -1,0 +1,19 @@
+{#
+/**
+ * @file
+ * The set up panel of an explorer.
+ *
+ * Available variables:
+ * - attributes: HTML attributes for the panel.
+ * - body: The inputs and settings.
+ * - footer: The actions, such as the submit button.
+ *
+ * @ingroup themeable
+ */
+#}
+<div{{ attributes.addClass('aie-panel') }}>
+  <div class="aie-panel__body">{{ body }}</div>
+  {% if footer %}
+    <div class="aie-panel__foot">{{ footer }}</div>
+  {% endif %}
+</div>

@@ -13,6 +13,7 @@ use Drupal\ai\AiProviderInterface;
 use Drupal\ai\AiProviderPluginManager;
 use Drupal\ai\Plugin\ProviderProxy;
 use Drupal\ai\Utility\CastUtility;
+use Drupal\ai\Utility\ConstraintOptionsUtility;
 
 /**
  * Helper class for modules that implements LLM Providers.
@@ -419,10 +420,13 @@ class AiProviderFormHelper {
       $form[$prefix][$set_key]['#title'] = $definition['label'] ?? $key;
       $form[$prefix][$set_key]['#description'] = $definition['description'] ?? '';
       $form[$prefix][$set_key]['#default_value'] = $definition['default'] ?? NULL;
+      if (($definition['type'] ?? '') === 'float') {
+        $form[$prefix][$set_key]['#step'] = 'any';
+      }
       if (isset($definition['constraints'])) {
         foreach ($definition['constraints'] as $form_key => $value) {
           if ($form_key == 'options') {
-            $options = array_combine($value, $value);
+            $options = ConstraintOptionsUtility::normalizeConstraintOptions($value);
             if (empty($definition['required'])) {
               $options = ['' => 'Select an option'] + $options;
             }
@@ -454,8 +458,9 @@ class AiProviderFormHelper {
         return 'checkbox';
 
       case 'int':
+      case 'integer':
       case 'float':
-        return 'textfield';
+        return 'number';
 
       case 'string_long':
         return 'textarea';

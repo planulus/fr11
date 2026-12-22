@@ -49,7 +49,7 @@ enum ResultsCacheMode: string {
    *   The label.
    */
   public function getLabel(): TranslatableMarkup {
-    return match($this) {
+    return match ($this) {
       self::None => new TranslatableMarkup('Do not cache'),
       self::PerUser => new TranslatableMarkup('Cache per user'),
       self::PerRole => new TranslatableMarkup('Cache per role'),
@@ -64,7 +64,7 @@ enum ResultsCacheMode: string {
    *   The description.
    */
   public function getDescription(): TranslatableMarkup {
-    return match($this) {
+    return match ($this) {
       self::None => new TranslatableMarkup('Search results and view output are not cached, so every search queries the embedding provider and vector database. Use this if results must always reflect the latest access rules.'),
       self::PerUser => new TranslatableMarkup('Each user gets their own cached results. Use this if access varies between users who share the same roles, for example authors who can view their own unpublished content, node access grants, or group membership. Uses the most cache storage.'),
       self::PerRole => new TranslatableMarkup('Users with the same roles share cached results. Use this if access is decided by role permissions only. Not safe if access varies between users who share the same roles, for example "View own unpublished content", node access grants, or group membership.'),

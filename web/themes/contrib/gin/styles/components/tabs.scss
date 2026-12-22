@@ -102,7 +102,7 @@
     width: 100%;
     padding-block: .3125rem var(--gin-spacing-l);
     padding-inline: var(--gin-spacing-xs);
-    margin-block-end: calc(var(--gin-spacing-xl) * -1);
+    margin-block-end: calc(var(--gin-spacing-l) * -1);
     overflow-x: auto;
 
     .gin--edit-form & {
@@ -157,6 +157,14 @@
         background: var(--gin-bg-layer);
       }
     }
+  }
+}
+
+// Claro's page template (e.g. Claro as front-end theme with Gin Toolbar):
+// keep the tabs inside its colored header.
+header.content-header .is-horizontal .tabs--primary {
+  @include mq(small) {
+    margin-block-end: 0;
   }
 }
 

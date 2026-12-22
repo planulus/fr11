@@ -30,7 +30,7 @@ class UrlTest extends FunctionCallBase implements ExecutableFunctionCallInterfac
   /**
    * {@inheritdoc}
    */
-  public function execute() {
+  public function execute(?object $object = NULL) {
     $input = $this->getContextValue('input');
     // Check if the input is a valid URL.
     if (filter_var($input, FILTER_VALIDATE_URL)) {

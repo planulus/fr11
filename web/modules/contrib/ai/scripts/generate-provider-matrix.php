@@ -120,7 +120,7 @@ const OUTPUT_RELATIVE_PATH = 'docs/providers/matris.md';
 // Entry point.
 // -----------------------------------------------------------------------------
 
-exit(main($argv));
+exit(main($_SERVER['argv']));
 
 /**
  * Main routine.
@@ -891,7 +891,6 @@ function ai_matrix_http_request(string $url, array $headers = []): array {
     $body = curl_exec($ch);
     $errno = curl_errno($ch);
     $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     // Retry transient network errors and 429/5xx, with linear backoff.
     $transient = $errno !== 0 || $status === 429 || $status >= 500;

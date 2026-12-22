@@ -8,6 +8,10 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Tests\UnitTestCase;
 use Drupal\ai\Service\HtmlToMarkdown\MarkdownifyHtmlToMarkdownAdapter;
 use Drupal\markdownify\MarkdownifyHtmlConverterInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 // The markdownify module is optional. Declare a stand-in so tests can run
 // without it being installed.
@@ -20,6 +24,9 @@ if (!interface_exists('Drupal\markdownify\MarkdownifyHtmlConverterInterface')) {
  * @coversDefaultClass \Drupal\ai\Service\HtmlToMarkdown\MarkdownifyHtmlToMarkdownAdapter
  * @group ai
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Service\HtmlToMarkdown\MarkdownifyHtmlToMarkdownAdapter::class, 'convert')]
+#[AllowMockObjectsWithoutExpectations]
 class MarkdownifyHtmlToMarkdownAdapterTest extends UnitTestCase {
 
   /**
@@ -47,6 +54,7 @@ class MarkdownifyHtmlToMarkdownAdapterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testConvertDelegatesToMarkdownifyConverter(): void {
     $markdownifyConverter = $this->createMock(MarkdownifyHtmlConverterInterface::class);
     $markdownifyConverter->expects($this->once())
@@ -62,6 +70,7 @@ class MarkdownifyHtmlToMarkdownAdapterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testConvertPassesThroughEmptyString(): void {
     $markdownifyConverter = $this->createMock(MarkdownifyHtmlConverterInterface::class);
     $markdownifyConverter->expects($this->once())
@@ -77,6 +86,7 @@ class MarkdownifyHtmlToMarkdownAdapterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testStripWhitespaceIsAppliedToDelegatedOutput(): void {
     $markdownifyConverter = $this->createMock(MarkdownifyHtmlConverterInterface::class);
     $markdownifyConverter->method('convert')->willReturn("Title  \n\n\n\nNext  ");
@@ -90,6 +100,7 @@ class MarkdownifyHtmlToMarkdownAdapterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testStripWhitespaceDisabledLeavesDelegatedOutputUntouched(): void {
     $markdownifyConverter = $this->createMock(MarkdownifyHtmlConverterInterface::class);
     $markdownifyConverter->method('convert')->willReturn("Title  \n\n\n\nNext  ");

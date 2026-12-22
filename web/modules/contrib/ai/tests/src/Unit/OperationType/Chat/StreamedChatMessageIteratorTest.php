@@ -12,6 +12,8 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\ai_test\Mock\MockIterator;
 use Drupal\ai_test\Mock\MockStreamedChatIterator;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the streamed chat message works.
@@ -19,6 +21,8 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  * @group ai
  * @covers \Drupal\ai\OperationType\Chat\StreamedChatMessageIterator
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\Chat\StreamedChatMessageIterator::class)]
 class StreamedChatMessageIteratorTest extends UnitTestCase {
 
   /**
@@ -47,7 +51,7 @@ class StreamedChatMessageIteratorTest extends UnitTestCase {
    */
   protected function setUp(): void {
     parent::setUp();
-    $mock_event_dispatcher = $this->createMock(EventDispatcherInterface::class);
+    $mock_event_dispatcher = $this->createStub(EventDispatcherInterface::class);
     $mock_event_dispatcher
       ->method('dispatch');
 

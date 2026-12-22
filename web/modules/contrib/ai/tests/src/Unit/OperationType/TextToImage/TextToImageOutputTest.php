@@ -5,6 +5,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\TextToImage;
 use Drupal\ai\OperationType\GenericType\ImageFile;
 use Drupal\ai\OperationType\TextToImage\TextToImageOutput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the output functions function works.
@@ -12,6 +14,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\TextToImage\TextToImageInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\TextToImage\TextToImageInput::class)]
 class TextToImageOutputTest extends TestCase {
 
   /**

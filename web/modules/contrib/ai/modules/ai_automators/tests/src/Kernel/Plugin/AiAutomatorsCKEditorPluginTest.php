@@ -7,6 +7,8 @@ namespace Drupal\Tests\ai_automators\Kernel\Plugin;
 use Drupal\ai_automators\Plugin\AiCKEditor\AiAutomatorsCKEditor;
 use Drupal\ai_ckeditor\PluginInterfaces\AiCKEditorPluginInterface;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the AI Automators CKEditor plugin provided to the ai_ckeditor module.
@@ -16,6 +18,8 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class AiAutomatorsCKEditorPluginTest extends KernelTestBase {
 
   /**

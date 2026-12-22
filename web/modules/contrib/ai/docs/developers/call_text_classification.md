@@ -33,4 +33,4 @@ The following files defines the methods available when doing a text classificati
 * [TextClassificationOutput.php](https://git.drupalcode.org/project/ai/-/blob/HEAD/src/OperationType/TextClassification/TextClassificationOutput.php?ref_type=heads)
 
 ### Text Classification Explorer
-If you install the AI API Explorer, you can go `configuration > AI > AI API Explorer > Text Classification Explorer` under `/admin/config/ai/explorers/ai-text-classification` to test out different calls and see the code that you need for it.
+If you install the AI API Explorer, you can go to `Configuration > AI > AI API Explorers > Text Classification Explorer` at `/admin/config/ai/explorers/text_classification_generator` to try out calls and copy the code for them.

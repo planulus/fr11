@@ -8,12 +8,16 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\Service\CommonMarkConverterFactoryInterface;
 use Drupal\ai_chatbot\Controller\DeepChatApi;
 use Drupal\ai_chatbot\Plugin\Block\DeepChatFormBlock;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the CommonMark converter wiring in the ai_chatbot module.
  *
  * @group ai_chatbot
  */
+#[Group('ai_chatbot')]
+#[RunTestsInSeparateProcesses]
 class DeepChatApiCommonMarkTest extends KernelTestBase {
 
   /**

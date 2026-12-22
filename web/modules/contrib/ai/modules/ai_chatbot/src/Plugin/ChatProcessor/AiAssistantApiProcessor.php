@@ -22,10 +22,12 @@ use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\Utility\Error;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Yaml\Yaml;
 
@@ -73,10 +75,17 @@ class AiAssistantApiProcessor extends ChatProcessorBase implements ContainerFact
   protected ModuleHandlerInterface $moduleHandler;
 
   /**
+   * The logger.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
+   */
+  protected LoggerChannelInterface $logger;
+
+  /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
-    return new static(
+    $instance = new static(
       $configuration,
       $plugin_id,
       $plugin_definition,
@@ -85,6 +94,8 @@ class AiAssistantApiProcessor extends ChatProcessorBase implements ContainerFact
       $container->get('ai_chatbot.buttons'),
       $container->get('module_handler')
     );
+    $instance->logger = $container->get('logger.factory')->get('ai_chatbot');
+    return $instance;
   }
 
   /**
@@ -185,6 +196,8 @@ class AiAssistantApiProcessor extends ChatProcessorBase implements ContainerFact
       $output = $this->aiAssistantRunner->process();
     }
     catch (\Exception $e) {
+      // Log the original, as it is replaced by the configured message below.
+      Error::logException($this->logger, $e);
       $assistant = $this->aiAssistantRunner->getAssistant();
       $error_message = $assistant->get('error_message');
       // Try to find a specific error message to use.
@@ -204,7 +217,7 @@ class AiAssistantApiProcessor extends ChatProcessorBase implements ContainerFact
         $error_message = $assistant->get('specific_error_messages')['AiRequestErrorException'] ?? $error_message;
       }
       // Re-throw the message.
-      throw new AiRequestErrorException($error_message);
+      throw new AiRequestErrorException($error_message, 0, $e);
     }
 
     // The runner persists the user message itself, but the assistant reply

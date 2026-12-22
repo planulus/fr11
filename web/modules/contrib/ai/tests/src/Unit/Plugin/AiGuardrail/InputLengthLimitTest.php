@@ -13,6 +13,9 @@ use Drupal\ai\OperationType\TextToImage\TextToImageInput;
 use Drupal\ai\Plugin\AiGuardrail\InputLengthLimit;
 use Drupal\ai\Utility\TokenizerInterface;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the InputLengthLimit guardrail plugin.
@@ -20,6 +23,9 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\Plugin\AiGuardrail\InputLengthLimit
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Plugin\AiGuardrail\InputLengthLimit::class)]
+#[AllowMockObjectsWithoutExpectations]
 class InputLengthLimitTest extends TestCase {
 
   /**
@@ -254,7 +260,7 @@ class InputLengthLimitTest extends TestCase {
    */
   public function testOutputAlwaysPasses(): void {
     $plugin = $this->createPlugin(['max_length' => 5]);
-    $output = $this->createMock(OutputInterface::class);
+    $output = $this->createStub(OutputInterface::class);
     $result = $plugin->processOutput($output);
     $this->assertInstanceOf(PassResult::class, $result);
     $this->assertFalse($result->stop());

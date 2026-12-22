@@ -1,0 +1,14 @@
+name: 'AI API Explorer Tool API test'
+type: module
+description: 'Provides a Tool API tool with an argument, for the Tools Explorer tests.'
+package: Testing
+core_version_requirement: ^11.4 || ^12
+hidden: true
+dependencies:
+  - ai:ai_api_explorer
+  - tool:tool_ai_connector
+
+# Information added by Drupal.org packaging script on 2026-12-21
+version: '1.6.0'
+project: 'ai'
+datestamp: 1797868504

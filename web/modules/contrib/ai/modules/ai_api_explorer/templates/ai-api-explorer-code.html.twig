@@ -1,0 +1,26 @@
+{#
+/**
+ * @file
+ * A block of code with a copy button.
+ *
+ * Available variables:
+ * - id: The element ID.
+ * - code: The code, as plain text.
+ * - language: The language label, such as PHP or JSON.
+ * - hint: A short hint above the code.
+ * - copy: The copy button.
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="aie-code" id="{{ id }}">
+  <div class="aie-code__head">
+    <span>{{ language }}</span>
+    <span class="aie-grow"></span>
+    {{ copy }}
+  </div>
+  {% if hint %}
+    <p class="aie-code__hint">{{ hint }}</p>
+  {% endif %}
+  <pre class="aie-code__pre" id="{{ id }}-pre"><code>{{ code }}</code></pre>
+</div>

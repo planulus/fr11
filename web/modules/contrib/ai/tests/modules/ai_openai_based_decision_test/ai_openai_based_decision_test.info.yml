@@ -1,0 +1,13 @@
+name: OpenAI-based Decision test provider
+type: module
+description: OpenAI-based provider that opts in to the Decision operation of the base class, for tests.
+package: Testing
+core_version_requirement: ^11.4 || ^12
+dependencies:
+  - ai:ai
+  - key:key
+
+# Information added by Drupal.org packaging script on 2026-12-21
+version: '1.6.0'
+project: 'ai'
+datestamp: 1797868504

@@ -2,8 +2,10 @@
 
 namespace Drupal\entity_module_bundle_plugin_examples_test\Plugin\BundlePluginTest;
 
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\entity\BundleFieldDefinition;
 use Drupal\Core\Plugin\PluginBase;
+use Drupal\entity_module_bundle_plugin_test\Attribute\BundleTestPlugin;
 use Drupal\entity_module_bundle_plugin_test\Plugin\BundlePluginTest\BundlePluginTestInterface;
 
 /**
@@ -14,6 +16,10 @@ use Drupal\entity_module_bundle_plugin_test\Plugin\BundlePluginTest\BundlePlugin
  *   label = @Translation("Second"),
  * )
  */
+#[BundleTestPlugin(
+  id: 'second',
+  label: new TranslatableMarkup('Second'),
+)]
 class Second extends PluginBase implements BundlePluginTestInterface {
 
   /**

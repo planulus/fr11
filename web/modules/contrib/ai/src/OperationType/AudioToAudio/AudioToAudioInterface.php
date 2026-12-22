@@ -19,7 +19,7 @@ interface AudioToAudioInterface extends OperationTypeInterface {
   /**
    * Generate audio from audio.
    *
-   * @param string|array|\Drupal\ai\Operation\AudioToAudio\AudioToAudioInput $input
+   * @param string|array|\Drupal\ai\OperationType\AudioToAudio\AudioToAudioInput $input
    *   The audio to generate audio from or a binary.
    * @param string $model_id
    *   The model id to use.

@@ -6,6 +6,8 @@ namespace Drupal\Tests\ai_automators\Kernel\Plugin\tool\Tool;
 
 use Drupal\ai_automators\Entity\AiAutomator;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the ai_automator:delete_automator tool plugin.
@@ -14,6 +16,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @covers \Drupal\ai_automators\Plugin\tool\Tool\DeleteAutomator
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_automators')]
+#[CoversClass(\Drupal\ai_automators\Plugin\tool\Tool\DeleteAutomator::class)]
 class DeleteAutomatorTest extends AutomatorToolTestBase {
 
   /**

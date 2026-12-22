@@ -4,6 +4,7 @@ namespace Drupal\ai_automators\FormAlter;
 
 use Drupal\ai\Guardrail\AiGuardrailHelper;
 use Drupal\ai\Utility\Textarea;
+use Drupal\Component\Utility\Xss;
 use Drupal\Core\DependencyInjection\DependencySerializationTrait;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -334,6 +335,26 @@ class AiAutomatorFieldConfig {
             $this->getEntityTokenType($entity->getEntityTypeId()),
           ],
         ];
+
+        // Show automator type tokens available in token mode.
+        // Filter out base-field-dependent tokens (context, raw_context) since
+        // token mode uses entity tokens (e.g., [node:title]) instead.
+        $baseFieldTokens = ['context', 'raw_context'];
+        $tokenModeTokens = array_diff_key($rule->tokens($entity), array_flip($baseFieldTokens));
+        if (!empty($tokenModeTokens)) {
+          $form['automator_container']['token_prompt']['automator_tokens'] = [
+            '#type' => 'details',
+            '#title' => $this->t('Automator tokens available'),
+            '#weight' => 15,
+          ];
+          $tokenText = "";
+          foreach ($tokenModeTokens as $key => $text) {
+            $tokenText .= "<strong>[ai_automator:" . Xss::filter($key) . "]</strong> - " . Xss::filter($text) . "<br>";
+          }
+          $form['automator_container']['token_prompt']['automator_tokens']['tokens'] = [
+            '#markup' => $tokenText,
+          ];
+        }
       }
 
       $form['automator_container']['automator_edit_mode'] = [

@@ -1,0 +1,23 @@
+/**
+ * @file
+ * The import dialog shared by the explorers.
+ *
+ * The dialog itself is styled by explorer-ui.css; this only lays out the
+ * file picker and the field the JSON is pasted into.
+ */
+
+.aie-import__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
+.aie .aie-import__code {
+  font-family: var(--aie-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  hyphens: manual;
+}

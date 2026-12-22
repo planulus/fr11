@@ -8,12 +8,17 @@ use Drupal\ai_test\Mock\MockIterator;
 use Drupal\ai_test\Mock\MockStreamedChatIterator;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * @coversDefaultClass \Drupal\ai\Service\HostnameFilter
  * @group ai
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Service\HostnameFilter::class, 'getAllowedDomains')]
 class HostnameFilterTest extends KernelTestBase {
 
   /**
@@ -383,6 +388,7 @@ class HostnameFilterTest extends KernelTestBase {
    *
    * @covers ::getAllowedDomains
    */
+  #[Test]
   public function testGetAllowedDomainsWithNullConfig(): void {
     $this->setRawConfigValue('allowed_hosts', NULL);
     /** @var \Drupal\ai\Service\HostnameFilter $filter */
@@ -398,6 +404,7 @@ class HostnameFilterTest extends KernelTestBase {
    *
    * @covers ::getAllowedDomains
    */
+  #[Test]
   public function testGetAllowedDomainsWithEmptyStringConfig(): void {
     $this->setRawConfigValue('allowed_hosts', '');
     /** @var \Drupal\ai\Service\HostnameFilter $filter */
@@ -410,6 +417,7 @@ class HostnameFilterTest extends KernelTestBase {
    *
    * @covers ::getAllowedDomains
    */
+  #[Test]
   public function testGetAllowedDomainsWithEmptyStringsInArray(): void {
     $this->config('ai.settings')->set('allowed_hosts', ['', '', ''])->save();
     /** @var \Drupal\ai\Service\HostnameFilter $filter */
@@ -422,6 +430,7 @@ class HostnameFilterTest extends KernelTestBase {
    *
    * @covers ::getAllowedDomains
    */
+  #[Test]
   public function testGetAllowedDomainsWithWhitespaceOnlyStrings(): void {
     $this->config('ai.settings')->set('allowed_hosts', ['  ', "\t", "\n"])->save();
     /** @var \Drupal\ai\Service\HostnameFilter $filter */
@@ -434,6 +443,7 @@ class HostnameFilterTest extends KernelTestBase {
    *
    * @covers ::getAllowedDomains
    */
+  #[Test]
   public function testGetAllowedDomainsWithMixedValues(): void {
     $this->config('ai.settings')->set('allowed_hosts', [
       'example.com',
@@ -456,6 +466,7 @@ class HostnameFilterTest extends KernelTestBase {
    *
    * @covers ::getAllowedDomains
    */
+  #[Test]
   public function testGetAllowedDomainsWithNonEmptyStringConfig(): void {
     $this->setRawConfigValue('allowed_hosts', 'example.com');
     /** @var \Drupal\ai\Service\HostnameFilter $filter */

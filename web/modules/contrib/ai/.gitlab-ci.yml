@@ -14,11 +14,18 @@ include:
 variables:
   # Give more verbose PHPUnit output.
   _PHPUNIT_EXTRA: --verbose
+  # Drupal 11.5's run-tests.sh fails a test class on any deprecation, which
+  # 11.4 did not do in CI. Deprecations still show in the output.
+  # @todo Remove --suppress-deprecations once the deprecations are fixed.
+  _RUNTESTS_EXTRA: --verbose --suppress-deprecations
   # Opt into the relevant versions.
-  OPT_IN_TEST_PREVIOUS_MAJOR: 1
-  OPT_IN_TEST_PREVIOUS_MINOR: 1
+  OPT_IN_TEST_PREVIOUS_MAJOR: 0
+  # The previous minor is Drupal 11.3, below the minimum of 11.4.
+  # @todo Opt back in once Drupal 11.5 is the current minor.
+  OPT_IN_TEST_PREVIOUS_MINOR: 0
   OPT_IN_TEST_NEXT_MINOR: 1
-  OPT_IN_TEST_NEXT_MAJOR: 0
+  OPT_IN_TEST_NEXT_MAJOR: 1
+  _AUTORUN_NEXT_MAJOR: 'push-and-mr'
   OPT_IN_TEST_MAX_PHP: 1
   # Use runtests.sh which gives better output.
   _PHPUNIT_CONCURRENT: 1
@@ -27,7 +34,8 @@ variables:
   SKIP_STYLELINT: 1   # Until fixed in gitlab templates.
   # showdown.js is full of emoji words.
   _CSPELL_IGNORE_PATHS: "'assets/js/ai_chat_history_element.js', 'modules/*/tests/resources/ai_test/requests/*/*.yml', 'modules/ai_api_explorer/css', 'modules/ai_api_explorer/js', 'modules/ai_chatbot/js', 'modules/ai_chatbot/deepchat', 'modules/ai_chatbot/css', 'modules/ai_automators/tests/config', '.cspell-project-words.txt', 'grumphp.yml', 'ui', 'tests/visual-regression'"
-  COMPOSER_IGNORE_PLATFORM_REQS: 'ext-ffi'
+  # FFI is enabled during PHPUnit setup; respect all other platform requirements.
+  COMPOSER_IGNORE_PLATFORM_REQ: 'ext-ffi'
   # Selenium hostname for video recording in FunctionalJavascript tests.
   # The Drupal CI template uses 'selenium' as the service alias.
   DRUPAL_TEST_WEBDRIVER_HOSTNAME: selenium
@@ -101,7 +109,6 @@ visual_regression:
       when: never
     - changes:
         - ui/**/*
-        - modules/ai_ckeditor/**/*
         - tests/visual-regression/**/*
         - tests/modules/ai_test/**/*
         - src/Element/**/*
@@ -172,33 +179,15 @@ visual_regression:
       # existing baseline appear in test-results/ and the HTML report.
       - tests/visual-regression/baselines
 
-phpunit (previous major):
-  allow_failure: true
-  needs:
-    - composer (previous major)
-    - js_build
-  before_script:
-    # We need to build 8.1 with the FFI extension enabled.
-    # Install dependencies.
-    - apt-get update
-    - apt-get install -y --no-install-recommends $PHPIZE_DEPS libffi-dev
-    # Download and extract PHP source.
-    - curl -LS -o /usr/src/php.tar.xz "https://php.net/distributions/php-$(php -r 'echo PHP_VERSION;').tar.xz"
-    - docker-php-source extract
-    # Compile the FFI module.
-    - |-
-      (
-        cd /usr/src/php/ext/ffi
-        phpize
-        ./configure
-        make
-        make install
-      )
-    # Enable the FFI module.
-    - echo "extension=ffi.so" > /usr/local/etc/php/conf.d/docker-php-ext-ffi.ini
-    - echo "ffi.enable=true" >> /usr/local/etc/php/conf.d/docker-php-ext-ffi.ini
-    # Show the configuration for debugging purposes.
-    - php -i | grep ffi
+.remove-deprecated-submodules:
+  - |
+    echo "Removing deprecated submodules bundled in drupal/ai to avoid a namespace collision (https://www.drupal.org/node/3568339)."
+    find "$CI_PROJECT_DIR/modules" -type d -path '*/field_widget_actions' -prune -exec rm -rf {} + || true
+    find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_content_suggestions' -prune -exec rm -rf {} + || true
+    find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_translate' -prune -exec rm -rf {} + || true
+    find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_logging' -prune -exec rm -rf {} + || true
+    find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_validations' -prune -exec rm -rf {} + || true
+    find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_ckeditor' -prune -exec rm -rf {} + || true
 
 # Build JS artifacts. They are needed for tests.
 js_build:
@@ -207,7 +196,6 @@ js_build:
   # Provide artifacts for subsequent jobs.
   artifacts:
     paths:
-      - modules/ai_ckeditor/js/build
       - ui/mdxeditor/dist
       - ui/default-tools-editor/dist
       - ui/json-schema-editor
@@ -215,12 +203,6 @@ js_build:
   # Build artifacts.
   script:
     - |
-      # Build ai_ckeditor JS artifacts
-      cd modules/ai_ckeditor
-      npm install
-      npm run build
-      cd $CI_PROJECT_DIR
-
       # Build mdxeditor JS artifacts
       cd ui/mdxeditor
       npm install
@@ -261,6 +243,8 @@ pages:
   stage: .post
   variables:
     GIT_DEPTH: "0"
+    # Versions left out of the published site, see the end of the script.
+    DOCS_REMOVED_VERSIONS: "1.0.x 1.1.x 1.2.x"
   rules:
     - if: '$CI_COMMIT_TAG'   # skip tags
       when: never
@@ -307,6 +291,23 @@ pages:
     - echo "Switching to updated gh-pages branch to copy the built documentation"
     - git checkout gh-pages
     - mv mkdocs public
+    # The full gh-pages tree exceeds the GitLab artifact size limit, so drop
+    # deprecated versions from the Pages artifact only. They stay on the
+    # gh-pages branch, and versions.json is filtered so the version selector
+    # does not link to them.
+    - echo "Removing deprecated documentation versions $DOCS_REMOVED_VERSIONS from the artifact"
+    - for OLD in $DOCS_REMOVED_VERSIONS; do rm -rf "public/$OLD"; done
+    - |
+      python3 -c '
+      import json, os
+      path = "public/versions.json"
+      removed = set(os.environ["DOCS_REMOVED_VERSIONS"].split())
+      with open(path) as f:
+          versions = json.load(f)
+      with open(path, "w") as f:
+          json.dump([v for v in versions if v["version"] not in removed], f, indent=2)
+      '
+    - du -sh public
 
 fjs_conventions:
   stage: test
@@ -319,16 +320,14 @@ phpcs:
   allow_failure: false
 phpstan:
   allow_failure: false
+# @todo Make blocking once the dependencies in _LENIENT_ALLOW_LIST have a
+#   Drupal 12 release.
+phpstan (next major):
+  allow_failure: true
 
 .phpstan-base:
   before_script:
-    - |
-      echo "Removing deprecated submodules bundled in drupal/ai to avoid a namespace collision (https://www.drupal.org/node/3568339)."
-      find "$CI_PROJECT_DIR/modules" -type d -path '*/field_widget_actions' -prune -exec rm -rf {} + || true
-      find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_content_suggestions' -prune -exec rm -rf {} + || true
-      find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_translate' -prune -exec rm -rf {} + || true
-      find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_logging' -prune -exec rm -rf {} + || true
-      find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_validations' -prune -exec rm -rf {} + || true
+    - !reference [.remove-deprecated-submodules]
 
 .phpunit-base:
   needs:
@@ -349,27 +348,12 @@ phpstan:
       else
         echo "No FunctionalJavascript tests to run, skipping ffmpeg installation."
       fi
-    - |
-      echo "Removing deprecated submodules bundled in drupal/ai to avoid a namespace collision (https://www.drupal.org/node/3568339)."
-      find "$CI_PROJECT_DIR/modules" -type d -path '*/field_widget_actions' -prune -exec rm -rf {} + || true
-      find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_content_suggestions' -prune -exec rm -rf {} + || true
-      find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_translate' -prune -exec rm -rf {} + || true
-      find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_logging' -prune -exec rm -rf {} + || true
-      find "$CI_PROJECT_DIR/modules" -type d -path '*/ai_validations' -prune -exec rm -rf {} + || true
+    - !reference [.remove-deprecated-submodules]
 
 composer:
   before_script:
     # Resolve the self-referencing ai/ai_* submodule dependency cycle.
     - !reference [.composer-root-version]
-    # Workaround for https://www.drupal.org/project/opentelemetry/issues/3581743
-    - composer require "google/protobuf:4.33.6 as 3.25.0" --no-update
-
-composer (previous major):
-  before_script:
-    # Resolve the self-referencing ai/ai_* submodule dependency cycle.
-    - !reference [.composer-root-version]
-    # We need doctrine/instantiator to still be on 2.0 for previous major.
-    - composer require doctrine/instantiator:"2.0.0" --no-update
     # Workaround for https://www.drupal.org/project/opentelemetry/issues/3581743
     - composer require "google/protobuf:4.33.6 as 3.25.0" --no-update
 
@@ -388,9 +372,20 @@ composer (next minor):
     - composer require "google/protobuf:4.33.6 as 3.25.0" --no-update
 
 composer (next major):
+  # Blocking, because phpunit (next major) is blocking and needs this job.
+  allow_failure: false
+  variables:
+    # These dependencies have no release that allows Drupal 12 yet, so let the
+    # lenient plugin ignore their drupal/core constraint for this job only.
+    # Remove each one once it has a Drupal 12 compatible release.
+    _LENIENT_ALLOW_LIST: 'ai_agents,ai_ckeditor,ai_content_suggestions,ai_logging,ai_translate,address,field_validation,markdownify,opentelemetry,search_api_solr,tool'
   before_script:
     # Resolve the self-referencing ai/ai_* submodule dependency cycle.
     - !reference [.composer-root-version]
+    # Drupal 12 moved the text_with_summary field type to a contrib module,
+    # which the automator tests need. It requires Drupal 11.5 or later, so it
+    # cannot go in require-dev while the Drupal 11 jobs test older versions.
+    - composer require --dev "drupal/text_with_summary:^1.0" --no-update
     # Workaround for https://www.drupal.org/project/opentelemetry/issues/3581743
     - composer require "google/protobuf:4.33.6 as 3.25.0" --no-update
 
@@ -418,6 +413,17 @@ phpunit (next minor):
     - js_build
 
 phpunit (next major):
+  # Blocking, so that Drupal 12 failures (such as a test without a #[Group]
+  # attribute, which stops test discovery) are caught before merge. The Drupal
+  # CI template sets allow_failure: true on this job, so it has to be
+  # overridden here, not removed.
+  allow_failure: false
+  variables:
+    # Drupal 12 reports deprecations for removals in Drupal 13, also from
+    # dependencies, and run-tests.sh fails a test class on any of them. Keep
+    # them from hiding the real Drupal 12 failures.
+    # @todo Remove once the Drupal 13 deprecations are fixed.
+    _RUNTESTS_EXTRA: '--suppress-deprecations'
   needs:
     - composer (next major)
     - js_build

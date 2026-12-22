@@ -6,6 +6,11 @@ namespace Drupal\ai\Service;
 
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use JsonSchema\Constraints\Constraint;
+use JsonSchema\Constraints\Factory;
+use JsonSchema\Exception\ResourceNotFoundException;
+use JsonSchema\SchemaStorage;
+use JsonSchema\Uri\Retrievers\PredefinedArray;
+use JsonSchema\Uri\UriRetriever;
 use JsonSchema\Validator;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
@@ -66,10 +71,17 @@ class AiValidator implements AiValidatorInterface {
       return [(string) $this->t('Invalid schema format: @error', ['@error' => $e->getMessage()])];
     }
 
-    $validator = new Validator();
+    // Schemas can come from users. References inside the schema resolve;
+    // a "$ref" to a URL or file is never fetched.
+    $retriever = new UriRetriever();
+    $retriever->setUriRetriever(new PredefinedArray([]));
+    $validator = new Validator(new Factory(new SchemaStorage($retriever), $retriever));
 
     try {
       $validator->validate($data, $schema, $checkMode ?? Constraint::CHECK_MODE_NORMAL);
+    }
+    catch (ResourceNotFoundException) {
+      return [(string) $this->t('The schema references an external document, which is not supported.')];
     }
     catch (\Exception $e) {
       return [(string) $this->t('Schema validation error: @error', ['@error' => $e->getMessage()])];

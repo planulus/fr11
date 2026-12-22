@@ -3,12 +3,16 @@
 namespace Drupal\Tests\ai\Functional\Controller;
 
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the provider setup list controller.
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class ProviderSetupListTest extends BrowserTestBase {
 
   /**

@@ -3,15 +3,16 @@
     "description": "AI module for Drupal",
     "type": "drupal-module",
     "require": {
+        "drupal/ai_ckeditor": "^1.4",
         "drupal/ai_content_suggestions": "^1.5",
         "drupal/ai_logging": "^1.3",
         "drupal/ai_translate": "^1.3",
         "drupal/ai_validations": "^1.3",
         "drupal/field_widget_actions": "^1.4",
-        "drupal/key": "^1.18",
+        "drupal/key": "^1.23",
         "league/commonmark": "^2.8",
         "league/html-to-markdown": "^5.2.3",
-        "yethee/tiktoken": "^0.5.1",
+        "yethee/tiktoken": "^1.1.1",
         "openai-php/client": ">=v0.10.1"
     },
     "require-dev": {
@@ -26,8 +27,12 @@
         "drupal/tagify": "^1.2 || ^2.0",
         "drupal/token": "^1.14",
         "drupal/tool": "^1.0@beta",
-        "drush/drush": "^12|^13",
+        "drupal/toolbar": "^2.0",
+        "drush/drush": "^13 || ^14",
         "allanpichardo/mysql-vector": "^2.0"
+    },
+    "conflict": {
+        "drupal/tool": "<1.0.0-beta9"
     },
     "suggest": {
         "drupal/markdownify": "When installed, the ai.html_to_markdown_converter service delegates to markdownify's HTML to Markdown converter, reusing its plugins and settings."

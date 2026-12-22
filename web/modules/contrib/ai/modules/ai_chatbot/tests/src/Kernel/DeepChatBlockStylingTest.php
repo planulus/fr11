@@ -8,6 +8,7 @@ use Drupal\Core\Form\FormState;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai_chatbot\Plugin\Block\DeepChatFormBlock;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
@@ -16,6 +17,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai_chatbot
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_chatbot')]
 class DeepChatBlockStylingTest extends KernelTestBase {
 
   /**

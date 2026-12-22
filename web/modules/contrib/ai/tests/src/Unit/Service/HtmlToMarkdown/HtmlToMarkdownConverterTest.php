@@ -7,11 +7,16 @@ namespace Drupal\Tests\ai\Unit\Service\HtmlToMarkdown;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Tests\UnitTestCase;
 use Drupal\ai\Service\HtmlToMarkdown\HtmlToMarkdownConverter;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * @coversDefaultClass \Drupal\ai\Service\HtmlToMarkdown\HtmlToMarkdownConverter
  * @group ai
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Service\HtmlToMarkdown\HtmlToMarkdownConverter::class, 'convert')]
 class HtmlToMarkdownConverterTest extends UnitTestCase {
 
   /**
@@ -22,7 +27,7 @@ class HtmlToMarkdownConverterTest extends UnitTestCase {
    *   letting league/html-to-markdown fall back to its own defaults.
    */
   protected function createConverter(array $settings): HtmlToMarkdownConverter {
-    $configFactory = $this->createMock(ConfigFactoryInterface::class);
+    $configFactory = $this->createStub(ConfigFactoryInterface::class);
     $configFactory->method('get')->willReturn(
       new class($settings) {
 
@@ -43,6 +48,7 @@ class HtmlToMarkdownConverterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testEmptyHtmlReturnsEmptyString(): void {
     $converter = $this->createConverter([]);
     $this->assertSame('', $converter->convert(''));
@@ -51,6 +57,7 @@ class HtmlToMarkdownConverterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testHeaderStyleAtxIsConfigurable(): void {
     $converter = $this->createConverter(['header_style' => 'atx']);
     $this->assertSame('# Title', trim($converter->convert('<h1>Title</h1>')));
@@ -59,6 +66,7 @@ class HtmlToMarkdownConverterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testHeaderStyleSetextIsConfigurable(): void {
     $converter = $this->createConverter(['header_style' => 'setext']);
     $markdown = trim($converter->convert('<h1>Title</h1>'));
@@ -69,6 +77,7 @@ class HtmlToMarkdownConverterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testStripTagsRemovesUnsupportedTags(): void {
     $converter = $this->createConverter(['strip_tags' => TRUE]);
     $markdown = $converter->convert('<span>Text</span>');
@@ -78,6 +87,7 @@ class HtmlToMarkdownConverterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testListItemStyleIsConfigurable(): void {
     $converter = $this->createConverter(['list_item_style' => '+']);
     $this->assertSame('+ One', trim($converter->convert('<ul><li>One</li></ul>')));
@@ -86,6 +96,7 @@ class HtmlToMarkdownConverterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testTablesAreConvertedToMarkdown(): void {
     // The TableConverter is not registered by league/html-to-markdown by
     // default, so it must be added explicitly for the table_pipe_escape and
@@ -100,6 +111,7 @@ class HtmlToMarkdownConverterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testStripWhitespaceCollapsesBlankLinesByDefault(): void {
     // Setting `strip_whitespace` is not a league/html-to-markdown option; it's
     // an AI module post-processing step, defaulting to TRUE when unset.
@@ -113,6 +125,7 @@ class HtmlToMarkdownConverterTest extends UnitTestCase {
   /**
    * @covers ::convert
    */
+  #[Test]
   public function testStripWhitespaceDisabledKeepsRawOutput(): void {
     $converter = $this->createConverter(['strip_whitespace' => FALSE]);
     $html = '<h1>Title</h1><br><br><br><p>Next</p>';

@@ -1,0 +1,13 @@
+name: 'AI JSON schema test'
+type: module
+description: 'Tests "Create with AI" on JSON schema fields with a fake generator.'
+package: Testing
+core_version_requirement: ^11.4 || ^12
+hidden: true
+dependencies:
+  - ai:ai
+
+# Information added by Drupal.org packaging script on 2026-12-21
+version: '1.6.0'
+project: 'ai'
+datestamp: 1797868504

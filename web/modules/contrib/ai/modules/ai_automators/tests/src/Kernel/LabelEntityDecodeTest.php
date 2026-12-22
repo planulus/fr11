@@ -11,6 +11,8 @@ use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\taxonomy\Entity\Vocabulary;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Verifies html_entity_decode() in label-matching rules.
@@ -25,6 +27,8 @@ use Drupal\taxonomy\Entity\Vocabulary;
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class LabelEntityDecodeTest extends KernelTestBase {
 
   /**

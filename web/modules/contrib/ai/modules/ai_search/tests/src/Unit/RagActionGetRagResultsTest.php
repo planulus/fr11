@@ -10,6 +10,10 @@ use Drupal\ai_search\Plugin\AiAssistantAction\RagAction;
 use Drupal\search_api\IndexInterface;
 use Drupal\search_api\Query\QueryInterface;
 use Drupal\search_api\Query\ResultSetInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests that RagAction::getRagResults() passes the correct access bypass flag.
@@ -20,6 +24,9 @@ use Drupal\search_api\Query\ResultSetInterface;
  * @coversDefaultClass \Drupal\ai_search\Plugin\AiAssistantAction\RagAction
  * @group ai_search
  */
+#[Group('ai_search')]
+#[CoversMethod(\Drupal\ai_search\Plugin\AiAssistantAction\RagAction::class, 'getRagResults')]
+#[AllowMockObjectsWithoutExpectations]
 class RagActionGetRagResultsTest extends UnitTestCase {
 
   /**
@@ -35,7 +42,6 @@ class RagActionGetRagResultsTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
     $this->getRagResultsMethod = new \ReflectionMethod(RagAction::class, 'getRagResults');
-    $this->getRagResultsMethod->setAccessible(TRUE);
   }
 
   /**
@@ -56,7 +62,6 @@ class RagActionGetRagResultsTest extends UnitTestCase {
       $reflectionClass = $reflectionClass->getParentClass() ?: NULL;
     }
     $reflectionProperty = $reflectionClass->getProperty('entityTypeManager');
-    $reflectionProperty->setAccessible(TRUE);
     $reflectionProperty->setValue($instance, $entityTypeManager);
 
     // The assistant property is typed and cannot be left uninitialized.
@@ -65,7 +70,6 @@ class RagActionGetRagResultsTest extends UnitTestCase {
       $reflectionClass = $reflectionClass->getParentClass() ?: NULL;
     }
     $reflectionProperty = $reflectionClass->getProperty('assistant');
-    $reflectionProperty->setAccessible(TRUE);
     $reflectionProperty->setValue($instance, $this->createStub(AiAssistantInterface::class));
 
     return $instance;
@@ -102,10 +106,10 @@ class RagActionGetRagResultsTest extends UnitTestCase {
    *   An entity type manager mock.
    */
   private function buildEntityTypeManagerMock(QueryInterface $query): EntityTypeManagerInterface {
-    $index = $this->createMock(IndexInterface::class);
+    $index = $this->createStub(IndexInterface::class);
     $index->method('query')->willReturn($query);
 
-    $storage = $this->createMock(EntityStorageInterface::class);
+    $storage = $this->createStub(EntityStorageInterface::class);
     $storage->method('load')->willReturn($index);
 
     $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
@@ -134,6 +138,7 @@ class RagActionGetRagResultsTest extends UnitTestCase {
   /**
    * @covers ::getRagResults
    */
+  #[Test]
   public function testAccessIsEnforcedByDefault(): void {
     $captured = NULL;
     $ragAction = $this->buildRagAction($this->buildEntityTypeManagerMock($this->buildQueryMock($captured)));
@@ -146,6 +151,7 @@ class RagActionGetRagResultsTest extends UnitTestCase {
   /**
    * @covers ::getRagResults
    */
+  #[Test]
   public function testAccessIsBypassedWhenFlagIsTrue(): void {
     $captured = NULL;
     $ragAction = $this->buildRagAction($this->buildEntityTypeManagerMock($this->buildQueryMock($captured)));
@@ -158,6 +164,7 @@ class RagActionGetRagResultsTest extends UnitTestCase {
   /**
    * @covers ::getRagResults
    */
+  #[Test]
   public function testMissingFlagDefaultsToEnforcement(): void {
     $captured = NULL;
     $ragAction = $this->buildRagAction($this->buildEntityTypeManagerMock($this->buildQueryMock($captured)));

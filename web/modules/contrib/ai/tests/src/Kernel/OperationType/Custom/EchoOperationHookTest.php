@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Drupal\Tests\ai\Kernel\OperationType\Custom;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * This tests the echo calling.
@@ -13,6 +15,8 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class EchoOperationHookTest extends KernelTestBase {
 
   /**

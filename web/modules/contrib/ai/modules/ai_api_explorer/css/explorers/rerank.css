@@ -1,0 +1,265 @@
+/**
+ * @file
+ * Styles of the rerank explorer.
+ */
+
+/* Set up: documents as numbered rows. */
+.aie-rerank__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.aie .aie-rerank__head label {
+  margin: 0;
+}
+
+.aie-rerank__mode {
+  margin-left: auto;
+  padding: 0;
+  cursor: pointer;
+  color: var(--aie-primary-text);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.aie-rerank__mode:hover {
+  text-decoration: underline;
+}
+
+.aie-rerank__rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 8px;
+}
+
+.aie-rerank__row-edit {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  margin: 0;
+}
+
+.aie-rerank__num {
+  display: grid;
+  height: 38px;
+  color: var(--aie-title);
+  border-radius: 8px;
+  background: var(--aie-layer2);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  place-items: center;
+}
+
+.aie .aie-rerank__field {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  min-height: 38px;
+  margin: 0;
+  padding: 8px 10px;
+  resize: none;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.aie-rerank__remove {
+  margin-top: 3px;
+}
+
+.aie-rerank__add {
+  margin-top: 8px;
+}
+
+.aie-rerank__hint {
+  margin: 6px 0 0;
+  color: var(--aie-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Return: a number of results, or all. */
+.aie-rerank__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+/* Only the block margins: Claro puts a checkbox in the inline margin of its
+   form item, so without that margin the checkbox covers the number field. */
+.aie .aie-rerank__top .form-item {
+  margin-block: 0;
+}
+
+.aie .aie-rerank__top input[type="number"] {
+  width: 96px;
+}
+
+/* Results: ranked documents with score bars, the rest under the cut. */
+.aie-rerank__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 8px;
+}
+
+.aie-rerank__row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 180px;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--aie-soft);
+  border-radius: 12px;
+  background: var(--aie-bg);
+}
+
+/* Below the cut-off only the bar fades. The text stays at the muted colour,
+   which reaches 4.5:1, rather than fading with the row. */
+.aie-rerank__row--below {
+  border-style: dashed;
+}
+
+.aie-rerank__row--below .aie-rerank__text,
+.aie-rerank__row--below .aie-rerank__value {
+  color: var(--aie-muted);
+}
+
+.aie-rerank__row--below .aie-rerank__fill {
+  opacity: 0.5;
+}
+
+.aie-rerank__rank {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  color: var(--aie-primary-text);
+  border-radius: 9px;
+  background: var(--aie-primary-soft);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  place-items: center;
+}
+
+.aie-rerank__row--below .aie-rerank__rank {
+  color: var(--aie-muted);
+  background: var(--aie-layer2);
+}
+
+.aie-rerank__doc {
+  min-width: 0;
+}
+
+.aie-rerank__text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--aie-title);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.aie-rerank__move {
+  display: block;
+  margin-top: 3px;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-rerank__row--up .aie-rerank__move {
+  color: var(--aie-green-text);
+}
+
+.aie-rerank__score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 8px;
+}
+
+.aie-rerank__track {
+  overflow: hidden;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--aie-layer2);
+}
+
+.aie-rerank__fill {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--aie-primary);
+}
+
+.aie-rerank__value {
+  text-align: right;
+  color: var(--aie-title);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.aie-rerank__score--none {
+  display: block;
+  text-align: right;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie .aie-run__body > .aie-rerank__cut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  color: var(--aie-muted);
+  font-size: 12px;
+}
+
+.aie-rerank__cut::before,
+.aie-rerank__cut::after {
+  flex: 1;
+  height: 1px;
+  content: "";
+  background: var(--aie-border);
+}
+
+.aie-rerank__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.aie-rerank__foot .aie-rerank__hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+@container (max-width: 860px) {
+  .aie-rerank__row {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .aie-rerank__score {
+    grid-column: 2;
+  }
+
+  .aie-rerank__score--none {
+    text-align: left;
+  }
+}

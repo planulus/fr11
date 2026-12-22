@@ -3,12 +3,16 @@
 namespace Drupal\Tests\ai\Functional;
 
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Contains AI Prompt UI setup functional tests.
  *
  * @group ai_prompt
  */
+#[Group('ai_prompt')]
+#[RunTestsInSeparateProcesses]
 class AiPromptTest extends BrowserTestBase {
 
   /**
@@ -16,24 +20,13 @@ class AiPromptTest extends BrowserTestBase {
    */
   protected static $modules = [
     'ai',
-    'ai_content_suggestions',
     'ai_prompt_test',
     'taxonomy',
     'user',
     'system',
-    'toolbar',
     'menu_ui',
     'block',
     'file',
-  ];
-
-  /**
-   * Config that are excluded from schema checking in this particular test.
-   *
-   * @var string[]
-   */
-  protected static $configSchemaCheckerExclusions = [
-    'ai_content_suggestions.prompts',
   ];
 
   /**
@@ -57,7 +50,6 @@ class AiPromptTest extends BrowserTestBase {
       'access administration pages',
       'administer ai prompt types',
       'manage ai prompts',
-      'access toolbar',
     ]);
     $this->drupalLogin($this->adminUser);
     $this->drupalPlaceBlock('local_actions_block');

@@ -10,6 +10,7 @@ use Drupal\ai_assistant_api\Entity\AiAssistant;
 use Drupal\ai_assistant_api\Plugin\ChatMemory\PrivateTempStoreChatMemory;
 use Drupal\ai_assistant_api\Plugin\ChatMemory\PrivateTempStorePoolChatMemory;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the ai_assistant_api_post_update_convert_allow_history().
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai_assistant_api
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_assistant_api')]
 class ConvertAllowHistoryPostUpdateTest extends KernelTestBase {
 
   use SchemaCheckTestTrait;

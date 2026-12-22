@@ -6,12 +6,16 @@ namespace Drupal\Tests\ai\Kernel\Service;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\Service\AiValidatorInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the AiValidator service.
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class AiValidatorTest extends KernelTestBase {
 
   /**
@@ -109,6 +113,25 @@ class AiValidatorTest extends KernelTestBase {
 
     $this->assertTrue($this->validator->isValidYaml("a: 1"));
     $this->assertFalse($this->validator->isValidYaml("\ttabs: not allowed in yaml"));
+  }
+
+  /**
+   * References to other documents are not fetched; internal ones resolve.
+   */
+  public function testExternalReferencesAreNotFetched(): void {
+    foreach (['file:///etc/passwd', 'http://127.0.0.1:1/schema.json'] as $uri) {
+      $errors = $this->validator->validateJsonSchema('{}', '{"$ref": "' . $uri . '"}');
+      $this->assertCount(1, $errors);
+      $this->assertStringContainsString('external document', $errors[0]);
+      $this->assertStringNotContainsString($uri, $errors[0]);
+    }
+    // A reference under a property fires once the object is checked.
+    $errors = $this->validator->validateJsonSchema('{"a": 1}', '{"type": "object", "properties": {"a": {"$ref": "http://127.0.0.1:1/"}}}');
+    $this->assertStringContainsString('external document', $errors[0] ?? '');
+
+    $schema = '{"definitions": {"name": {"type": "string"}}, "type": "object", "properties": {"name": {"$ref": "#/definitions/name"}}}';
+    $this->assertSame([], $this->validator->validateJsonSchema('{"name": "x"}', $schema));
+    $this->assertNotEmpty($this->validator->validateJsonSchema('{"name": 1}', $schema));
   }
 
 }

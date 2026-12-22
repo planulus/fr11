@@ -4,12 +4,16 @@ namespace Drupal\Tests\entity\Kernel\QueryAccess;
 
 use Drupal\entity\QueryAccess\QueryAccessHandler;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the query access event.
  *
  * @group entity
  */
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class QueryAccessEventTest extends EntityKernelTestBase {
 
   /**

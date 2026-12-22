@@ -6,8 +6,16 @@
   -webkit-overflow-scrolling: touch;
   margin-block-start: calc(var(--gin-spacing-xs) * -1);
 
-  &:has(.dropbutton-wrapper.open) {
+  &:has(.chosen-container.chosen-with-drop) {
     overflow: visible;
+  }
+
+  // Browsers without anchor positioning need the wrapper to stop clipping
+  // an open dropbutton menu. Others position the menu with anchors (#3593543).
+  @supports not (anchor-name: --a) {
+    &:has(.dropbutton-wrapper.open) {
+      overflow: visible;
+    }
   }
 }
 
@@ -198,7 +206,7 @@ table {
 }
 
 .tablesort--asc,
-[dir="rtl"] .tablesort--asc {
+.tablesort--asc:is([dir="rtl"] *) {
   mask-image: icon('sort-asc');
 
   @media (forced-colors: active) {
@@ -207,7 +215,7 @@ table {
 }
 
 .tablesort--desc,
-[dir="rtl"] .tablesort--desc {
+.tablesort--desc:is([dir="rtl"] *) {
   mask-image: icon('sort-desc');
 
   @media (forced-colors: active) {
@@ -255,12 +263,6 @@ td.webform-has-field-suffix > .form-item > .form-element {
       }
     }
 
-    &:not(:has(th:last-of-type:not([style*="display: none"]))) th:nth-last-of-type(2),
-    th:last-of-type:not([style*="display: none"]) {
-      border-start-end-radius: var(--gin-border-m);
-      border-end-end-radius: var(--gin-border-m);
-    }
-
     tr {
       border-block-end: 0;
     }
@@ -276,6 +278,15 @@ td.webform-has-field-suffix > .form-item > .form-element {
       padding: var(--gin-spacing-xs) 0;
       margin: 0;
     }
+  }
+
+  // Round the last visible header cell. The class comes from tabledrag: a
+  // :has() that tests the inline style would be re-evaluated on every style
+  // write anywhere on the page.
+  &.tabledrag-weights-hidden thead th:nth-last-of-type(2):has(+ .tabledrag-hide),
+  thead th:last-of-type:not([style*="display: none"]) {
+    border-start-end-radius: var(--gin-border-m);
+    border-end-end-radius: var(--gin-border-m);
   }
 
   tr .form-item:not(:last-of-type) {

@@ -18,12 +18,14 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests robust external image fetching in the rich-text image trait.
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
 class RichTextImageDescriptionTraitTest extends UnitTestCase {
 
   /**
@@ -109,11 +111,11 @@ class RichTextImageDescriptionTraitTest extends UnitTestCase {
       'handler' => HandlerStack::create(new MockHandler([$response])),
     ]);
 
-    $logger = $this->createMock(LoggerChannelInterface::class);
-    $factory = $this->createMock(LoggerChannelFactoryInterface::class);
+    $logger = $this->createStub(LoggerChannelInterface::class);
+    $factory = $this->createStub(LoggerChannelFactoryInterface::class);
     $factory->method('get')->willReturn($logger);
 
-    $helper = $this->createMock(RichTextImageHelper::class);
+    $helper = $this->createStub(RichTextImageHelper::class);
     $service = new RichTextImageDescriptionService($helper, $client, $factory);
 
     $container = new ContainerBuilder();
@@ -133,7 +135,6 @@ class RichTextImageDescriptionTraitTest extends UnitTestCase {
   protected function callFetch(string $url): ?array {
     $object = (new \ReflectionClass(FetchTestableRule::class))->newInstanceWithoutConstructor();
     $method = new \ReflectionMethod($object, 'fetchRemoteImageData');
-    $method->setAccessible(TRUE);
     return $method->invoke($object, $url);
   }
 

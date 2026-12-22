@@ -2,12 +2,17 @@
 
 namespace Drupal\Tests\entity\Kernel;
 
+use Drupal\entity\BundleEntityDuplicator;
 use Drupal\entity_test\Entity\EntityTestBundle;
 use Drupal\entity_test\Entity\EntityTestWithBundle;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
 use Drupal\system\Entity\Action;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the bundle entity duplicator.
@@ -15,6 +20,12 @@ use Drupal\system\Entity\Action;
  * @coversDefaultClass \Drupal\entity\BundleEntityDuplicator
  * @group entity
  */
+#[CoversClass(BundleEntityDuplicator::class)]
+#[CoversMethod(BundleEntityDuplicator::class, 'duplicate')]
+#[CoversMethod(BundleEntityDuplicator::class, 'duplicateFields')]
+#[CoversMethod(BundleEntityDuplicator::class, 'duplicateDisplays')]
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class BundleEntityDuplicatorTest extends EntityKernelTestBase {
 
   /**
@@ -45,6 +56,7 @@ class BundleEntityDuplicatorTest extends EntityKernelTestBase {
     parent::setUp();
 
     $this->installEntitySchema('action');
+    $this->installEntitySchema('entity_test_with_bundle');
 
     $this->bundleEntity = EntityTestBundle::create([
       'id' => 'test',

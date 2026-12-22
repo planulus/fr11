@@ -4,6 +4,8 @@ namespace Drupal\Tests\ai\Unit\Response;
 
 use Drupal\ai\Response\AiStreamedResponse;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that AiStreamedResponse sets correct default headers.
@@ -11,6 +13,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\Response\AiStreamedResponse
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Response\AiStreamedResponse::class)]
 class AiStreamedResponseTest extends TestCase {
 
   /**

@@ -361,33 +361,33 @@ button.link:active,
 }
 
 :where(*) .toolbar-tray-open:not(.toolbar-vertical) .layout-container,
-:where(*) body:not(.toolbar-tray-open) .layout-container,
+:where(*) .layout-container:is(body:not(.toolbar-tray-open) *),
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .toolbar-tray-open:not(.toolbar-vertical) .layout-container,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) body:not(.toolbar-tray-open) .layout-container {
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .layout-container:is(body:not(.toolbar-tray-open) *) {
   margin-inline: var(--gin-spacing-m);
 }
 
 @media (min-width: 48em) {
   :where(*) .toolbar-tray-open:not(.toolbar-vertical) .layout-container,
-  :where(*) body:not(.toolbar-tray-open) .layout-container,
+  :where(*) .layout-container:is(body:not(.toolbar-tray-open) *),
   :is(#extra-specificity-hack, [data-drupal-admin-styles]) .toolbar-tray-open:not(.toolbar-vertical) .layout-container,
-  :is(#extra-specificity-hack, [data-drupal-admin-styles]) body:not(.toolbar-tray-open) .layout-container {
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .layout-container:is(body:not(.toolbar-tray-open) *) {
     margin-inline: var(--gin-spacing-xl);
   }
 }
 
 @media (min-width: 61em) {
   :where(*) .toolbar-tray-open:not(.toolbar-vertical) .layout-container,
-  :where(*) body:not(.toolbar-tray-open) .layout-container,
+  :where(*) .layout-container:is(body:not(.toolbar-tray-open) *),
   :is(#extra-specificity-hack, [data-drupal-admin-styles]) .toolbar-tray-open:not(.toolbar-vertical) .layout-container,
-  :is(#extra-specificity-hack, [data-drupal-admin-styles]) body:not(.toolbar-tray-open) .layout-container {
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .layout-container:is(body:not(.toolbar-tray-open) *) {
     margin-inline: min(5vw, var(--gin-spacing-xxl));
   }
 
   :where(*) .toolbar-tray-open:not(.toolbar-vertical) .layout-container .layout-container,
-  :where(*) body:not(.toolbar-tray-open) .layout-container .layout-container,
+  :where(*) .layout-container:is(body:not(.toolbar-tray-open) *) .layout-container,
   :is(#extra-specificity-hack, [data-drupal-admin-styles]) .toolbar-tray-open:not(.toolbar-vertical) .layout-container .layout-container,
-  :is(#extra-specificity-hack, [data-drupal-admin-styles]) body:not(.toolbar-tray-open) .layout-container .layout-container {
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .layout-container:is(body:not(.toolbar-tray-open) *) .layout-container {
     margin-inline: 0;
   }
 }
@@ -470,6 +470,7 @@ button.link:active,
 :where(*) .media-library-views-form,
 :where(*) .user-admin-permissions,
 :where(*) .field-config-form,
+:where(*) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper),
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-layer-wrapper,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-layer-wrapper-shadow,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .block-system > form,
@@ -481,7 +482,8 @@ button.link:active,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .admin.my-workbench,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .media-library-views-form,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .user-admin-permissions,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form {
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper) {
   margin-block-start: 0;
   box-shadow: var(--gin-shadow-l1);
   border-radius: var(--gin-border-l);
@@ -499,6 +501,7 @@ button.link:active,
 .gin--dark-mode :where(*) .media-library-views-form,
 .gin--dark-mode :where(*) .user-admin-permissions,
 .gin--dark-mode :where(*) .field-config-form,
+.gin--dark-mode :where(*) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper),
 .gin--dark-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-layer-wrapper,
 .gin--dark-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-layer-wrapper-shadow,
 .gin--dark-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .block-system > form,
@@ -510,7 +513,8 @@ button.link:active,
 .gin--dark-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .admin.my-workbench,
 .gin--dark-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .media-library-views-form,
 .gin--dark-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .user-admin-permissions,
-.gin--dark-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form {
+.gin--dark-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form,
+.gin--dark-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper) {
   box-shadow: 0 6px 16px var(--gin-border-color-layer);
 }
 
@@ -526,6 +530,7 @@ button.link:active,
 .gin--high-contrast-mode :where(*) .media-library-views-form,
 .gin--high-contrast-mode :where(*) .user-admin-permissions,
 .gin--high-contrast-mode :where(*) .field-config-form,
+.gin--high-contrast-mode :where(*) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper),
 .gin--high-contrast-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-layer-wrapper,
 .gin--high-contrast-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-layer-wrapper-shadow,
 .gin--high-contrast-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .block-system > form,
@@ -537,7 +542,8 @@ button.link:active,
 .gin--high-contrast-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .admin.my-workbench,
 .gin--high-contrast-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .media-library-views-form,
 .gin--high-contrast-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .user-admin-permissions,
-.gin--high-contrast-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form {
+.gin--high-contrast-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form,
+.gin--high-contrast-mode :is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper) {
   box-shadow: none;
 }
 
@@ -551,6 +557,7 @@ button.link:active,
 :where(*) .media-library-views-form,
 :where(*) .user-admin-permissions,
 :where(*) .field-config-form,
+:where(*) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper),
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-layer-wrapper,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .block-system-main-block > form,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .views-exposed-form.views-exposed-form,
@@ -560,7 +567,8 @@ button.link:active,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .admin.my-workbench,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .media-library-views-form,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .user-admin-permissions,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form {
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper) {
   width: 100%;
   padding: var(--gin-spacing-s);
   background: var(--gin-bg-layer);
@@ -579,6 +587,7 @@ button.link:active,
   :where(*) .media-library-views-form,
   :where(*) .user-admin-permissions,
   :where(*) .field-config-form,
+  :where(*) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper),
   :is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-layer-wrapper,
   :is(#extra-specificity-hack, [data-drupal-admin-styles]) .block-system-main-block > form,
   :is(#extra-specificity-hack, [data-drupal-admin-styles]) .views-exposed-form.views-exposed-form,
@@ -588,7 +597,8 @@ button.link:active,
   :is(#extra-specificity-hack, [data-drupal-admin-styles]) .admin.my-workbench,
   :is(#extra-specificity-hack, [data-drupal-admin-styles]) .media-library-views-form,
   :is(#extra-specificity-hack, [data-drupal-admin-styles]) .user-admin-permissions,
-  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form {
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form,
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper) {
     padding: var(--gin-spacing-l);
   }
 }
@@ -613,6 +623,8 @@ button.link:active,
 :where(*) .user-admin-permissions .layout-region-node-main > .form-wrapper:first-of-type .form-item,
 :where(*) .field-config-form > .form-wrapper:first-of-type .form-item,
 :where(*) .field-config-form .layout-region-node-main > .form-wrapper:first-of-type .form-item,
+:where(*) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper) > .form-wrapper:first-of-type .form-item,
+:where(*) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper) .layout-region-node-main > .form-wrapper:first-of-type .form-item,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-layer-wrapper > .form-wrapper:first-of-type .form-item,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-layer-wrapper .layout-region-node-main > .form-wrapper:first-of-type .form-item,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .block-system-main-block > form > .form-wrapper:first-of-type .form-item,
@@ -632,7 +644,9 @@ button.link:active,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .user-admin-permissions > .form-wrapper:first-of-type .form-item,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .user-admin-permissions .layout-region-node-main > .form-wrapper:first-of-type .form-item,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form > .form-wrapper:first-of-type .form-item,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form .layout-region-node-main > .form-wrapper:first-of-type .form-item {
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-config-form .layout-region-node-main > .form-wrapper:first-of-type .form-item,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper) > .form-wrapper:first-of-type .form-item,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-group-tabs-wrapper:not(form .field-group-tabs-wrapper) .layout-region-node-main > .form-wrapper:first-of-type .form-item {
   margin-block-start: 0;
 }
 
@@ -1155,12 +1169,6 @@ button.link:active,
   margin-block: 0;
 }
 
-:where(*) .views-display-top .dropbutton-wrapper,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) .views-display-top .dropbutton-wrapper {
-  inset-block-start: 20px;
-  inset-inline-end: var(--gin-spacing-l);
-}
-
 :where(*) #edit-displays .views-display-top,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) #edit-displays .views-display-top {
   border-end-start-radius: 0;
@@ -1349,12 +1357,6 @@ button.link:active,
   background-color: transparent;
 }
 
-:where(*) .views-ui-display-tab-bucket .dropbutton-wrapper,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) .views-ui-display-tab-bucket .dropbutton-wrapper {
-  inset-block-start: 14px;
-  inset-inline-end: var(--gin-spacing-m);
-}
-
 :where(*) .views-ui-display-tab-bucket.pager,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .views-ui-display-tab-bucket.pager {
   margin: 0;
@@ -1496,9 +1498,16 @@ button.link:active,
   margin-block-start: calc(var(--gin-spacing-xs) * -1);
 }
 
-:where(*) .gin-table-scroll-wrapper:has(.dropbutton-wrapper.open),
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-table-scroll-wrapper:has(.dropbutton-wrapper.open) {
+:where(*) .gin-table-scroll-wrapper:has(.chosen-container.chosen-with-drop),
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-table-scroll-wrapper:has(.chosen-container.chosen-with-drop) {
   overflow: visible;
+}
+
+@supports not (anchor-name: --a) {
+  :where(*) .gin-table-scroll-wrapper:has(.dropbutton-wrapper.open),
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .gin-table-scroll-wrapper:has(.dropbutton-wrapper.open) {
+    overflow: visible;
+  }
 }
 
 :where(*) table.gin--sticky-table-header,
@@ -1746,35 +1755,35 @@ button.link:active,
 }
 
 :where(*) .tablesort--asc,
-:where(*) [dir=rtl] .tablesort--asc,
+:where(*) .tablesort--asc:is([dir=rtl] *),
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .tablesort--asc,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) [dir=rtl] .tablesort--asc {
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .tablesort--asc:is([dir=rtl] *) {
   -webkit-mask-image: url("../../media/sprite.svg#sort-asc-view");
           mask-image: url("../../media/sprite.svg#sort-asc-view");
 }
 
 @media (forced-colors: active) {
   :where(*) .tablesort--asc,
-  :where(*) [dir=rtl] .tablesort--asc,
+  :where(*) .tablesort--asc:is([dir=rtl] *),
   :is(#extra-specificity-hack, [data-drupal-admin-styles]) .tablesort--asc,
-  :is(#extra-specificity-hack, [data-drupal-admin-styles]) [dir=rtl] .tablesort--asc {
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .tablesort--asc:is([dir=rtl] *) {
     background: linktext;
   }
 }
 
 :where(*) .tablesort--desc,
-:where(*) [dir=rtl] .tablesort--desc,
+:where(*) .tablesort--desc:is([dir=rtl] *),
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .tablesort--desc,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) [dir=rtl] .tablesort--desc {
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .tablesort--desc:is([dir=rtl] *) {
   -webkit-mask-image: url("../../media/sprite.svg#sort-desc-view");
           mask-image: url("../../media/sprite.svg#sort-desc-view");
 }
 
 @media (forced-colors: active) {
   :where(*) .tablesort--desc,
-  :where(*) [dir=rtl] .tablesort--desc,
+  :where(*) .tablesort--desc:is([dir=rtl] *),
   :is(#extra-specificity-hack, [data-drupal-admin-styles]) .tablesort--desc,
-  :is(#extra-specificity-hack, [data-drupal-admin-styles]) [dir=rtl] .tablesort--desc {
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .tablesort--desc:is([dir=rtl] *) {
     background: linktext;
   }
 }
@@ -1825,14 +1834,6 @@ button.link:active,
   border-end-start-radius: var(--gin-border-m);
 }
 
-:where(*) .field-multiple-table thead:not(:has(th:last-of-type:not([style*="display: none"]))) th:nth-last-of-type(2),
-:where(*) .field-multiple-table thead th:last-of-type:not([style*="display: none"]),
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-multiple-table thead:not(:has(th:last-of-type:not([style*="display: none"]))) th:nth-last-of-type(2),
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-multiple-table thead th:last-of-type:not([style*="display: none"]) {
-  border-start-end-radius: var(--gin-border-m);
-  border-end-end-radius: var(--gin-border-m);
-}
-
 :where(*) .field-multiple-table thead tr,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-multiple-table thead tr {
   border-block-end: 0;
@@ -1850,6 +1851,14 @@ button.link:active,
   color: var(--gin-color-primary-active);
   padding: var(--gin-spacing-xs) 0;
   margin: 0;
+}
+
+:where(*) .field-multiple-table.tabledrag-weights-hidden thead th:nth-last-of-type(2):has(+ .tabledrag-hide),
+:where(*) .field-multiple-table thead th:last-of-type:not([style*="display: none"]),
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-multiple-table.tabledrag-weights-hidden thead th:nth-last-of-type(2):has(+ .tabledrag-hide),
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .field-multiple-table thead th:last-of-type:not([style*="display: none"]) {
+  border-start-end-radius: var(--gin-border-m);
+  border-end-end-radius: var(--gin-border-m);
 }
 
 :where(*) .field-multiple-table tr .form-item:not(:last-of-type),
@@ -2080,6 +2089,8 @@ button.link:active,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .form-element {
   color: var(--gin-color-text);
   line-height: var(--input-line-height);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0;
   padding-block: calc(var(--input-padding-vertical) - 1px);
   padding-inline: var(--input-padding-horizontal);
   min-height: calc(var(--input-padding-vertical) * 2 + var(--input-line-height));
@@ -2133,6 +2144,8 @@ button.link:active,
 :where(*) .form-textarea-wrapper textarea,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .form-textarea-wrapper textarea {
   max-width: 100%;
+  -webkit-hyphens: none;
+          hyphens: none;
 }
 
 :where(*) .form-item--editor-format,
@@ -2656,8 +2669,8 @@ button.link:active,
   margin-block-start: var(--gin-spacing-xs);
 }
 
-:where(*) html.js .form-autocomplete,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js .form-autocomplete {
+:where(*) .form-autocomplete:is(html.js *),
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .form-autocomplete:is(html.js *) {
   padding-inline-end: 36px;
 }
 
@@ -2699,18 +2712,18 @@ button.link:active,
   padding-inline: 0;
 }
 
-:where(*) html.js input.form-linkit-autocomplete,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js input.form-linkit-autocomplete {
+:where(*) input.form-linkit-autocomplete:is(html.js *),
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) input.form-linkit-autocomplete:is(html.js *) {
   padding-inline-end: var(--gin-spacing-xl);
 }
 
-[dir="ltr"] :where(*) html.js input.form-linkit-autocomplete,
-[dir="ltr"] :is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js input.form-linkit-autocomplete {
+[dir="ltr"] :where(*) input.form-linkit-autocomplete:is(html.js *),
+[dir="ltr"] :is(#extra-specificity-hack, [data-drupal-admin-styles]) input.form-linkit-autocomplete:is(html.js *) {
   background-position: right 8px center;
 }
 
-[dir="rtl"] :where(*) html.js input.form-linkit-autocomplete,
-[dir="rtl"] :is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js input.form-linkit-autocomplete {
+[dir="rtl"] :where(*) input.form-linkit-autocomplete:is(html.js *),
+[dir="rtl"] :is(#extra-specificity-hack, [data-drupal-admin-styles]) input.form-linkit-autocomplete:is(html.js *) {
   background-position: left 8px center;
 }
 
@@ -3166,24 +3179,33 @@ button.link:active,
 }
 
 :where(*) .dropbutton-widget,
-:where(*) html.js .dropbutton-widget,
+:where(*) .dropbutton-widget:is(html.js *),
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton-widget,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js .dropbutton-widget {
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton-widget:is(html.js *) {
   background-color: transparent;
 }
 
-:where(*) html.js .dropbutton-wrapper.open .dropbutton-widget,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js .dropbutton-wrapper.open .dropbutton-widget {
+@supports (anchor-scope: --a) {
+  :where(*) .dropbutton-wrapper,
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton-wrapper {
+    anchor-scope: --gin-dropbutton;
+  }
+}
+
+:where(*):is(html.js, html.js *) .dropbutton-wrapper.open .dropbutton-widget,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js, html.js *) .dropbutton-wrapper.open .dropbutton-widget {
   z-index: 502;
 }
 
-:where(*) html.js .dropbutton-wrapper.open .dropbutton,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js .dropbutton-wrapper.open .dropbutton {
+:where(*):is(html.js, html.js *) .dropbutton-wrapper.open .dropbutton,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js, html.js *) .dropbutton-wrapper.open .dropbutton {
   background: var(--gin-bg-layer3);
 }
 
 :where(*) .dropbutton,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton {
+  --gin-dropbutton-toggle-width: calc(var(--gin-spacing-xxl) + 1px);
+  --gin-dropbutton-toggle-height: 2.75rem;
   border: 2px solid var(--gin-color-primary);
   border-radius: var(--gin-border-m);
   box-shadow: 0 1px 2px var(--gin-color-primary-light);
@@ -3192,8 +3214,7 @@ button.link:active,
 :where(*) .dropbutton--multiple > .dropbutton__item:first-of-type,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton--multiple > .dropbutton__item:first-of-type {
   height: 100%;
-  margin-inline-end: calc(var(--dropbutton-extrasmall-toggle-size) + var(--dropbutton-toggle-size-spacing) - 2px) !important;
-  border-inline-end: 1px solid var(--gin-color-primary-light-active);
+  margin-inline-end: var(--gin-dropbutton-toggle-width) !important;
 }
 
 :where(*) .dropbutton--multiple > .dropbutton__item:first-of-type input,
@@ -3203,6 +3224,18 @@ button.link:active,
   background-color: transparent;
   border: 0 none !important;
   border-radius: 0 !important;
+}
+
+.dropbutton-wrapper.open :where(*) .dropbutton,
+.dropbutton-wrapper.open :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton {
+  anchor-name: --gin-dropbutton;
+}
+
+@supports (anchor-scope: --a) {
+  .dropbutton-wrapper :where(*) .dropbutton,
+  .dropbutton-wrapper :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton {
+    anchor-name: --gin-dropbutton;
+  }
 }
 
 .gin--dark-mode :where(*) .dropbutton,
@@ -3223,7 +3256,6 @@ button.link:active,
 
 :where(*) .dropbutton-wrapper,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton-wrapper {
-  position: relative;
   box-shadow: none;
 }
 
@@ -3251,8 +3283,6 @@ button.link:active,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton__toggle {
   inset-block-start: 2px;
   inset-inline-end: 2px;
-  width: calc(var(--gin-spacing-xxl) + 1px);
-  height: 2.75rem;
   border-inline-start: var(--dropbutton-border-size, 1px) solid var(--gin-color-primary) !important;
 }
 
@@ -3288,6 +3318,7 @@ button.link:active,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton .dropbutton__items {
   position: absolute;
   inset-inline-end: 0;
+  z-index: 5;
   list-style: none;
   padding: .5em;
   margin: 0;
@@ -3297,10 +3328,39 @@ button.link:active,
   box-shadow: var(--gin-shadow-l2);
 }
 
-.node-form :where(*) .dropbutton .dropbutton__items,
-.node-form :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton .dropbutton__items {
+.node-form :where(*) .dropbutton .dropbutton__items, .paragraphs-dropbutton-wrapper :where(*) .dropbutton .dropbutton__items,
+.node-form :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton .dropbutton__items,
+.paragraphs-dropbutton-wrapper :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton .dropbutton__items {
   inset-inline-start: 0;
   inset-inline-end: auto;
+}
+
+@supports (anchor-name: --a) {
+  :where(*) .dropbutton .dropbutton__items,
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton .dropbutton__items {
+    position: fixed;
+    inset: auto;
+    position-anchor: --gin-dropbutton;
+    position-area: block-end span-inline-start;
+    position-visibility: anchors-visible;
+  }
+
+  :where(*) .dropbutton .dropbutton__items.is-upward,
+  :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton .dropbutton__items.is-upward {
+    position-area: block-start span-inline-start;
+  }
+
+  .node-form :where(*) .dropbutton .dropbutton__items, .paragraphs-dropbutton-wrapper :where(*) .dropbutton .dropbutton__items,
+  .node-form :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton .dropbutton__items,
+  .paragraphs-dropbutton-wrapper :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton .dropbutton__items {
+    position-area: block-end span-inline-end;
+  }
+
+  .node-form :where(*) .dropbutton .dropbutton__items.is-upward, .paragraphs-dropbutton-wrapper :where(*) .dropbutton .dropbutton__items.is-upward,
+  .node-form :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton .dropbutton__items.is-upward,
+  .paragraphs-dropbutton-wrapper :is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton .dropbutton__items.is-upward {
+    position-area: block-start span-inline-end;
+  }
 }
 
 @media (forced-colors: active) {
@@ -3594,86 +3654,82 @@ button.link:active,
   border-color: var(--gin-color-primary);
 }
 
-:where(*) html.js .dropbutton,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js .dropbutton {
+:where(*):is(html.js, html.js *) .dropbutton,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js, html.js *) .dropbutton {
   height: 3rem;
   min-height: 3rem;
   box-sizing: border-box;
 }
 
-:where(*) html.js .dropbutton-wrapper:not(.open) .dropbutton__items,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js .dropbutton-wrapper:not(.open) .dropbutton__items {
+:where(*):is(html.js, html.js *) .dropbutton-wrapper:not(.open) .dropbutton__items,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js, html.js *) .dropbutton-wrapper:not(.open) .dropbutton__items {
   visibility: hidden;
   opacity: 0;
 }
 
-:where(*) html.js .dropbutton-wrapper .dropbutton__items,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js .dropbutton-wrapper .dropbutton__items {
+:where(*):is(html.js, html.js *) .dropbutton-wrapper .dropbutton__items,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js, html.js *) .dropbutton-wrapper .dropbutton__items {
   visibility: visible;
   opacity: 1;
   max-height: 30vh;
   overflow: auto;
 }
 
-:where(*) html.js .dropbutton-wrapper:not(.open) .dropbutton__item:first-of-type ~ .dropbutton__items,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js .dropbutton-wrapper:not(.open) .dropbutton__item:first-of-type ~ .dropbutton__items {
+:where(*):is(html.js, html.js *) .dropbutton-wrapper:not(.open) .dropbutton__item:first-of-type ~ .dropbutton__items,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js, html.js *) .dropbutton-wrapper:not(.open) .dropbutton__item:first-of-type ~ .dropbutton__items {
   display: none;
 }
 
-:where(*) html.js .dropbutton-wrapper:not(.open) .dropbutton__items .dropbutton__item:first-of-type ~ .dropbutton__item,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js .dropbutton-wrapper:not(.open) .dropbutton__items .dropbutton__item:first-of-type ~ .dropbutton__item {
+:where(*):is(html.js, html.js *) .dropbutton-wrapper:not(.open) .dropbutton__items .dropbutton__item:first-of-type ~ .dropbutton__item,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js, html.js *) .dropbutton-wrapper:not(.open) .dropbutton__items .dropbutton__item:first-of-type ~ .dropbutton__item {
   display: block;
   height: auto;
 }
 
-:where(*) html.js.no-touchevents .dropbutton--multiple.dropbutton--small .dropbutton__item:first-of-type,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js.no-touchevents .dropbutton--multiple.dropbutton--small .dropbutton__item:first-of-type {
+:where(*) .dropbutton .dropbutton-toggle > .dropbutton__toggle,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .dropbutton .dropbutton-toggle > .dropbutton__toggle {
+  box-sizing: border-box;
+  width: var(--gin-dropbutton-toggle-width);
+  height: var(--gin-dropbutton-toggle-height);
+}
+
+:where(*):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--multiple.dropbutton--small .dropbutton__items .dropbutton__item,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--multiple.dropbutton--small .dropbutton__items .dropbutton__item {
   margin-inline-end: 0;
 }
 
-:where(*) html.js.no-touchevents .dropbutton--multiple.dropbutton--small > .dropbutton__item:first-of-type,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js.no-touchevents .dropbutton--multiple.dropbutton--small > .dropbutton__item:first-of-type {
-  margin-inline-end: var(--gin-spacing-xl);
-}
-
-:where(*) html.js.no-touchevents .dropbutton--multiple.dropbutton--extrasmall > .dropbutton__item:first-of-type,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js.no-touchevents .dropbutton--multiple.dropbutton--extrasmall > .dropbutton__item:first-of-type {
-  margin-inline-end: var(--gin-spacing-l);
-}
-
-:where(*) html.js.no-touchevents .dropbutton--small,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js.no-touchevents .dropbutton--small {
+:where(*):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--small,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--small {
+  --gin-dropbutton-toggle-width: calc(var(--dropbutton-small-toggle-size, 2rem) + 1px);
+  --gin-dropbutton-toggle-height: 2rem;
   min-width: 0;
   height: 2.25rem;
   min-height: 2.25rem;
   border-radius: var(--gin-border-s);
 }
 
-:where(*) html.js.no-touchevents .dropbutton--small .dropbutton__toggle,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js.no-touchevents .dropbutton--small .dropbutton__toggle {
-  width: calc(var(--dropbutton-small-toggle-size, 2rem) + 1px);
+:where(*):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--small .dropbutton__item:first-of-type > *,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--small .dropbutton__item:first-of-type > * {
+  padding-inline: var(--gin-spacing-m);
 }
 
-:where(*) html.js.no-touchevents .dropbutton--extrasmall,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js.no-touchevents .dropbutton--extrasmall {
+:where(*):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--extrasmall,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--extrasmall {
+  --gin-dropbutton-toggle-width: calc(var(--dropbutton-extrasmall-toggle-size, 1.5rem) + 1px);
+  --gin-dropbutton-toggle-height: 1.5rem;
   min-width: 0;
   height: 1.75rem;
   min-height: 1.75rem;
   border-radius: var(--gin-border-s);
 }
 
-:where(*) html.js.no-touchevents .dropbutton--extrasmall .dropbutton__toggle,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js.no-touchevents .dropbutton--extrasmall .dropbutton__toggle {
-  width: calc(var(--dropbutton-extrasmall-toggle-size, 1.5rem) + 1px);
-}
-
-:where(*) html.js.no-touchevents .dropbutton--extrasmall .dropbutton__item:first-of-type > *,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js.no-touchevents .dropbutton--extrasmall .dropbutton__item:first-of-type > * {
+:where(*):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--extrasmall .dropbutton__item:first-of-type > *,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--extrasmall .dropbutton__item:first-of-type > * {
   padding-inline: var(--gin-spacing-s);
 }
 
-:where(*) html.js.no-touchevents .dropbutton--multiple.dropbutton--extrasmall .dropbutton__items .dropbutton__item,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) html.js.no-touchevents .dropbutton--multiple.dropbutton--extrasmall .dropbutton__items .dropbutton__item {
+:where(*):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--multiple.dropbutton--extrasmall .dropbutton__items .dropbutton__item,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]):is(html.js.no-touchevents, html.js.no-touchevents *) .dropbutton--multiple.dropbutton--extrasmall .dropbutton__items .dropbutton__item {
   margin-inline-end: 0;
 }
 
@@ -4200,6 +4256,23 @@ button.link:active,
   background-color: var(--gin-color-info-light);
 }
 
+:where(*) .messages.messages--info table tr,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages.messages--info table tr {
+  border-block-start: 1px solid var(--gin-color-info-light);
+  border-block-end: 1px solid var(--gin-color-info-light);
+}
+
+:where(*) .messages.messages--info table th,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages.messages--info table th {
+  background: var(--gin-color-info-light);
+  color: var(--gin-bg-info);
+}
+
+:where(*) .messages.messages--info table td,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages.messages--info table td {
+  color: var(--gin-color-info-light);
+}
+
 :where(*) .messages.messages--status,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages.messages--status {
   color: var(--gin-color-green-light);
@@ -4220,6 +4293,23 @@ button.link:active,
 :where(*) .messages.messages--status .button--dismiss .icon-close:link,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages.messages--status .button--dismiss .icon-close:link {
   background-color: var(--gin-color-green-light);
+}
+
+:where(*) .messages.messages--status table tr,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages.messages--status table tr {
+  border-block-start: 1px solid var(--gin-color-green-light);
+  border-block-end: 1px solid var(--gin-color-green-light);
+}
+
+:where(*) .messages.messages--status table th,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages.messages--status table th {
+  background: var(--gin-color-green-light);
+  color: var(--gin-bg-green);
+}
+
+:where(*) .messages.messages--status table td,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages.messages--status table td {
+  color: var(--gin-color-green-light);
 }
 
 :where(*) .messages.messages--warning,
@@ -4244,6 +4334,23 @@ button.link:active,
   background-color: var(--gin-color-warning-light);
 }
 
+:where(*) .messages.messages--warning table tr,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages.messages--warning table tr {
+  border-block-start: 1px solid var(--gin-color-warning-light);
+  border-block-end: 1px solid var(--gin-color-warning-light);
+}
+
+:where(*) .messages.messages--warning table th,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages.messages--warning table th {
+  background: var(--gin-color-warning-light);
+  color: var(--gin-bg-warning);
+}
+
+:where(*) .messages.messages--warning table td,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages.messages--warning table td {
+  color: var(--gin-color-warning-light);
+}
+
 :where(*) .messages--error,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages--error {
   color: var(--gin-color-danger-light);
@@ -4264,6 +4371,23 @@ button.link:active,
 :where(*) .messages--error .button--dismiss .icon-close:link,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages--error .button--dismiss .icon-close:link {
   background-color: var(--gin-color-danger-light);
+}
+
+:where(*) .messages--error table tr,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages--error table tr {
+  border-block-start: 1px solid var(--gin-color-danger-light);
+  border-block-end: 1px solid var(--gin-color-danger-light);
+}
+
+:where(*) .messages--error table th,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages--error table th {
+  background: var(--gin-color-danger-light);
+  color: var(--gin-bg-danger);
+}
+
+:where(*) .messages--error table td,
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) .messages--error table td {
+  color: var(--gin-color-danger-light);
 }
 
 :where(*) .draggable.field-plugin-settings-editing, :where(*) .draggable.drag-previous.field-plugin-settings-editing,
@@ -4822,11 +4946,6 @@ button.link:active,
 :where(*) .project-update__status .gin-status-icon img,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .project-update__status .gin-status-icon img {
   display: none;
-}
-
-:where(*) .project-update__status--security-error,
-:is(#extra-specificity-hack, [data-drupal-admin-styles]) .project-update__status--security-error {
-  color: var(--gin-color-danger);
 }
 
 :where(*) .color-success,
@@ -5529,5 +5648,161 @@ button.link:active,
 :where(*) .taxonomy-overview-terms:not(:has(.action-link)) #edit-help,
 :is(#extra-specificity-hack, [data-drupal-admin-styles]) .taxonomy-overview-terms:not(:has(.action-link)) #edit-help {
   margin-block-end: var(--gin-spacing-m);
+}
+
+[data-gin-messages=drupal] .messages,
+[data-gin-messages=bootstrap] .messages {
+  color: var(--gin-message-fg);
+  background: var(--gin-message-bg);
+  border-color: var(--gin-message-border);
+  border-style: solid;
+  box-shadow: none;
+}
+
+[data-gin-messages=drupal] .messages a,
+[data-gin-messages=drupal] .messages a:active,
+[data-gin-messages=bootstrap] .messages a,
+[data-gin-messages=bootstrap] .messages a:active {
+  color: var(--gin-message-link);
+  text-decoration: underline;
+}
+
+[data-gin-messages=drupal] .messages a:hover,
+[data-gin-messages=bootstrap] .messages a:hover {
+  color: var(--gin-message-link-hover);
+}
+
+[data-gin-messages=drupal] .messages .messages__header::before,
+[data-gin-messages=bootstrap] .messages .messages__header::before {
+  background-color: var(--gin-message-icon);
+}
+
+[data-gin-messages=drupal] .messages .button--dismiss .icon-close,
+[data-gin-messages=bootstrap] .messages .button--dismiss .icon-close {
+  background-color: var(--gin-message-fg);
+}
+
+@media (forced-colors: active) {
+  [data-gin-messages=drupal] .messages .button--dismiss .icon-close,
+  [data-gin-messages=bootstrap] .messages .button--dismiss .icon-close {
+    background-color: buttonBorder;
+  }
+}
+
+[data-gin-messages=drupal] .messages .button--dismiss:hover:not(:focus),
+[data-gin-messages=bootstrap] .messages .button--dismiss:hover:not(:focus) {
+  border-color: var(--gin-message-fg) !important;
+}
+
+[data-gin-messages=drupal] .messages .button--dismiss:focus .icon-close,
+[data-gin-messages=bootstrap] .messages .button--dismiss:focus .icon-close {
+  background-color: var(--gin-bg-app);
+}
+
+@media (forced-colors: active) {
+  [data-gin-messages=drupal] .messages .button--dismiss:focus .icon-close,
+  [data-gin-messages=bootstrap] .messages .button--dismiss:focus .icon-close {
+    background-color: buttonBorder;
+  }
+}
+
+[data-gin-messages=drupal] .messages table tr,
+[data-gin-messages=bootstrap] .messages table tr {
+  border-block-color: var(--gin-message-border);
+}
+
+[data-gin-messages=drupal] .messages table th,
+[data-gin-messages=bootstrap] .messages table th {
+  background: transparent;
+  color: var(--gin-message-fg);
+}
+
+[data-gin-messages=drupal] .messages table td,
+[data-gin-messages=bootstrap] .messages table td {
+  color: var(--gin-message-fg);
+}
+
+[data-gin-messages=drupal] .messages {
+  --gin-message-fg: #fff;
+  --gin-message-bg: #353641;
+  --gin-message-border: #353641;
+  --gin-message-icon: #fff;
+  --gin-message-link: #ffd23f;
+  --gin-message-link-hover: #fff;
+  border-width: 0;
+  border-inline-start-width: .3125rem;
+  border-radius: 2px;
+}
+
+[data-gin-messages=drupal] .messages.messages--status {
+  --gin-message-border: #42a877;
+  --gin-message-icon: #42a877;
+}
+
+[data-gin-messages=drupal] .messages.messages--warning {
+  --gin-message-border: #e0ac00;
+  --gin-message-icon: #e0ac00;
+}
+
+[data-gin-messages=drupal] .messages.messages--error {
+  --gin-message-border: #e34f4f;
+  --gin-message-icon: #e34f4f;
+}
+
+[data-gin-messages=bootstrap] .messages {
+  --gin-message-fg: #055160;
+  --gin-message-bg: #cff4fc;
+  --gin-message-border: #9eeaf9;
+  --gin-message-icon: var(--gin-message-fg);
+  --gin-message-link: var(--gin-message-fg);
+  --gin-message-link-hover: var(--gin-message-fg);
+  border-width: 1px;
+  border-radius: .375rem;
+}
+
+[data-gin-messages=bootstrap] .messages a {
+  font-weight: var(--gin-font-weight-bold);
+}
+
+[data-gin-messages=bootstrap] .messages.messages--status {
+  --gin-message-fg: #0a3622;
+  --gin-message-bg: #d1e7dd;
+  --gin-message-border: #a3cfbb;
+}
+
+[data-gin-messages=bootstrap] .messages.messages--warning {
+  --gin-message-fg: #664d03;
+  --gin-message-bg: #fff3cd;
+  --gin-message-border: #ffe69c;
+}
+
+[data-gin-messages=bootstrap] .messages.messages--error {
+  --gin-message-fg: #58151c;
+  --gin-message-bg: #f8d7da;
+  --gin-message-border: #f1aeb5;
+}
+
+.gin--dark-mode [data-gin-messages=bootstrap] .messages {
+  --gin-message-fg: #6edff6;
+  --gin-message-bg: #032830;
+  --gin-message-border: #087990;
+}
+
+.gin--dark-mode [data-gin-messages=bootstrap] .messages.messages--status {
+  --gin-message-fg: #75b798;
+  --gin-message-bg: #051b11;
+  --gin-message-border: #0f5132;
+}
+
+.gin--dark-mode [data-gin-messages=bootstrap] .messages.messages--warning {
+  --gin-message-fg: #ffda6a;
+  --gin-message-bg: #332701;
+  --gin-message-border: #997404;
+}
+
+.gin--dark-mode [data-gin-messages=bootstrap] .messages.messages--error {
+  --gin-message-fg: #ea868f;
+  --gin-message-bg: #2c0b0e;
+  --gin-message-border: #842029;
 }
 

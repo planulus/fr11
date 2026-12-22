@@ -6,6 +6,8 @@ use Drupal\entity_module_test\Entity\EnhancedEntity;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
 use Drupal\views\Tests\ViewResultAssertionTrait;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Test query access filtering for EntityQuery and Views.
@@ -16,6 +18,8 @@ use Drupal\views\Views;
  * @see \Drupal\entity\QueryAccess\EntityQueryAlter
  * @see \Drupal\entity\QueryAccess\ViewsQueryAlter
  */
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class QueryAccessTest extends EntityKernelTestBase {
 
   use ViewResultAssertionTrait;

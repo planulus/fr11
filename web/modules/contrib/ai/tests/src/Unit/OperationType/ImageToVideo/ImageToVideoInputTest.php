@@ -5,6 +5,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\ImageToVideo;
 use Drupal\ai\OperationType\GenericType\ImageFile;
 use Drupal\ai\OperationType\ImageToVideo\ImageToVideoInput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the input functions function works.
@@ -12,6 +14,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\ImageToVideo\ImageToVideoInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\ImageToVideo\ImageToVideoInput::class)]
 class ImageToVideoInputTest extends TestCase {
 
   /**

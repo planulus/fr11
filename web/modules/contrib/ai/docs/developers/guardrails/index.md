@@ -27,7 +27,8 @@ The Guardrails system has these main components:
 - **Guardrail plugins** implement `AiGuardrailInterface` and contain the actual validation logic.
 - **Guardrail entities** (`AiGuardrail` config entities) wrap a plugin with admin-configurable settings.
 - **Guardrail sets** (`AiGuardrailSet` config entities) group guardrails into pre-generation and post-generation lists with a stop threshold.
-- **`GuardrailsEventSubscriber`** listens to `PreGenerateResponseEvent` and `PostGenerateResponseEvent` and runs the configured guardrails.
+- **`GuardrailsEventSubscriber`** listens to `PreGenerateResponseEvent` and `PostGenerateResponseEvent` and dispatches them to the operation's guardrail handler.
+- **`ChatGuardrailHandler`** runs the configured guardrails for chat requests.
 - **`AiGuardrailHelper`** provides a convenience method to attach a guardrail set to an AI input.
 
 ### How Guardrails Execute
@@ -42,7 +43,7 @@ AiGuardrailHelper::applyGuardrailSetToChatInput()
 PreGenerateResponseEvent fires
     │
     ▼
-GuardrailsEventSubscriber::applyPreGenerateGuardrails()
+ChatGuardrailHandler::preGenerate()
     │  runs each pre-generate guardrail plugin
     │  aggregates StopResult scores
     │  if score >= stop_threshold → forces output, skips AI call
@@ -54,7 +55,7 @@ AI provider generates response
 PostGenerateResponseEvent fires
     │
     ▼
-GuardrailsEventSubscriber::applyPostGenerateGuardrails()
+ChatGuardrailHandler::postGenerate()
     │  runs each post-generate guardrail plugin
     │  if score >= stop_threshold → replaces output
     │  if RewriteOutputResult → rewrites the response
@@ -127,7 +128,7 @@ $input = $guardrail_helper->applyGuardrailSetToChatInput('my_guardrail_set', $in
 $response = $provider->chat($input, $model_id, ['my_module']);
 ```
 
-The method clones the input and calls `addGuardrailSet()` on it. When the AI provider fires its pre/post-generation events, the `GuardrailsEventSubscriber` iterates every attached set and runs its configured guardrails.
+The method clones the input and calls `addGuardrailSet()` on it. When the AI provider fires its pre/post-generation events, the chat guardrail handler iterates every attached set and runs its configured guardrails.
 
 ### Attaching Multiple Guardrail Sets
 
@@ -172,3 +173,45 @@ Guardrails are managed at **Administration > Configuration > AI > Guardrails** (
 
 - `administer guardrails` for managing individual guardrail entities.
 - `administer guardrail sets` for managing guardrail sets.
+
+## Operation-specific handling
+
+`GuardrailsEventSubscriber` dispatches each phase to the handler registered for
+the request's operation type. `Drupal\ai\Guardrail\ChatGuardrailHandler`
+handles `chat`, including refusal, rewriting and streaming. Operations without a
+handler are not guarded. Optional operation modules can implement
+`Drupal\ai\Guardrail\OperationGuardrailHandlerInterface` and tag their service
+with `ai.guardrail_operation_handler`:
+
+```yaml
+services:
+  my_module.guardrails:
+    class: Drupal\my_module\Guardrail\MyOperationGuardrailHandler
+    tags:
+      - { name: ai.guardrail_operation_handler }
+```
+
+`getOperationType()` identifies the operation; `preGenerate()` and
+`postGenerate()` handle its events. Only one handler may claim an operation.
+Handlers execute at priority 10, after global sets attach at 100.
+
+A handler must explicitly define supported checks, phases, inspected content,
+threshold aggregation and refusal semantics. Validate unsupported pre/post
+configuration before contacting the provider. Ask each configured plugin
+through `OperationAwareGuardrailInterface::supportsOperation()` with the
+handler's operation type, rather than matching plugin classes, and require an
+operation-specific interface for typed processing, as Decision does with
+`DecisionGuardrailInterface`. Mandatory output-contract validation should be
+independent of guardrail configuration and run before the handler. Run
+AI-powered checks through `GuardrailExecutionContext`, as described below.
+[Decision guardrails](../call_decision.md#decision-guardrails) demonstrate
+typed refusal through an exception rather than a chat response.
+
+## Running AI-powered guardrails
+
+AI-powered (non-deterministic) guardrails make their own AI requests, which would
+trigger guardrails again. `Drupal\ai\Guardrail\GuardrailExecutionContext` tracks
+this per fiber and is shared by every guardrail runner. Code that runs guardrails
+itself should inject the service, skip non-deterministic checks while
+`isActive()` is true, and run them through `run()`, which restores the context on
+success or failure. Deterministic checks keep running on nested requests.

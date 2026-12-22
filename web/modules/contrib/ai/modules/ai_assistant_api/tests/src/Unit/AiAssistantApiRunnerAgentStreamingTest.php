@@ -29,6 +29,9 @@ use Drupal\ai_assistant_api\AiAssistantApiRunner;
 use Drupal\ai_assistant_api\Data\UserMessage;
 use Drupal\ai_assistant_api\Entity\AiAssistant;
 use Drupal\ai_assistant_api\Service\AssistantMessageBuilder;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
@@ -43,11 +46,15 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  * @group ai_assistant_api
  * @group 3578168
  */
+#[Group('ai_assistant_api')]
+#[Group('3578168')]
+#[CoversMethod(\Drupal\ai_assistant_api\AiAssistantApiRunner::class, 'process')]
 class AiAssistantApiRunnerAgentStreamingTest extends UnitTestCase {
 
   /**
    * @covers ::process
    */
+  #[Test]
   public function testStreamingIsForwardedToAgentRunner(): void {
     $this->assertStreamingForwarded(TRUE);
   }
@@ -55,6 +62,7 @@ class AiAssistantApiRunnerAgentStreamingTest extends UnitTestCase {
   /**
    * @covers ::process
    */
+  #[Test]
   public function testNonStreamingIsForwardedToAgentRunner(): void {
     $this->assertStreamingForwarded(FALSE);
   }
@@ -99,29 +107,29 @@ class AiAssistantApiRunnerAgentStreamingTest extends UnitTestCase {
     \Drupal::setContainer($container);
 
     $moduleHandler = $this->createMock(ModuleHandlerInterface::class);
-    $moduleHandler->method('moduleExists')
+    $moduleHandler->expects($this->atLeastOnce())->method('moduleExists')
       ->with('ai_agents')
       ->willReturn(TRUE);
 
-    $currentUser = $this->createMock(AccountProxyInterface::class);
+    $currentUser = $this->createStub(AccountProxyInterface::class);
     $currentUser->method('id')->willReturn(1);
 
-    $tempStore = $this->createMock(PrivateTempStore::class);
-    $tempStoreFactory = $this->createMock(PrivateTempStoreFactory::class);
+    $tempStore = $this->createStub(PrivateTempStore::class);
+    $tempStoreFactory = $this->createStub(PrivateTempStoreFactory::class);
     $tempStoreFactory->method('get')->willReturn($tempStore);
 
     $runner = new AiAssistantApiRunner(
-      $this->createMock(EntityTypeManagerInterface::class),
+      $this->createStub(EntityTypeManagerInterface::class),
       $this->buildAiProviderPluginManager(),
-      $this->createMock(Renderer::class),
+      $this->createStub(Renderer::class),
       $tempStoreFactory,
       $this->buildAiAssistantActionPluginManager(),
-      $this->createMock(EventDispatcherInterface::class),
+      $this->createStub(EventDispatcherInterface::class),
       $currentUser,
-      $this->createMock(LoggerChannelFactoryInterface::class),
-      $this->createMock(PromptJsonDecoderInterface::class),
-      $this->createMock(AssistantMessageBuilder::class),
-      $this->createMock(SessionManagerInterface::class),
+      $this->createStub(LoggerChannelFactoryInterface::class),
+      $this->createStub(PromptJsonDecoderInterface::class),
+      $this->createStub(AssistantMessageBuilder::class),
+      $this->createStub(SessionManagerInterface::class),
       new Settings([]),
       $moduleHandler,
     );
@@ -164,24 +172,24 @@ class AiAssistantApiRunnerAgentStreamingTest extends UnitTestCase {
    *   The provider plugin manager.
    */
   protected function buildAiProviderPluginManager(): AiProviderPluginManager {
-    $container = $this->createMock(ContainerInterface::class);
+    $container = $this->createStub(ContainerInterface::class);
     $container->method('get')->willReturnCallback(function (string $id) {
       return match ($id) {
-        'event_dispatcher' => $this->createMock(EventDispatcherInterface::class),
-        'logger.factory' => $this->createMock(LoggerChannelFactoryInterface::class),
-        'config.factory' => $this->createMock(ConfigFactoryInterface::class),
+        'event_dispatcher' => $this->createStub(EventDispatcherInterface::class),
+        'logger.factory' => $this->createStub(LoggerChannelFactoryInterface::class),
+        'config.factory' => $this->createStub(ConfigFactoryInterface::class),
         default => NULL,
       };
     });
 
     return new AiProviderPluginManager(
       new \ArrayIterator([]),
-      $this->createMock(CacheBackendInterface::class),
-      $this->createMock(ModuleHandlerInterface::class),
+      $this->createStub(CacheBackendInterface::class),
+      $this->createStub(ModuleHandlerInterface::class),
       $container,
-      $this->createMock(MessengerInterface::class),
-      $this->createMock(UuidInterface::class),
-      $this->createMock(HostnameFilter::class),
+      $this->createStub(MessengerInterface::class),
+      $this->createStub(UuidInterface::class),
+      $this->createStub(HostnameFilter::class),
     );
   }
 
@@ -197,8 +205,8 @@ class AiAssistantApiRunnerAgentStreamingTest extends UnitTestCase {
   protected function buildAiAssistantActionPluginManager(): AiAssistantActionPluginManager {
     return new AiAssistantActionPluginManager(
       new \ArrayIterator([]),
-      $this->createMock(CacheBackendInterface::class),
-      $this->createMock(ModuleHandlerInterface::class),
+      $this->createStub(CacheBackendInterface::class),
+      $this->createStub(ModuleHandlerInterface::class),
     );
   }
 

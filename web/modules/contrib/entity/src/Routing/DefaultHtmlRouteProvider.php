@@ -2,6 +2,7 @@
 
 namespace Drupal\entity\Routing;
 
+use Drupal\Component\Utility\DeprecationHelper;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Entity\Routing\DefaultHtmlRouteProvider as CoreDefaultHtmlRouteProvider;
 use Drupal\entity\Controller\EntityDuplicateController;
@@ -64,8 +65,13 @@ class DefaultHtmlRouteProvider extends CoreDefaultHtmlRouteProvider {
         ]);
       // Entity types with serial IDs can specify this in their route
       // requirements, improving the matching process.
-      // @phpstan-ignore method.deprecated
-      if ($this->getEntityTypeIdKeyType($entity_type) === 'integer') {
+      $has_integer_id = DeprecationHelper::backwardsCompatibleCall(
+        \Drupal::VERSION,
+        '11.4',
+        fn () => $entity_type->hasIntegerId(),
+        fn () => $this->getEntityTypeIdKeyType($entity_type) === 'integer'
+      );
+      if ($has_integer_id) {
         $route->setRequirement($entity_type_id, '\d+');
       }
 

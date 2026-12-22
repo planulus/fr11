@@ -1,0 +1,12 @@
+name: AI Automators rule test
+type: module
+description: Provides an Automator rule from a separate module to test config dependencies.
+package: Testing
+core_version_requirement: ^11.4 || ^12
+dependencies:
+  - ai:ai_automators
+
+# Information added by Drupal.org packaging script on 2026-12-21
+version: '1.6.0'
+project: 'ai'
+datestamp: 1797868504

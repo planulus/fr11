@@ -11,6 +11,8 @@ use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the tags and entity_context automator chat requests carry.
@@ -26,6 +28,8 @@ use Drupal\node\Entity\NodeType;
  * @see \Drupal\ai_automators\PluginBaseClasses\RuleBase::getTags()
  * @see \Drupal\ai_automators\PluginBaseClasses\RuleBase::buildEntityContext()
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class AutomatorChatRequestContextTest extends KernelTestBase {
 
   /**

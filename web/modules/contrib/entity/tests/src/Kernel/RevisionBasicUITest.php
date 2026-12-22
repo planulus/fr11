@@ -6,6 +6,8 @@ use Drupal\entity_module_test\Entity\EnhancedEntity;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -13,6 +15,8 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * @group entity
  */
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class RevisionBasicUITest extends KernelTestBase {
 
   /**
@@ -28,7 +32,6 @@ class RevisionBasicUITest extends KernelTestBase {
 
     $this->installEntitySchema('user');
     $this->installEntitySchema('entity_test_enhanced');
-    $this->installSchema('system', 'sequences');
     $this->installConfig(['system', 'user']);
 
     $this->container->get('router.builder')->rebuild();
@@ -80,6 +83,7 @@ class RevisionBasicUITest extends KernelTestBase {
     ]);
     $role->grantPermission('view all entity_test_enhanced revisions');
     $role->grantPermission('administer entity_test_enhanced');
+    $role->grantPermission('revert all entity_test_enhanced revisions');
     $role->save();
 
     $user_admin = User::create([

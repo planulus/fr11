@@ -59,7 +59,7 @@ nav:
     - AI Automators:
       - General: modules/ai_automators/index.md
       - AI Automator Types: modules/ai_automators/automator_types/index.md
-    - AI Chatbot: modules/ai_assistant_api/index.md
+    - AI Chatbot: modules/ai_chatbot/index.md
     - AI Ckeditor: modules/ai_ckeditor/index.md
     - AI Content Suggestions: modules/ai_content_suggestions/index.md
     - AI ECA: modules/ai_eca/index.md
@@ -97,6 +97,7 @@ nav:
       - Image-To-Image Call: developers/call_image_to_image.md
       - Object Detection Call: developers/call_object_detection.md
       - Rerank Call: developers/call_rerank.md
+      - Decision Call: developers/call_decision.md
     - Plugins/Managers:
       - Function Call Plugins: developers/function_call.md
       - ChatProcessor Plugin: developers/writing_a_chat_processor_plugin.md
@@ -115,6 +116,7 @@ nav:
     - Develop an AI Provider:
       - Getting Started: developers/writing_an_ai_provider.md
       - Testing a Provider: developers/testing_an_ai_provider.md
+      - Decision Provider Contract: developers/decision_provider_contract.md
     - Develop a third-party module: developers/develop_third_party_module.md
     - Guardrails:
       - Overview: developers/guardrails/index.md

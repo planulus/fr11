@@ -14,23 +14,11 @@ class BundlePluginUninstallValidator implements ModuleUninstallValidatorInterfac
 
   use StringTranslationTrait;
 
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * Constructs the object.
-   *
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager.
-   * @param \Drupal\Core\StringTranslation\TranslationInterface $string_translation
-   *   The string translation service.
-   */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, TranslationInterface $string_translation) {
-    $this->entityTypeManager = $entity_type_manager;
+  public function __construct(
+    protected EntityTypeManagerInterface $entityTypeManager,
+    TranslationInterface $string_translation,
+    protected BundlePluginProvider $bundlePluginProvider,
+  ) {
     $this->stringTranslation = $string_translation;
   }
 
@@ -40,7 +28,7 @@ class BundlePluginUninstallValidator implements ModuleUninstallValidatorInterfac
   public function validate($module) {
     $reasons = [];
 
-    foreach (entity_get_bundle_plugin_entity_types() as $entity_type) {
+    foreach ($this->bundlePluginProvider->getBundlePluginEntityTypes() as $entity_type) {
       /** @var \Drupal\entity\BundlePlugin\BundlePluginHandler $bundle_handler */
       $bundle_handler = $this->entityTypeManager->getHandler($entity_type->id(), 'bundle_plugin');
       $bundles = $bundle_handler->getBundleInfo();

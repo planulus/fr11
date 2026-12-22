@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\views_bulk_operations;
 
-use Drupal\Core\Url;
 use Drupal\views_bulk_operations\Traits\ViewsBulkOperationsActionCompletedTrait;
 
 /**
@@ -101,7 +100,9 @@ class ViewsBulkOperationsBatch {
       $context['sandbox']['processed'] = 0;
       $context['results']['operations'] = [];
       $context['sandbox']['page'] = 0;
-      $context['sandbox']['npages'] = \ceil($data['total_results'] / $data['batch_size']);
+      // The total results count may be skipped (and stored as 0), so derive
+      // the number of pages from the selected list, which is never empty here.
+      $context['sandbox']['npages'] = \ceil(\count($data['list']) / $data['batch_size']);
     }
 
     // Get entities to process.
@@ -148,10 +149,7 @@ class ViewsBulkOperationsBatch {
       // Redirect this batch to the processing URL and set
       // previous redirect under a different key for later use.
       $view_data['redirect_after_processing'] = $view_data['redirect_url'];
-      $view_data['redirect_url'] = Url::fromRoute('views_bulk_operations.execute_batch', [
-        'view_id' => $view_data['view_id'],
-        'display_id' => $view_data['display_id'],
-      ]);
+      $view_data['redirect_url'] = $view_data['execute_url'];
 
       $batch = [
         'title' => static::translate('Prepopulating entity list for processing.'),

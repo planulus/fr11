@@ -7,6 +7,7 @@ use Drupal\ai\Entity\AiFileInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the AiFile content entity basics.
@@ -14,6 +15,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group ai
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
 class AiFileEntityTest extends KernelTestBase {
 
   /**

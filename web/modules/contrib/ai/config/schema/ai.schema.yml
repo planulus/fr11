@@ -30,6 +30,9 @@ ai.settings:
         chat_with_tools:
           label: 'Default chat with tools provider'
           type: ai.default_operation_provider
+        decision:
+          label: 'Default decision provider'
+          type: ai.default_operation_provider
         embeddings:
           label: 'Default embeddings provider'
           type: ai.default_operation_provider
@@ -212,6 +215,9 @@ ai.guardrail.settings.restrict_to_topic:
     similarity_threshold:
       type: float
       label: 'Similarity threshold'
+    log_flagged_topics:
+      type: boolean
+      label: 'Log when topics are flagged'
 
 ai.guardrail.settings.sensitive_content_stream:
   type: mapping

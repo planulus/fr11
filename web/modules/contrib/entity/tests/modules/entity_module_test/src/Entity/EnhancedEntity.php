@@ -2,11 +2,26 @@
 
 namespace Drupal\entity_module_test\Entity;
 
+use Drupal\Core\Entity\Attribute\ContentEntityType;
+use Drupal\Core\Entity\EntityDeleteForm;
+use Drupal\Core\Entity\EntityListBuilder;
 use Drupal\Core\Entity\EntityPublishedInterface;
 use Drupal\Core\Entity\EntityPublishedTrait;
 use Drupal\Core\Entity\EntityTypeInterface;
+use Drupal\Core\Entity\Form\DeleteMultipleForm;
+use Drupal\Core\Entity\Sql\SqlContentEntityStorage;
 use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\entity\EntityAccessControlHandler;
+use Drupal\entity\EntityPermissionProvider;
+use Drupal\entity\EntityViewsData;
+use Drupal\entity\Menu\DefaultEntityLocalTaskProvider;
+use Drupal\entity\Menu\EntityCollectionLocalActionProvider;
+use Drupal\entity\QueryAccess\QueryAccessHandler;
 use Drupal\entity\Revision\RevisionableContentEntityBase;
+use Drupal\entity\Routing\DefaultHtmlRouteProvider;
+use Drupal\entity\Routing\RevisionRouteProvider;
+use Drupal\entity_module_test\Form\EnhancedEntityForm;
 
 /**
  * Provides a test entity which uses all the capabilities of entity module.
@@ -31,6 +46,7 @@ use Drupal\entity\Revision\RevisionableContentEntityBase;
  *       "edit" = "\Drupal\entity_module_test\Form\EnhancedEntityForm",
  *       "duplicate" = "\Drupal\entity_module_test\Form\EnhancedEntityForm",
  *       "delete" = "\Drupal\Core\Entity\EntityDeleteForm",
+ *       "delete-multiple-confirm" = "\Drupal\Core\Entity\Form\DeleteMultipleForm",
  *     },
  *     "route_provider" = {
  *       "html" = "\Drupal\entity\Routing\DefaultHtmlRouteProvider",
@@ -82,6 +98,75 @@ use Drupal\entity\Revision\RevisionableContentEntityBase;
  *   },
  * )
  */
+#[ContentEntityType(
+  id: 'entity_test_enhanced',
+  label: new TranslatableMarkup('Enhanced entity'),
+  label_collection: new TranslatableMarkup('Enhanced entities'),
+  label_singular: new TranslatableMarkup('enhanced entity'),
+  label_plural: new TranslatableMarkup('enhanced entities'),
+  entity_keys: [
+    'id' => 'id',
+    'bundle' => 'type',
+    'revision' => 'vid',
+    'langcode' => 'langcode',
+    'label' => 'name',
+    'published' => 'status',
+  ],
+  handlers: [
+    'storage' => SqlContentEntityStorage::class,
+    'access' => EntityAccessControlHandler::class,
+    'query_access' => QueryAccessHandler::class,
+    'permission_provider' => EntityPermissionProvider::class,
+    'form' => [
+      'add' => EnhancedEntityForm::class,
+      'edit' => EnhancedEntityForm::class,
+      'duplicate' => EnhancedEntityForm::class,
+      'delete' => EntityDeleteForm::class,
+      'delete-multiple-confirm' => DeleteMultipleForm::class,
+    ],
+    'route_provider' => [
+      'html' => DefaultHtmlRouteProvider::class,
+      'revision' => RevisionRouteProvider::class,
+    ],
+    'local_action_provider' => [
+      'collection' => EntityCollectionLocalActionProvider::class,
+    ],
+    'local_task_provider' => [
+      'default' => DefaultEntityLocalTaskProvider::class,
+    ],
+    'list_builder' => EntityListBuilder::class,
+    'views_data' => EntityViewsData::class,
+  ],
+  links: [
+    'add-page' => '/entity_test_enhanced/add',
+    'add-form' => '/entity_test_enhanced/add/{type}',
+    'edit-form' => '/entity_test_enhanced/{entity_test_enhanced}/edit',
+    'duplicate-form' => '/entity_test_enhanced/{entity_test_enhanced}/duplicate',
+    'canonical' => '/entity_test_enhanced/{entity_test_enhanced}',
+    'collection' => '/entity_test_enhanced',
+    'delete-form' => '/entity_test_enhanced/{entity_test_enhanced}/delete',
+    'delete-multiple-form' => '/entity_test_enhanced/delete',
+    'revision' => '/entity_test_enhanced/{entity_test_enhanced}/revisions/{entity_test_enhanced_revision}/view',
+    'revision-revert-form' => '/entity_test_enhanced/{entity_test_enhanced}/revisions/{entity_test_enhanced_revision}/revert',
+    'version-history' => '/entity_test_enhanced/{entity_test_enhanced}/revisions',
+  ],
+  admin_permission: 'administer entity_test_enhanced',
+  permission_granularity: 'bundle',
+  base_table: 'entity_test_enhanced',
+  data_table: 'entity_test_enhanced_field_data',
+  revision_table: 'entity_test_enhanced_revision',
+  revision_data_table: 'entity_test_enhanced_field_revision',
+  translatable: TRUE,
+  label_count: [
+    'singular' => '@count enhanced entity',
+    'plural' => '@count enhanced entities',
+  ],
+  revision_metadata_keys: [
+    'revision_user' => 'revision_user',
+    'revision_created' => 'revision_created',
+    'revision_log_message' => 'revision_log_message',
+  ],
+)]
 class EnhancedEntity extends RevisionableContentEntityBase implements EntityPublishedInterface {
 
   use EntityPublishedTrait;

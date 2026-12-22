@@ -6,20 +6,22 @@ use Drupal\ai_automators\Event\ShouldProcessFieldEvent;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests ShouldProcessFieldEvent behavior.
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
 class ShouldProcessFieldEventTest extends UnitTestCase {
 
   /**
    * Tests constructor values are available through getters.
    */
   public function testConstructorContextGetters() {
-    $entity = $this->createMock(ContentEntityInterface::class);
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $entity = $this->createStub(ContentEntityInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $automatorConfig = [
       'field_name' => 'field_summary',
       'rule' => 'summary_rule',
@@ -37,8 +39,8 @@ class ShouldProcessFieldEventTest extends UnitTestCase {
    * Tests process decision can be changed by subscribers.
    */
   public function testSetShouldProcess() {
-    $entity = $this->createMock(ContentEntityInterface::class);
-    $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $entity = $this->createStub(ContentEntityInterface::class);
+    $fieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $automatorConfig = [
       'field_name' => 'field_summary',
       'rule' => 'summary_rule',

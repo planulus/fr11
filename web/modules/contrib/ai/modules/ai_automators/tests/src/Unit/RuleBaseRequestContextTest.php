@@ -10,6 +10,10 @@ use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai_automators\PluginBaseClasses\RuleBase;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests the request tags and metadata RuleBase attaches to chat requests.
@@ -17,6 +21,11 @@ use Drupal\Tests\UnitTestCase;
  * @group ai_automators
  * @coversDefaultClass \Drupal\ai_automators\PluginBaseClasses\RuleBase
  */
+#[Group('ai_automators')]
+#[CoversMethod(\Drupal\ai_automators\PluginBaseClasses\RuleBase::class, 'getTags')]
+#[CoversMethod(\Drupal\ai_automators\PluginBaseClasses\RuleBase::class, 'buildEntityContext')]
+#[CoversMethod(\Drupal\ai_automators\PluginBaseClasses\RuleBase::class, 'attachEntityContext')]
+#[AllowMockObjectsWithoutExpectations]
 class RuleBaseRequestContextTest extends UnitTestCase {
 
   /**
@@ -40,6 +49,7 @@ class RuleBaseRequestContextTest extends UnitTestCase {
    *
    * @covers ::getTags
    */
+  #[Test]
   public function testAutomatorsOnSameFieldEmitDistinctIdTags(): void {
     $rule = $this->makeRule();
     $entity = $this->mockEntity('42');
@@ -74,6 +84,7 @@ class RuleBaseRequestContextTest extends UnitTestCase {
    *
    * @covers ::getTags
    */
+  #[Test]
   public function testNoIdTagWhenConfigLacksId(): void {
     $rule = $this->makeRule();
     $tags = $rule->getTags('prompt', $this->baseConfig, new \stdClass(), $this->mockEntity('42'));
@@ -94,6 +105,7 @@ class RuleBaseRequestContextTest extends UnitTestCase {
    *
    * @covers ::getTags
    */
+  #[Test]
   public function testNonStringIdIsIgnored(): void {
     $rule = $this->makeRule();
     $tags = $rule->getTags('prompt', $this->baseConfig + ['id' => ['not' => 'a string']], new \stdClass(), NULL);
@@ -111,6 +123,7 @@ class RuleBaseRequestContextTest extends UnitTestCase {
    *
    * @covers ::getTags
    */
+  #[Test]
   public function testIdTagWithoutEntity(): void {
     $rule = $this->makeRule();
     $tags = $rule->getTags('prompt', $this->baseConfig + ['id' => 'node.article.field_summary.default'], new \stdClass(), NULL);
@@ -128,6 +141,7 @@ class RuleBaseRequestContextTest extends UnitTestCase {
    *
    * @covers ::buildEntityContext
    */
+  #[Test]
   public function testBuildEntityContextForSavedEntity(): void {
     $rule = $this->makeRule();
     $config = $this->baseConfig + ['id' => 'node.article.field_summary.default'];
@@ -147,6 +161,7 @@ class RuleBaseRequestContextTest extends UnitTestCase {
    *
    * @covers ::buildEntityContext
    */
+  #[Test]
   public function testBuildEntityContextForNewEntityHasNullId(): void {
     $rule = $this->makeRule();
     $context = $this->invokeBuild($rule, $this->mockEntity(NULL, TRUE), $this->baseConfig);
@@ -165,6 +180,7 @@ class RuleBaseRequestContextTest extends UnitTestCase {
    *
    * @covers ::buildEntityContext
    */
+  #[Test]
   public function testBuildEntityContextForNewEntityWithPresetIdIsNull(): void {
     $rule = $this->makeRule();
     $context = $this->invokeBuild($rule, $this->mockEntity('7', TRUE), $this->baseConfig);
@@ -177,6 +193,7 @@ class RuleBaseRequestContextTest extends UnitTestCase {
    *
    * @covers ::buildEntityContext
    */
+  #[Test]
   public function testBuildEntityContextWithoutEntityReturnsNull(): void {
     $this->assertNull($this->invokeBuild($this->makeRule(), NULL, $this->baseConfig));
   }
@@ -186,6 +203,7 @@ class RuleBaseRequestContextTest extends UnitTestCase {
    *
    * @covers ::attachEntityContext
    */
+  #[Test]
   public function testAttachEntityContextSetsRequestMetadata(): void {
     $rule = $this->makeRule();
     $config = $this->baseConfig + ['id' => 'node.article.field_summary.default'];
@@ -206,6 +224,7 @@ class RuleBaseRequestContextTest extends UnitTestCase {
    *
    * @covers ::attachEntityContext
    */
+  #[Test]
   public function testAttachEntityContextWithoutEntityIsNoop(): void {
     $rule = $this->makeRule();
     $input = new ChatInput([new ChatMessage('user', 'hi')]);

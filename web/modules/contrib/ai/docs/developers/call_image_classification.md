@@ -35,4 +35,4 @@ The following files define the methods available when doing an Image Classificat
 * [ImageClassificationOutput.php](https://git.drupalcode.org/project/ai/-/blob/1.0.x/src/OperationType/ImageClassification/ImageClassificationOutput.php?ref_type=heads)
 
 ### Image Classification Explorer
-If you install the AI API Explorer, you can go `configuration > AI > AI API Explorer > Image Classification Generation Explorer` under `/admin/config/ai/explorers/ai-image-classification` to test out different calls and see the code that you need for it.
+If you install the AI API Explorer, you can go to `Configuration > AI > AI API Explorers > Image Classification Explorer` at `/admin/config/ai/explorers/image_classification_generator` to try out calls and copy the code for them.

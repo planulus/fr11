@@ -6,6 +6,8 @@ namespace Drupal\Tests\ai\FunctionalJavascript;
 
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
 use Drupal\user\UserInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that the guardrail settings subform loads over AJAX.
@@ -24,6 +26,9 @@ use Drupal\user\UserInterface;
  *
  * @runTestsInSeparateProcesses
  */
+#[Group('ai')]
+#[Group('3586620')]
+#[RunTestsInSeparateProcesses]
 class AiGuardrailSubformAjaxTest extends BaseClassFunctionalJavascriptTests {
 
   /**

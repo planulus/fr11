@@ -57,6 +57,13 @@ class GlobalGuardrailsSettingsForm extends ConfigFormBase {
   }
 
   /**
+   * Load default values from config.
+   */
+  protected function getDefaultValues(): array {
+    return $this->config(self::CONFIG_NAME)->get('global_guardrails') ?? [];
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
@@ -66,7 +73,7 @@ class GlobalGuardrailsSettingsForm extends ConfigFormBase {
       $options[$id] = $set->label() ?? $id;
     }
 
-    $default = $this->config(self::CONFIG_NAME)->get('global_guardrails') ?? [];
+    $default = $this->getDefaultValues();
 
     if ($options === []) {
       $form['no_sets'] = [

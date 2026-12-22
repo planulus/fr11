@@ -7,6 +7,10 @@ namespace Drupal\Tests\ai_automators\Kernel;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\ai_automators\Traits\AiAutomatorCreationTrait;
 use Drupal\node\Entity\NodeType;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests that AI Automators work with fields declared as base fields.
@@ -15,6 +19,9 @@ use Drupal\node\Entity\NodeType;
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[CoversMethod(\Drupal\ai_automators\Plugin\FieldWidgetAction\AutomatorBaseAction::class, 'isAvailable')]
+#[RunTestsInSeparateProcesses]
 final class AiAutomatorsBaseFieldTest extends KernelTestBase {
 
   use AiAutomatorCreationTrait;
@@ -47,6 +54,7 @@ final class AiAutomatorsBaseFieldTest extends KernelTestBase {
    *
    * @covers \Drupal\ai_automators\Plugin\FieldWidgetAction\AutomatorBaseAction::isAvailable
    */
+  #[Test]
   public function testIsAvailableWithBaseFieldDefinitionAndBundleScopedAutomator(): void {
     $this->createAiAutomator([
       'id' => 'node.article.title.widget_test',
@@ -68,6 +76,7 @@ final class AiAutomatorsBaseFieldTest extends KernelTestBase {
    *
    * @covers \Drupal\ai_automators\Plugin\FieldWidgetAction\AutomatorBaseAction::isAvailable
    */
+  #[Test]
   public function testIsAvailableWithBaseFieldDefinitionAndNoAutomators(): void {
     $title_definition = $this->container->get('entity_field.manager')->getBaseFieldDefinitions('node')['title'];
 

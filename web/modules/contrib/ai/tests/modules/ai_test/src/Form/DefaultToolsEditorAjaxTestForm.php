@@ -45,10 +45,11 @@ class DefaultToolsEditorAjaxTestForm extends FormBase {
     // proves the wrapper was rebuilt with fresh markup rather than left
     // untouched. Visible text (not just the data attribute) lets a
     // screenshot confirm the rebuild too, not only test assertions.
-    $form['wrapper']['rebuild_marker'] = [
-      '#markup' => '<p data-rebuild-marker="' . ($rebuilt ? 'rebuilt' : 'initial') . '"><strong>'
+    $marker = '<p data-rebuild-marker="' . ($rebuilt ? 'rebuilt' : 'initial') . '"><strong>'
       . ($rebuilt ? $this->t('Rebuild marker: rebuilt via AJAX') : $this->t('Rebuild marker: initial load'))
-      . '</strong></p>',
+      . '</strong></p>';
+    $form['wrapper']['rebuild_marker'] = [
+      '#markup' => $marker,
     ];
 
     $form['wrapper']['tools'] = [

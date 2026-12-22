@@ -19,6 +19,7 @@ Use this guardrail to:
 | **Similarity threshold** | `similarity_threshold` | Number (0.0–1.0) | `0.75` | *(Semantic mode only)* Minimum similarity score for a returned topic to count as a match. Topics below this threshold are recorded as unmatched. Only visible in the UI when Semantic mode is selected. |
 | **Message to send if invalid topics are present** | `invalid_topics_present_message` | Textarea | `The text contains invalid topics` | The violation message displayed when the input matches one of the disallowed topics. |
 | **Message to send if no valid topics are found** | `valid_topics_missing_message` | Textarea | `The text does not contain any of the valid topics` | The violation message displayed when the input does not match any of the allowed topics (only evaluated if Valid Topics is not empty). |
+| **Log when topics are flagged** | `log_flagged_topics` | Checkbox | `FALSE` | Writes a warning to the Drupal log when the guardrail flags a request. See [Logging](#logging). |
 | **AI Provider** | `llm_provider` | Select | *None* | The AI provider (e.g., OpenAI, Anthropic) used to classify the text's topics. |
 | **AI Model** | `llm_model` | Select | *None* | The specific model used for the topic classification query. |
 
@@ -32,6 +33,20 @@ In **exact mode**, the LLM is asked to identify which topics from the configured
 In **semantic mode**, the prompt instructs the model to return only strings from the configured list verbatim. Any topic that still drifts (e.g. the model returns `"banana fruit"` instead of `"banana"`) is caught by a secondary string-similarity pass using PHP's `similar_text()`. A drifted topic must score at or above the **Similarity threshold** to be bucketed; topics below the threshold are recorded as unmatched rather than silently assigned to the wrong bucket.
 
 Use semantic mode when your configured topics can be expressed in multiple ways (plurals, synonyms, or translated equivalents) and you need unmatched topics surfaced in the result metadata for debugging.
+
+## Logging
+
+When **Log when topics are flagged** is enabled, the guardrail writes a warning to the `ai` channel of the Drupal log, with its machine name, each time:
+
+- an invalid topic is found,
+- valid topics are configured and the message contains none of them.
+
+Nothing is logged when the request passes, when no AI provider is configured or when the model's answer is not valid JSON.
+
+The guardrail logs when it *flags* a request. If the guardrail set has a stop threshold higher than the guardrail's score, the request can still continue.
+
+> [!NOTE]
+> The topics are logged as the AI model returned them. They can contain words from the user's message, so check who can read the log before you enable this setting.
 
 ## Example Configuration
 
@@ -50,6 +65,7 @@ invalid_topics: |
   stock market tips
 matching_mode: semantic
 similarity_threshold: 0.8
+log_flagged_topics: true
 invalid_topics_present_message: "We cannot discuss financial advice or investments here."
 valid_topics_missing_message: "Please ask a question related to shipping, returns, billing, or general store support."
 llm_provider: openai

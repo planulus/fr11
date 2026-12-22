@@ -34,15 +34,13 @@ class UncacheableEntityAccessControlHandler extends EntityAccessControlHandlerBa
   protected function checkEntityOwnerPermissions(EntityInterface $entity, $operation, AccountInterface $account) {
     /** @var \Drupal\user\EntityOwnerInterface $entity */
     if ($operation === 'view' && $entity instanceof EntityPublishedInterface && !$entity->isPublished()) {
-      if ($account->id() != $entity->getOwnerId()) {
-        // There's no permission for viewing other user's unpublished entity.
-        return AccessResult::neutral()->cachePerUser();
-      }
-
       $permissions = [
-        "view own unpublished {$entity->getEntityTypeId()}",
+        "view any unpublished {$entity->getEntityTypeId()}",
       ];
-      $result = AccessResult::allowedIfHasPermissions($account, $permissions)->cachePerUser();
+      if ($account->id() == $entity->getOwnerId()) {
+        $permissions[] = "view own unpublished {$entity->getEntityTypeId()}";
+      }
+      $result = AccessResult::allowedIfHasPermissions($account, $permissions, 'OR')->cachePerUser();
     }
     else {
       $result = parent::checkEntityOwnerPermissions($entity, $operation, $account);

@@ -984,7 +984,7 @@ class HostnameFilter {
     // The label may contain backslash-escaped brackets ("[a\]b]: url"), and
     // the definition may sit inside a block quote, a list item or any
     // indentation a container allows.
-    $referenceDefinitionPattern = '/^[ \t]*(?:(?:>|[-+*]|\d{1,9}[.)])[ \t]*)*\[(?:\\\\.|[^\\\\\]])+\]:\s*(\S+).*$/m';
+    $referenceDefinitionPattern = '/^[ \t]*(?:(?:>|[-+*]|\d{1,9}[.)])[ \t]*)*\[(?:[^\\\\\]]++|\\\\.)++\]:\s*(\S+).*$/m';
     $markdown = preg_replace_callback($referenceDefinitionPattern, function ($matches) use ($preserve_mailto) {
       // CommonMark allows the destination to be wrapped in angle brackets
       // ("[ref]: <url>"). Strip them before the host check, otherwise

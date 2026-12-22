@@ -1,0 +1,20 @@
+decision:
+  input:
+    description: 'State (text) plus a map of noul, choice or score questions keyed by an id of your choosing.'
+    type: 'array'
+    default:
+      state: 'The checkout was fast, but the confirmation email never arrived.'
+      questions:
+        topic:
+          type: choice
+          instructions: 'Which team should handle this feedback?'
+          criteria:
+            billing: 'Payments, invoices and refunds.'
+            delivery: 'Emails, notifications and shipping.'
+    required: true
+  authentication:
+    description: 'API key.'
+    type: 'string'
+    default: ''
+    required: true
+  configuration: {}

@@ -4,6 +4,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\ImageClassification;
 
 use Drupal\ai\OperationType\ImageClassification\ImageClassificationItem;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for the ImageClassificationItem class.
@@ -11,6 +13,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\ImageClassification\ImageClassificationItem
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\ImageClassification\ImageClassificationItem::class)]
 class ImageClassificationItemTest extends TestCase {
 
   /**

@@ -2,7 +2,10 @@
 
 namespace Drupal\Tests\entity\Functional\Menu;
 
+use Drupal\Core\Url;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that entity local actions are generated correctly.
@@ -13,6 +16,8 @@ use Drupal\Tests\BrowserTestBase;
  *
  * @preserveGlobalState disabled
  */
+#[Group('entity')]
+#[RunTestsInSeparateProcesses]
 class EntityLocalActionTest extends BrowserTestBase {
 
   /**
@@ -42,7 +47,10 @@ class EntityLocalActionTest extends BrowserTestBase {
    */
   public function testCollectionLocalAction() {
     $this->drupalGet('/entity_test_enhanced');
-    $this->assertSession()->linkByHrefExists('/entity_test_enhanced/add?destination=/entity_test_enhanced');
+    // Use the routing system to build the destination path as it may include a
+    // subdirectory that the Drupal site is installed in.
+    $collectionPath = Url::fromRoute('entity.entity_test_enhanced.collection')->toString();
+    $this->assertSession()->linkByHrefExists("/entity_test_enhanced/add?destination=$collectionPath");
     $this->assertSession()->linkExists('Add enhanced entity');
   }
 

@@ -277,7 +277,8 @@ abstract class ViewsBulkOperationsKernelTestBase extends KernelTestBase {
 
     // Get total rows count.
     $this->vboDataService->init($view, $view->getDisplay(), $vbo_data['relationship_id']);
-    $vbo_data['total_results'] = $this->vboDataService->getTotalResults($vbo_data['clear_on_exposed']);
+    // Allow tests to simulate a skipped count (stored as 0).
+    $vbo_data['total_results'] ??= $this->vboDataService->getTotalResults($vbo_data['clear_on_exposed']);
 
     // Get action definition and check if action ID is correct.
     $action_definition = $this->container->get('plugin.manager.views_bulk_operations_action')->getDefinition($vbo_data['action_id']);

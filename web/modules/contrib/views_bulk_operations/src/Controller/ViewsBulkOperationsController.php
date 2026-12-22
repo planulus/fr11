@@ -47,7 +47,7 @@ class ViewsBulkOperationsController extends ControllerBase {
    */
   public function execute($view_id, $display_id): RedirectResponse {
     $view_data = $this->getTempstoreData($view_id, $display_id);
-    if ($view_data === NULL) {
+    if ($view_data === NULL || !\array_key_exists('action_id', $view_data)) {
       throw new NotFoundHttpException();
     }
     $this->deleteTempstoreData();

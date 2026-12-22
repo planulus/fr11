@@ -32,6 +32,7 @@ import {
   markdownDirectivesToPlain,
   unescapeTokens,
 } from "../utils/typeaheadUtils";
+import { safeHtmlNodes } from "../utils/safeHtmlNode";
 
 import "@mdxeditor/editor/style.css";
 import { TypeaheadMenuItem } from "../utils/typeahead";
@@ -99,6 +100,8 @@ function Editor({
         onChange={handleChange}
         className={isDarkMode ? 'dark' : ''}
         contentEditableClassName="mdxeditor-root-editable"
+        // HTML in the markdown shows without scripts or event handlers.
+        additionalLexicalNodes={safeHtmlNodes}
         plugins={[
           headingsPlugin(),
           listsPlugin(),

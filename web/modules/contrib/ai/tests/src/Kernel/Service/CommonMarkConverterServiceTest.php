@@ -7,12 +7,16 @@ namespace Drupal\Tests\ai\Kernel\Service;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\Service\CommonMarkConverterFactoryInterface;
 use League\CommonMark\CommonMarkConverter;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests CommonMark converter service registration.
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class CommonMarkConverterServiceTest extends KernelTestBase {
 
   /**

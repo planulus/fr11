@@ -59,10 +59,13 @@
 
       if (toolbar) {
         if (toolbarVariant === 'vertical') {
-          toolbar.setAttribute('data-offset-left', '');
+          const edge = document.documentElement.dir === 'rtl' ? 'right' : 'left';
+          toolbar.setAttribute(`data-offset-${edge}`, '');
         } else {
           toolbar.setAttribute('data-offset-top', '');
         }
+
+        Drupal.displace(true);
       }
     },
 

@@ -1,0 +1,26 @@
+{#
+/**
+ * @file
+ * A video player with its facts line and a download button.
+ *
+ * Available variables:
+ * - url: The video URL.
+ * - mime: The MIME type.
+ * - filename: The file name for downloads.
+ * - label: What the video is, for assistive technology.
+ * - width, height: The pixel size, or 0 when it is not known.
+ * - ratio: The aspect ratio as a style, or empty when the size is not known.
+ * - download: The download button.
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="aie-video__player">
+  <video class="aie-video__video" src="{{ url }}" controls playsinline preload="metadata" aria-label="{{ label }}" data-aie-video
+    {%- if width and height %} width="{{ width }}" height="{{ height }}" style="{{ ratio }}"{% endif %}>
+    {{ 'This browser cannot play the video. Download it to watch it.'|t }}
+  </video>
+  {# The script fills this in once the browser knows the size and the length. #}
+  <p class="aie-video__facts" data-aie-video-facts hidden></p>
+  {{ download }}
+</div>

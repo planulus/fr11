@@ -6,8 +6,10 @@
   }, Drupal.ginTableHeader = {
     init: function(context) {
       once("ginTableHeaderSticky", "table.position-sticky, table.sticky-header", context).forEach((el => {
-        this.updateTableHeader(el), this.showTableHeaderOnInit(), new ResizeObserver((() => {
-          Drupal.debounce(this.updateTableHeader(el), 150);
+        this.updateTableHeader(el), this.showTableHeaderOnInit(el);
+        const debouncedUpdate = Drupal.debounce((() => this.updateTableHeader(el)), 150);
+        new ResizeObserver((() => {
+          debouncedUpdate();
         })).observe(el), document.querySelectorAll('.gin--sticky-bulk-select > input[type="checkbox"]').forEach((checkbox => {
           checkbox.addEventListener("click", (event => {
             event.stopImmediatePropagation(), event.checked = !event.checked, document.querySelector(".gin-table-scroll-wrapper table.sticky-enabled thead .select-all > input, .gin-table-scroll-wrapper table.sticky-header thead .select-all > input").click();
@@ -15,13 +17,17 @@
         }));
       }));
     },
-    showTableHeaderOnInit: function() {
-      const tableHeader = document.querySelector(".gin--sticky-table-header");
+    getTableHeader: function(el) {
+      const wrapper = el.closest(".gin-table-scroll-wrapper"), tableHeader = wrapper && wrapper.previousElementSibling;
+      return tableHeader && tableHeader.classList.contains("gin--sticky-table-header") ? tableHeader : null;
+    },
+    showTableHeaderOnInit: function(el) {
+      const tableHeader = this.getTableHeader(el);
       tableHeader && (tableHeader.hidden = !1, tableHeader.style.display = "block", tableHeader.style.visibility = "visible", 
       document.body.style.overflowX = "hidden");
     },
     updateTableHeader: function(el) {
-      const tableHeader = document.querySelector(".gin--sticky-table-header");
+      const tableHeader = this.getTableHeader(el);
       if (!tableHeader) return;
       const offset = el.classList.contains("sticky-enabled") ? -7 : 1;
       tableHeader.style.marginBottom = `-${el.querySelector("thead").getBoundingClientRect().height + offset}px`, 

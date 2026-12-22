@@ -10,6 +10,9 @@ use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\ChatOutput;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the InputLengthLimit guardrail in a full Drupal kernel context.
@@ -17,6 +20,9 @@ use Drupal\KernelTests\KernelTestBase;
  * @group ai
  * @covers \Drupal\ai\Plugin\AiGuardrail\InputLengthLimit
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Plugin\AiGuardrail\InputLengthLimit::class)]
+#[RunTestsInSeparateProcesses]
 class InputLengthLimitKernelTest extends KernelTestBase {
 
   /**

@@ -19,10 +19,12 @@ Ask the user for:
 6. **Output normalized type** - what the normalized output holds (e.g. `string`, `array of ImageFile`, `ModerationResponse object`)
 7. **Does the output need an Item/Response class?** - If the normalized output contains complex objects (not simple scalars or existing GenericType files), a separate data class is needed (like `ImageClassificationItem` or `ModerationResponse`). Ask what fields the item class should have.
 8. **Any additional interface methods?** (e.g. `getMaxInputTokens(string $model_id): int`)
+9. **Should every provider validate the input before the call?** (e.g. required fields, unsupported model/input combinations). Default: no.
 
 ### Derive these automatically:
 
 - **Operation type ID**: Convert PascalCase to snake_case (e.g. `TextToImage` -> `text_to_image`, `ImageClassification` -> `image_classification`). MUST use underscores, never dashes.
+- **Input validator name**: `validate` + CamelCase(operation type ID) + `Input`, i.e. `validate{OperationName}Input` (e.g. `chat` -> `validateChatInput`, `text_to_image` -> `validateTextToImageInput`). `ProviderProxy` finds it by this name; there is no attribute key to set.
 - **Directory**: `src/OperationType/{OperationName}/`
 - **Test directory**: `tests/src/Unit/OperationType/{OperationName}/`
 
@@ -74,6 +76,28 @@ interface {OperationName}Interface extends OperationTypeInterface {
 - The interface MUST extend `OperationTypeInterface`.
 - The primary method MUST accept the Input class and return the Output class.
 - Import order: `TranslatableMarkup`, then `OperationType` attribute, then `OperationTypeInterface`.
+
+**Input validator (only if the answer to Step 0 question 9 is yes):** declare it on the interface so every provider must implement it:
+
+```php
+  /**
+   * Validates {human readable label} input before the call.
+   *
+   * @param \Drupal\ai\OperationType\{OperationName}\{OperationName}Input $input
+   *   The {operation} input.
+   * @param string $model_id
+   *   The model id to use.
+   *
+   * @throws \Drupal\ai\Exception\AiBadRequestException
+   *   When the provider cannot handle the input.
+   */
+  public function validate{OperationName}Input({OperationName}Input $input, string $model_id): void;
+```
+
+- The name MUST be exactly `validate{OperationName}Input`. Any other name is never called.
+- Public, non-static, exactly `(input, string $model_id)`, returns `void`, no references or variadics. A wrong signature throws `AiSetupFailureException` at call time.
+- It runs on the configured provider before `PreGenerateResponseEvent`, so guardrails never run for rejected input. It must not perform inference or change the input; it only throws.
+- Without the declaration, a provider can still add `validate{OperationName}Input()` on its own and it will be called.
 
 **Reference examples:**
 - `src/OperationType/TextToImage/TextToImageInterface.php` - simple interface with one method
@@ -480,9 +504,21 @@ public function {methodName}(string|{OperationName}Input $input, string $model_i
 }
 ```
 
+### 6e: Implement the input validator (if declared)
+
+If the interface declares `validate{OperationName}Input()`, implement it with the same signature and move the input checks there instead of into the primary method:
+
+```php
+public function validate{OperationName}Input({OperationName}Input $input, string $model_id): void {
+  if ({input is invalid}) {
+    throw new AiBadRequestException('{Why the input is invalid}.');
+  }
+}
+```
+
 **Critical rules:**
 - The method signature MUST match what the interface declares.
-- The EchoAI provider should throw `AiBadRequestException` for invalid input (e.g. empty text, missing required data). Check how the kernel test's "broken" test case expects errors and ensure the provider validates accordingly.
+- The EchoAI provider should throw `AiBadRequestException` for invalid input (e.g. empty text, missing required data), from `validate{OperationName}Input()` when declared. Check how the kernel test's "broken" test case expects errors and ensure the provider validates accordingly.
 - Return deterministic values that are easy to assert against in tests (e.g. confidence of `0.5` for all labels).
 - Keep the implementation minimal - this is a test double, not a real provider.
 
@@ -759,6 +795,7 @@ class {OperationName}InterfaceTest extends KernelTestBase {
 - Add additional modules to `$modules` only if needed (e.g. `media`, `user`, `image` for file/media operations).
 - Include both a "normal" test and a "broken" (error condition) test.
 - For the broken test: declare an uninitialized `protected $model;` property (which is `NULL`) and pass `$this->model` as the model argument. The `ProviderProxy` throws `AiBadRequestException` when the model ID is not a string. This is the established pattern - see `ImageClassificationInterfaceTest`.
+- If `validate{OperationName}Input()` is declared, add `test{OperationName}InvalidInput()` that passes input the EchoAI validator rejects and expects `AiBadRequestException`.
 - Add `use` imports for `{OperationName}Item` if the output contains item objects.
 - Add `declare(strict_types=1);` at the top.
 
@@ -784,9 +821,10 @@ The script checks:
    - An `id` using only `[a-z0-9_]` (alphanumeric + underscore, no dashes)
    - A `label` using `new TranslatableMarkup(...)`
 5. The interface method signature references both the Input and Output classes
-6. Unit test files exist for input and output (and item if applicable)
-7. Kernel test file exists, extends `KernelTestBase`, uses `echoai` provider, references Output class
-8. EchoProvider implements the new interface and registers the operation type ID in `getSupportedOperationTypes()`
+6. Any `validate*Input()` method on the interface is named `validate{OperationName}Input` and has the `({OperationName}Input $input, string $model_id): void` signature
+7. Unit test files exist for input and output (and item if applicable)
+8. Kernel test file exists, extends `KernelTestBase`, uses `echoai` provider, references Output class
+9. EchoProvider implements the new interface (and the validator, if declared) and registers the operation type ID in `getSupportedOperationTypes()`
 
 **If the script reports any errors, fix them before proceeding.**
 
@@ -872,7 +910,7 @@ After all files are generated and verified, inform the user:
 
 > The operation type `{OperationName}` has been scaffolded. To complete the integration:
 >
-> 1. **Provider implementation**: Any AI provider that supports this operation must implement `{OperationName}Interface` and add the operation type to their `getSupportedOperationTypes()` method.
+> 1. **Provider implementation**: Any AI provider that supports this operation must implement `{OperationName}Interface` and add the operation type to their `getSupportedOperationTypes()` method. Providers can reject input early by implementing `validate{OperationName}Input()` (required if the interface declares it).
 > 2. **Discovery**: The `OperationTypeDiscovery` class will automatically discover the new operation type from the `#[OperationType]` attribute on the interface.
 > 3. **Testing**: Run the generated unit tests with:
 >    ```bash

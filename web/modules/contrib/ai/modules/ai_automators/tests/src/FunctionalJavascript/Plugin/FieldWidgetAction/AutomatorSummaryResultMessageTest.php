@@ -9,6 +9,8 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field_widget_actions\FieldWidgetActionBase;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the result message for an automator that keeps existing values.
@@ -20,6 +22,9 @@ use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests
  * @group ai_automators
  * @group 3585987
  */
+#[Group('ai_automators')]
+#[Group('3585987')]
+#[RunTestsInSeparateProcesses]
 class AutomatorSummaryResultMessageTest extends BaseClassFunctionalJavascriptTests {
 
   /**
@@ -57,6 +62,14 @@ class AutomatorSummaryResultMessageTest extends BaseClassFunctionalJavascriptTes
     // @todo Remove once ai requires drupal/field_widget_actions ^1.5.
     if (!method_exists(FieldWidgetActionBase::class, 'reportResultAjax')) {
       $this->markTestSkipped('Requires Field Widget Actions with result messaging (>=1.5.0).');
+    }
+    // Drupal 12 removed the text_with_summary field type from core. The
+    // text_with_summary contrib module provides it with the same ID.
+    if (!\Drupal::service('plugin.manager.field.field_type')->hasDefinition('text_with_summary')) {
+      if (!\Drupal::service('extension.list.module')->exists('text_with_summary')) {
+        $this->markTestSkipped('This test needs the text_with_summary module on Drupal 12.');
+      }
+      \Drupal::service('module_installer')->install(['text_with_summary']);
     }
 
     $this->drupalCreateContentType(['type' => 'article', 'name' => 'Article']);

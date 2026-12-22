@@ -13,12 +13,13 @@ use Drupal\ai\OperationType\GenericType\AudioFile;
 use Drupal\ai\OperationType\AudioToAudio\AudioToAudioInput;
 
 $audio_binary = file_get_contents('hello_there.mp3');
-$normalized_file = new AudioFile($audio_binary, 'audio/mp3', 'hello_there.mp3');
+$normalized_file = new AudioFile($audio_binary, 'audio/mpeg', 'hello_there.mp3');
 $input = new AudioToAudioInput($normalized_file);
 /** @var \Drupal\ai\OperationType\AudioToAudio\AudioToAudioOutput $return_audio */
 $return_audio =  \Drupal::service('ai.provider')->createInstance('auphonic')->audioToAudio($input, 'default', ['my-custom-call']);
-/** @var \Drupal\ai\OperationType\GenericType\AudioFile */
-$audio = $return_audio->getNormalized();
+// getNormalized() returns a list of audio files; this call gives back one.
+/** @var \Drupal\ai\OperationType\GenericType\AudioFile $audio */
+$audio = $return_audio->getNormalized()[0];
 
 // You can do many cool things now.
 
@@ -41,4 +42,4 @@ The following files define the methods available when doing an Audio-To-Audio ca
 * [AudioToAudioOutput.php](https://git.drupalcode.org/project/ai/-/blob/1.0.x/src/OperationType/AudioToAudio/AudioToAudioOutput.php?ref_type=heads)
 
 ### Audio-To-Audio Explorer
-If you install the AI API Explorer, you can go `configuration > AI > AI API Explorer > Audio-To-Audio Generation Explorer` under `/admin/config/ai/explorers/ai-audio-to-audio` to test out different calls and see the code that you need for it.
+If you install the AI API Explorer, you can go to `Configuration > AI > AI API Explorers > Audio to Audio Explorer` at `/admin/config/ai/explorers/audio_to_audio_generator` to try out calls and copy the code for them.

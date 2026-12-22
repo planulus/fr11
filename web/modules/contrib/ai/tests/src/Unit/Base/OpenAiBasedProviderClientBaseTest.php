@@ -10,6 +10,7 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Site\Settings;
 use Drupal\ai\Base\OpenAiBasedProviderClientBase;
+use Drupal\ai\Enum\AiProviderCapability;
 use Drupal\ai\Exception\AiQuotaException;
 use Drupal\ai\Exception\AiRateLimitException;
 use Drupal\ai\Exception\AiRequestErrorException;
@@ -21,9 +22,16 @@ use Drupal\ai\OperationType\SpeechToText\SpeechToTextInput;
 use Drupal\ai\OperationType\TextToImage\TextToImageInput;
 use Drupal\ai\Service\HostnameFilter;
 use GuzzleHttp\Psr7\HttpFactory;
+use GuzzleHttp\Psr7\Response;
 use Http\Message\MultipartStream\MultipartStreamBuilder;
+use OpenAI\Exceptions\RateLimitException;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests error handling in OpenAiBasedProviderClientBase.
@@ -31,6 +39,14 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
  * @group ai
  * @coversDefaultClass \Drupal\ai\Base\OpenAiBasedProviderClientBase
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Base\OpenAiBasedProviderClientBase::class, 'handleApiThrowable')]
+#[CoversMethod(\Drupal\ai\Base\OpenAiBasedProviderClientBase::class, 'handleApiException')]
+#[CoversMethod(\Drupal\ai\Base\OpenAiBasedProviderClientBase::class, 'isUsable')]
+#[CoversMethod(\Drupal\ai\Base\OpenAiBasedProviderClientBase::class, 'chat')]
+#[CoversMethod(\Drupal\ai\Base\OpenAiBasedProviderClientBase::class, 'textToImage')]
+#[CoversMethod(\Drupal\ai\Base\OpenAiBasedProviderClientBase::class, 'speechToText')]
+#[AllowMockObjectsWithoutExpectations]
 class OpenAiBasedProviderClientBaseTest extends TestCase {
 
   /**
@@ -70,7 +86,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    $this->provider = $this->createMock(OpenAiBasedProviderClientBase::class);
+    $this->provider = $this->createStub(OpenAiBasedProviderClientBase::class);
 
     $this->handleApiException = new \ReflectionMethod(
       $this->provider,
@@ -92,6 +108,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::handleApiThrowable
    */
+  #[Test]
   public function testTypeErrorIsWrappedInAiResponseErrorException(): void {
     $original = new \TypeError('CreateResponse::from(): Argument #1 ($attributes) must be of type array, string given');
 
@@ -106,6 +123,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::handleApiThrowable
    */
+  #[Test]
   public function testWrappedErrorPreservesOriginalAsPrevious(): void {
     $original = new \TypeError('type mismatch');
 
@@ -123,6 +141,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::handleApiThrowable
    */
+  #[Test]
   public function testGenericErrorIsWrapped(): void {
     $original = new \ValueError('Invalid value');
 
@@ -137,6 +156,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::handleApiThrowable
    */
+  #[Test]
   public function testThrowableDelegatesExceptionToHandleApiException(): void {
     $original = new \RuntimeException('Too Many Requests');
 
@@ -150,6 +170,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::handleApiException
    */
+  #[Test]
   public function testRegularExceptionIsRethrown(): void {
     $original = new \RuntimeException('Something went wrong');
 
@@ -164,6 +185,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::handleApiException
    */
+  #[Test]
   public function testRateLimitExceptionForTooManyRequests(): void {
     $original = new \RuntimeException('Too Many Requests');
 
@@ -177,6 +199,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::handleApiException
    */
+  #[Test]
   public function testRateLimitExceptionForRequestTooLarge(): void {
     $original = new \RuntimeException('Request too large for model');
 
@@ -186,10 +209,47 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
   }
 
   /**
+   * Tests that the OpenAI client rate limit exception is mapped.
+   *
+   * @covers ::handleApiException
+   */
+  #[Test]
+  public function testOpenAiRateLimitExceptionIsMapped(): void {
+    $body = '{"error":{"code":"429","message":"Requests to the ChatCompletions_Create Operation have exceeded the rate limit of your current tier."}}';
+    $original = new RateLimitException(new Response(429, ['Content-Type' => 'application/json'], $body));
+
+    try {
+      $this->handleApiException->invoke($this->provider, $original);
+      $this->fail('Expected AiRateLimitException was not thrown.');
+    }
+    catch (AiRateLimitException $e) {
+      $this->assertSame('Request rate limit has been exceeded.', $e->getMessage());
+      $this->assertSame($original, $e->getPrevious());
+    }
+  }
+
+  /**
+   * Tests that a 429 for a used up quota throws AiQuotaException.
+   *
+   * @covers ::handleApiException
+   */
+  #[Test]
+  public function testOpenAiRateLimitExceptionForQuotaIsMapped(): void {
+    $body = '{"error":{"message":"You exceeded your current quota, please check your plan and billing details.","type":"insufficient_quota","code":"insufficient_quota"}}';
+    $original = new RateLimitException(new Response(429, ['Content-Type' => 'application/json'], $body));
+
+    $this->expectException(AiQuotaException::class);
+    $this->expectExceptionMessage('You exceeded your current quota, please check your plan and billing details.');
+
+    $this->handleApiException->invoke($this->provider, $original);
+  }
+
+  /**
    * Tests that quota messages throw AiQuotaException.
    *
    * @covers ::handleApiException
    */
+  #[Test]
   public function testQuotaException(): void {
     $original = new \RuntimeException('You exceeded your current quota');
 
@@ -208,6 +268,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::handleApiException
    */
+  #[Test]
   public function testSubclassWithExceptionParamTypeIsCompatible(): void {
     // Referencing the class triggers PHP's signature compatibility check.
     $this->assertTrue(class_exists(LegacyExceptionSignatureProvider::class));
@@ -223,6 +284,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::isUsable
    */
+  #[Test]
   public function testUnconfiguredAuthenticationProviderIsNotUsable(): void {
     $provider = $this->createUsabilityProvider('');
 
@@ -237,6 +299,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::isUsable
    */
+  #[Test]
   public function testConfiguredKeyReferenceMakesProviderUsable(): void {
     $provider = $this->createUsabilityProvider('openai_key');
 
@@ -250,6 +313,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::isUsable
    */
+  #[Test]
   public function testRuntimeAuthenticationMakesProviderUsable(): void {
     $provider = $this->createUsabilityProvider('');
     $provider->setAuthentication('runtime-key');
@@ -262,6 +326,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::isUsable
    */
+  #[Test]
   public function testProviderWithoutAuthenticationDoesNotRequireKey(): void {
     $provider = $this->createUsabilityProvider('', FALSE);
 
@@ -275,10 +340,8 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
     string $api_key,
     bool $requires_authentication = TRUE,
   ): UsabilityStubProvider {
-    $config = $this->createMock(ImmutableConfig::class);
-    $config->method('get')
-      ->with('api_key')
-      ->willReturn($api_key);
+    $config = $this->createStub(ImmutableConfig::class);
+    $config->method('get')->willReturnMap([['api_key', $api_key]]);
 
     $reflection = new \ReflectionClass(UsabilityStubProvider::class);
     /** @var \Drupal\Tests\ai\Unit\Base\UsabilityStubProvider $provider */
@@ -299,22 +362,9 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::chat
    */
+  #[Test]
   public function testFiberBranchKeepsTokenUsage(): void {
-    // The streamed iterator falls back to the global container for the event
-    // dispatcher (PostStreamingResponseEvent on full consumption) and the
-    // hostname filter service (URL-safety buffer flush), and the hostname
-    // filter reads the Settings singleton.
-    new Settings([]);
-    $config = $this->createMock(ImmutableConfig::class);
-    $config_factory = $this->createMock(ConfigFactoryInterface::class);
-    $config_factory->method('get')->willReturn($config);
-    $container = new ContainerBuilder();
-    $container->set('event_dispatcher', new EventDispatcher());
-    $container->set('ai.hostname_filter_service', new HostnameFilter(
-      $this->createMock(LoggerChannelFactoryInterface::class),
-      $config_factory,
-    ));
-    \Drupal::setContainer($container);
+    $this->setUpFiberContainer();
 
     $reflection = new \ReflectionClass(FiberTokenUsageStubProvider::class);
     /** @var \Drupal\Tests\ai\Unit\Base\FiberTokenUsageStubProvider $provider */
@@ -341,6 +391,74 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
   }
 
   /**
+   * Tests that the Fiber branch hands out the response it put back together.
+   *
+   * Regression test for issue #3586859: the branch handed out the stream
+   * object as the raw output. It has no public data, so everything that
+   * shows the raw response of a call — the Chat explorer, logging, a
+   * caller's own debugging — saw an empty object, while the same call
+   * outside a Fiber gave the whole response.
+   *
+   * @covers ::chat
+   */
+  #[Test]
+  public function testFiberBranchKeepsTheRawResponse(): void {
+    $this->setUpFiberContainer();
+
+    $reflection = new \ReflectionClass(FiberTokenUsageStubProvider::class);
+    /** @var \Drupal\Tests\ai\Unit\Base\FiberTokenUsageStubProvider $provider */
+    $provider = $reflection->newInstanceWithoutConstructor();
+    $client = new \ReflectionProperty(OpenAiBasedProviderClientBase::class, 'client');
+    $client->setValue($provider, new FiberRawOutputStubClient());
+
+    $input = new ChatInput([new ChatMessage('user', 'Hello')]);
+
+    $raw = NULL;
+    $text = NULL;
+    $fiber = new \Fiber(static function () use ($provider, $input, &$raw, &$text): void {
+      $output = $provider->chat($input, 'stub-model');
+      $raw = $output->getRawOutput();
+      $text = $output->getNormalized()->getText();
+    });
+    $fiber->start();
+    while (!$fiber->isTerminated()) {
+      $fiber->resume();
+    }
+
+    $this->assertSame('Hello world.', $text, 'chat() completed inside the Fiber.');
+    // The chunks are merged, so a key of a later chunk wins. That is less
+    // than the whole answer, but it is what the provider sent.
+    $this->assertSame([
+      'id' => 'chatcmpl-1',
+      'object' => 'chat.completion.chunk',
+      'model' => 'stub-model',
+      'system_fingerprint' => 'fp_2',
+    ], $raw);
+  }
+
+  /**
+   * Puts the services the streamed iterator reaches for in the container.
+   *
+   * It falls back to the global container for the event dispatcher
+   * (PostStreamingResponseEvent on full consumption) and the hostname filter
+   * service (URL-safety buffer flush), and the hostname filter reads the
+   * Settings singleton.
+   */
+  private function setUpFiberContainer(): void {
+    new Settings([]);
+    $config = $this->createMock(ImmutableConfig::class);
+    $config_factory = $this->createStub(ConfigFactoryInterface::class);
+    $config_factory->method('get')->willReturn($config);
+    $container = new ContainerBuilder();
+    $container->set('event_dispatcher', new EventDispatcher());
+    $container->set('ai.hostname_filter_service', new HostnameFilter(
+      $this->createStub(LoggerChannelFactoryInterface::class),
+      $config_factory,
+    ));
+    \Drupal::setContainer($container);
+  }
+
+  /**
    * Tests that textToImage() hands out the image bytes the API returned.
    *
    * The b64_json payload must be base64-decoded exactly once. Decoding it
@@ -350,6 +468,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::textToImage
    */
+  #[Test]
   public function testTextToImageDecodesThePayloadOnce(): void {
     $binary = base64_decode(self::PNG_FIXTURE, TRUE);
     $provider = $this->createTextToImageProvider([
@@ -375,6 +494,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::textToImage
    */
+  #[Test]
   public function testTextToImageKeepsTheDetectedMimeType(): void {
     $provider = $this->createTextToImageProvider([
       'data' => [['b64_json' => self::JPEG_FIXTURE]],
@@ -393,6 +513,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::textToImage
    */
+  #[Test]
   public function testTextToImageRejectsNonImagePayload(): void {
     $provider = $this->createTextToImageProvider([
       'data' => [['b64_json' => base64_encode('this is not an image')]],
@@ -413,6 +534,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::speechToText
    */
+  #[Test]
   public function testSpeechToTextKeepsTheAudioInMemory(): void {
     $client = $this->createSpeechToTextClient();
     $provider = $this->createSpeechToTextProvider($client);
@@ -438,6 +560,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::speechToText
    */
+  #[Test]
   public function testSpeechToTextClosesTheStreamWhenTheCallFails(): void {
     $client = $this->createSpeechToTextClient(fail: TRUE);
     $provider = $this->createSpeechToTextProvider($client);
@@ -463,6 +586,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    * @covers ::speechToText
    * @dataProvider providerSpeechToTextFilename
    */
+  #[DataProvider('providerSpeechToTextFilename')]
   public function testSpeechToTextUsesTheInputFilename(string $filename, string $expected_filename, string $expected_type): void {
     $client = $this->createSpeechToTextClient();
     $provider = $this->createSpeechToTextProvider($client);
@@ -498,6 +622,7 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
    *
    * @covers ::speechToText
    */
+  #[Test]
   public function testSpeechToTextRefusesAudioLargerThanTheMemoryLimit(): void {
     $client = $this->createSpeechToTextClient();
     $provider = $this->createSpeechToTextProvider($client);
@@ -689,6 +814,119 @@ class OpenAiBasedProviderClientBaseTest extends TestCase {
     return $provider;
   }
 
+  /**
+   * Tests that a non-streaming call inside a Fiber uses Fiber transport.
+   *
+   * The input and plugin streamed flags are both FALSE, the only combination
+   * ProviderProxy produces for a non-streaming caller. The stream is consumed
+   * internally and the Fiber is suspended between chunks, so the caller still
+   * gets a complete ChatMessage.
+   *
+   * @covers ::chat
+   */
+  public function testFiberBranchUsesStreamedTransportByDefault(): void {
+    [$provider, $client] = $this->createFiberStubProvider(FiberTokenUsageStubProvider::class);
+
+    [$output, $suspends] = $this->chatInFiber($provider, new ChatInput([new ChatMessage('user', 'Hello')]));
+
+    $this->assertTrue($client->streamedCalled);
+    $this->assertFalse($client->synchronousCalled);
+    $this->assertGreaterThan(0, $suspends);
+    $this->assertInstanceOf(ChatMessage::class, $output->getNormalized());
+    $this->assertSame('Hello world.', $output->getNormalized()->getText());
+  }
+
+  /**
+   * Tests that ChatInput::setForceSynchronous() bypasses Fiber transport.
+   *
+   * @covers ::chat
+   */
+  public function testFiberBranchRespectsForceSynchronous(): void {
+    [$provider, $client] = $this->createFiberStubProvider(FiberTokenUsageStubProvider::class);
+    $input = new ChatInput([new ChatMessage('user', 'Hello')]);
+    $input->setForceSynchronous(TRUE);
+
+    [$output, $suspends] = $this->chatInFiber($provider, $input);
+
+    $this->assertTrue($client->synchronousCalled);
+    $this->assertFalse($client->streamedCalled);
+    $this->assertSame(0, $suspends);
+    $this->assertSame('Synchronous response', $output->getNormalized()->getText());
+  }
+
+  /**
+   * Tests that a provider without ChatFiberSupport is called synchronously.
+   *
+   * @covers ::chat
+   */
+  public function testFiberBranchRequiresChatFiberSupport(): void {
+    [$provider, $client] = $this->createFiberStubProvider(NoFiberSupportStubProvider::class);
+
+    [$output, $suspends] = $this->chatInFiber($provider, new ChatInput([new ChatMessage('user', 'Hello')]));
+
+    $this->assertTrue($client->synchronousCalled);
+    $this->assertFalse($client->streamedCalled);
+    $this->assertSame(0, $suspends);
+    $this->assertSame('Synchronous response', $output->getNormalized()->getText());
+  }
+
+  /**
+   * Builds a chat provider stub with a client that records the transport.
+   *
+   * @param class-string<\Drupal\ai\Base\OpenAiBasedProviderClientBase> $class
+   *   The provider stub class.
+   *
+   * @return array
+   *   The provider and its FiberTokenUsageStubClient.
+   */
+  protected function createFiberStubProvider(string $class): array {
+    // The streamed iterator falls back to the global container for the event
+    // dispatcher and the hostname filter service.
+    new Settings([]);
+    $config = $this->createMock(ImmutableConfig::class);
+    $config_factory = $this->createMock(ConfigFactoryInterface::class);
+    $config_factory->method('get')->willReturn($config);
+    $container = new ContainerBuilder();
+    $container->set('event_dispatcher', new EventDispatcher());
+    $container->set('ai.hostname_filter_service', new HostnameFilter(
+      $this->createMock(LoggerChannelFactoryInterface::class),
+      $config_factory,
+    ));
+    \Drupal::setContainer($container);
+
+    $provider = (new \ReflectionClass($class))->newInstanceWithoutConstructor();
+    $client = new FiberTokenUsageStubClient();
+    $clientProperty = new \ReflectionProperty(OpenAiBasedProviderClientBase::class, 'client');
+    $clientProperty->setValue($provider, $client);
+    return [$provider, $client];
+  }
+
+  /**
+   * Runs chat() inside a Fiber and counts how often it suspends.
+   *
+   * @param \Drupal\ai\Base\OpenAiBasedProviderClientBase $provider
+   *   The provider.
+   * @param \Drupal\ai\OperationType\Chat\ChatInput $input
+   *   The chat input.
+   *
+   * @return array
+   *   The ChatOutput and the number of suspensions.
+   */
+  protected function chatInFiber(OpenAiBasedProviderClientBase $provider, ChatInput $input): array {
+    $output = NULL;
+    $fiber = new \Fiber(static function () use ($provider, $input, &$output): void {
+      $output = $provider->chat($input, 'stub-model');
+    });
+    $fiber->start();
+    $suspends = 0;
+    while (!$fiber->isTerminated()) {
+      $suspends++;
+      $fiber->resume();
+    }
+    $this->assertNotNull($output, 'chat() completed inside the Fiber.');
+    return [$output, $suspends];
+  }
+
 }
 
 /**
@@ -724,6 +962,43 @@ abstract class LegacyExceptionSignatureProvider extends OpenAiBasedProviderClien
  */
 // phpcs:disable Drupal.Classes.ClassFileName.NoMatch
 final class FiberTokenUsageStubProvider extends OpenAiBasedProviderClientBase {
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getConfiguredModels(?string $operation_type = NULL, array $capabilities = []): array {
+    return [];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getSupportedOperationTypes(): array {
+    return ['chat'];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getModelSettings(string $model_id, array $generalConfig = []): array {
+    return $generalConfig;
+  }
+
+}
+
+/**
+ * Fixture: provider declaring streaming but not ChatFiberSupport.
+ *
+ * Mirrors contrib providers that override getSupportedCapabilities().
+ */
+final class NoFiberSupportStubProvider extends OpenAiBasedProviderClientBase {
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getSupportedCapabilities(): array {
+    return [AiProviderCapability::StreamChatOutput];
+  }
 
   /**
    * {@inheritdoc}
@@ -806,13 +1081,64 @@ final class UsabilityStubProvider extends OpenAiBasedProviderClientBase {
 final class FiberTokenUsageStubClient {
 
   /**
+   * Whether the synchronous API method was called.
+   */
+  public bool $synchronousCalled = FALSE;
+
+  /**
+   * Whether the streamed API method was called.
+   */
+  public bool $streamedCalled = FALSE;
+
+  /**
    * Returns a chat resource whose streamed response yields canned chunks.
    *
    * @return object
    *   The chat resource stub.
    */
   public function chat(): object {
-    return new class {
+    return new class($this) {
+
+      public function __construct(
+        private FiberTokenUsageStubClient $client,
+      ) {}
+
+      /**
+       * Returns a synchronous response.
+       *
+       * @param array $payload
+       *   The request payload (ignored).
+       *
+       * @return object
+       *   The canned response.
+       */
+      public function create(array $payload): object {
+        $this->client->synchronousCalled = TRUE;
+        return new class {
+
+          /**
+           * Returns no response metadata.
+           */
+          public function meta(): ?object {
+            return NULL;
+          }
+
+          /**
+           * Returns a minimal synchronous completion response.
+           *
+           * @return array
+           *   The response payload.
+           */
+          public function toArray(): array {
+            return [
+              'choices' => [
+                ['message' => ['role' => 'assistant', 'content' => 'Synchronous response']],
+              ],
+            ];
+          }
+
+        };
+      }
 
       /**
        * Returns a traversable streamed response.
@@ -824,6 +1150,7 @@ final class FiberTokenUsageStubClient {
        *   The canned stream.
        */
       public function createStreamed(array $payload): \IteratorAggregate {
+        $this->client->streamedCalled = TRUE;
         return new class implements \IteratorAggregate {
 
           /**
@@ -920,6 +1247,87 @@ final class FiberTokenUsageStubChoice {
     public FiberTokenUsageStubDelta $delta,
     public ?string $finishReason = NULL,
   ) {}
+
+}
+
+/**
+ * Fixture: a client whose streamed chunks carry the data of the response.
+ */
+final class FiberRawOutputStubClient {
+
+  /**
+   * Returns a chat resource whose streamed response yields canned chunks.
+   *
+   * @return object
+   *   The chat resource stub.
+   */
+  public function chat(): object {
+    return new class {
+
+      /**
+       * Returns a traversable streamed response.
+       *
+       * @param array $payload
+       *   The request payload (ignored).
+       *
+       * @return \IteratorAggregate
+       *   The canned stream.
+       */
+      public function createStreamed(array $payload): \IteratorAggregate {
+        return new class implements \IteratorAggregate {
+
+          /**
+           * {@inheritdoc}
+           */
+          public function getIterator(): \Generator {
+            yield new FiberRawOutputStubChunk(
+              [new FiberTokenUsageStubChoice(new FiberTokenUsageStubDelta('assistant', 'Hello'), NULL)],
+              NULL,
+              [
+                'id' => 'chatcmpl-1',
+                'object' => 'chat.completion.chunk',
+                'model' => 'stub-model',
+                'system_fingerprint' => 'fp_1',
+              ],
+            );
+            yield new FiberRawOutputStubChunk(
+              [new FiberTokenUsageStubChoice(new FiberTokenUsageStubDelta('', ' world.'), 'stop')],
+              NULL,
+              [
+                'id' => 'chatcmpl-1',
+                'system_fingerprint' => 'fp_2',
+              ],
+            );
+          }
+
+        };
+      }
+
+    };
+  }
+
+}
+
+/**
+ * Fixture: a streamed chunk that knows its own raw data.
+ */
+final class FiberRawOutputStubChunk {
+
+  public function __construct(
+    public array $choices,
+    public ?FiberTokenUsageStubUsage $usage = NULL,
+    private array $raw = [],
+  ) {}
+
+  /**
+   * Mirrors the SDK response object API.
+   *
+   * @return array
+   *   The raw chunk data.
+   */
+  public function toArray(): array {
+    return $this->raw;
+  }
 
 }
 

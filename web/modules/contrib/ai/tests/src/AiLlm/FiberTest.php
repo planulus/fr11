@@ -11,12 +11,17 @@ use Drupal\ai\OperationType\Chat\Tools\ToolsFunctionInput;
 use Drupal\ai\OperationType\Chat\Tools\ToolsFunctionOutput;
 use Drupal\ai\OperationType\Chat\Tools\ToolsInput;
 use Drupal\ai\OperationType\Chat\Tools\ToolsPropertyInput;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests Fiber-based concurrent haiku generation with AiLlm providers.
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class FiberTest extends AiProviderTestBase {
 
   /**
@@ -39,6 +44,7 @@ class FiberTest extends AiProviderTestBase {
    *
    * @dataProvider modelProvider
    */
+  #[DataProvider('modelProvider')]
   public function testFiberHaikuGeneration(string $provider_id, string $model): void {
     /** @var \Drupal\ai\OperationType\Chat\ChatInterface $provider */
     $provider = $this->getProvider($provider_id, $model);
@@ -115,6 +121,7 @@ class FiberTest extends AiProviderTestBase {
    *
    * @dataProvider modelProvider
    */
+  #[DataProvider('modelProvider')]
   public function testFiberToolCall(string $provider_id, string $model): void {
     /** @var \Drupal\ai\OperationType\Chat\ChatInterface $provider */
     $provider = $this->getProvider($provider_id, $model);

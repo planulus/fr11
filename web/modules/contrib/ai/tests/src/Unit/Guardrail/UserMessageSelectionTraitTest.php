@@ -9,6 +9,7 @@ use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the user message selection helper used by guardrail plugins.
@@ -16,6 +17,7 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @coversDefaultClass \Drupal\ai\Guardrail\UserMessageSelectionTrait
  */
+#[Group('ai')]
 class UserMessageSelectionTraitTest extends TestCase {
 
   /**

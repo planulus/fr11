@@ -13,12 +13,16 @@ use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\Tests\UnitTestCase;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests image description behavior in RuleBase.
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[AllowMockObjectsWithoutExpectations]
 class RuleBaseImageDescriptionTest extends UnitTestCase {
 
   /**
@@ -114,10 +118,10 @@ class RuleBaseImageDescriptionTest extends UnitTestCase {
    * Creates a mock entity with configured base field values.
    */
   protected function createEntityMock(string $rawValue, string $fieldType): ContentEntityInterface {
-    $baseFieldDefinition = $this->createMock(FieldDefinitionInterface::class);
+    $baseFieldDefinition = $this->createStub(FieldDefinitionInterface::class);
     $baseFieldDefinition->method('getType')->willReturn($fieldType);
 
-    $fieldItemList = $this->createMock(FieldItemListInterface::class);
+    $fieldItemList = $this->createStub(FieldItemListInterface::class);
     $fieldItemList->method('getValue')->willReturn([
       ['value' => $rawValue],
     ]);
@@ -134,7 +138,7 @@ class RuleBaseImageDescriptionTest extends UnitTestCase {
    * Creates field definition mock used by generateTokens target field.
    */
   protected function createFieldDefinitionMock(int $cardinality): FieldDefinitionInterface {
-    $storage = $this->createMock(FieldStorageDefinitionInterface::class);
+    $storage = $this->createStub(FieldStorageDefinitionInterface::class);
     $storage->method('getCardinality')->willReturn($cardinality);
 
     $fieldDefinition = $this->createMock(FieldDefinitionInterface::class);
@@ -195,6 +199,16 @@ class RuleBaseTranslationStub implements TranslationInterface {
     $template = $count == 1 ? $singular : $plural;
     $args['@count'] = $count;
     return strtr($template, $args);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function selectPluralForm(int|float $count, string $string, ?string $langcode = NULL): string {
+    // Drupal 12 adds this method to the interface. The plural forms are
+    // joined with the PoItem::DELIMITER character.
+    $forms = explode("\03", $string);
+    return $count == 1 ? $forms[0] : ($forms[1] ?? $forms[0]);
   }
 
 }

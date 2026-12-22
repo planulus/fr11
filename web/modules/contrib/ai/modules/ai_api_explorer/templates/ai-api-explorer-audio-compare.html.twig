@@ -1,0 +1,20 @@
+{#
+/**
+ * @file
+ * The original and the result audio, one labelled player each.
+ *
+ * Available variables:
+ * - rows: Rows with a label, details (short facts), result (whether it is
+ *   a result) and player (an audio player, or a note that it is missing).
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="aie-audio-compare">
+  {% for row in rows %}
+    <div class="aie-audio-compare__row{{ row.result ? ' aie-audio-compare__row--result' : '' }}">
+      <span class="aie-audio-compare__label">{{ row.label }}{% if row.details %}<small>{{ row.details }}</small>{% endif %}</span>
+      {{ row.player }}
+    </div>
+  {% endfor %}
+</div>

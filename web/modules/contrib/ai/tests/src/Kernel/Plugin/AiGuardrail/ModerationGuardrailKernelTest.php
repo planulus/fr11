@@ -11,7 +11,10 @@ use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\TextToImage\TextToImageInput;
 use Drupal\ai_test\Entity\AIMockProviderResult;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\Yaml\Yaml;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the Moderation guardrail end-to-end with the echoai provider.
@@ -19,6 +22,9 @@ use Symfony\Component\Yaml\Yaml;
  * @group ai
  * @covers \Drupal\ai\Plugin\AiGuardrail\ModerationGuardrail
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Plugin\AiGuardrail\ModerationGuardrail::class)]
+#[RunTestsInSeparateProcesses]
 class ModerationGuardrailKernelTest extends KernelTestBase {
 
   /**

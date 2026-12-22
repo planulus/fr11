@@ -5,6 +5,7 @@ namespace Drupal\gin;
 use Drupal\Core\Ajax\AjaxHelperTrait;
 use Drupal\Core\DependencyInjection\ClassResolverInterface;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Element;
@@ -84,6 +85,14 @@ class GinContentFormHelper implements ContainerInjectionInterface {
       return FALSE;
     }
 
+    // A rebuild of the same form, such as a confirmation step, can come
+    // without actions. Drop the actions kept from the previous build: their
+    // #groups still point at the form groups that the rebuild cleared.
+    $form_actions = _gin_form_actions();
+    if (($form_actions['#gin_form_id'] ?? NULL) === $form_id) {
+      _gin_form_actions([]);
+    }
+
     // Save form types and behaviors.
     $use_sticky_action_buttons = $this->stickyActionButtons($form, $form_state, $form_id);
     $is_content_form = $this->isContentForm($form, $form_state, $form_id);
@@ -156,7 +165,7 @@ class GinContentFormHelper implements ContainerInjectionInterface {
 
       // Helper item to move focus to sticky header.
       $form['gin_move_focus_to_sticky_bar'] = [
-        '#markup' => '<a href="#" class="visually-hidden" role="button" gin-move-focus-to-sticky-bar>Moves focus to sticky header actions</a>',
+        '#markup' => '<a href="#" class="visually-hidden" role="button" gin-move-focus-to-sticky-bar>' . $this->t('Moves focus to sticky header actions') . '</a>',
         '#weight' => 999,
       ];
 
@@ -263,6 +272,16 @@ class GinContentFormHelper implements ContainerInjectionInterface {
       return $form;
     }
 
+    // Hide the sidebar and its toggle when nothing visible ends up in it,
+    // e.g. forms added via hook_gin_content_form_routes() or users without
+    // access to any of the sidebar fields.
+    if (isset($form['advanced']) && !self::sidebarHasVisibleContent($form)) {
+      $form['#gin_sidebar_empty'] = TRUE;
+      $form['advanced']['#access'] = FALSE;
+      $form['gin_sidebar']['#access'] = FALSE;
+      unset($form['gin_sticky_actions']['gin_sidebar_toggle'], $form['gin_sidebar_overlay']);
+    }
+
     // Allowlist for visible actions.
     $includes = ['save', 'submit', 'preview'];
 
@@ -312,10 +331,54 @@ class GinContentFormHelper implements ContainerInjectionInterface {
       unset($form['gin_sticky_actions']['more_actions']);
     }
 
+    if (isset($form['gin_sticky_actions'])) {
+      $form['gin_sticky_actions']['#gin_form_id'] = $form['#form_id'];
+    }
     _gin_form_actions($form['gin_sticky_actions'] ?? NULL);
     unset($form['gin_sticky_actions']);
 
     return $form;
+  }
+
+  /**
+   * Checks whether the content form sidebar has any visible content.
+   *
+   * Elements are placed into the sidebar with #group, either directly into
+   * 'advanced' or via groups nested in it (e.g. 'meta' or
+   * 'revision_information'). Gin's own wrappers don't count as content.
+   *
+   * @param array $form
+   *   The built form.
+   *
+   * @return bool
+   *   TRUE if at least one visible element is rendered in the sidebar.
+   */
+  protected static function sidebarHasVisibleContent(array $form): bool {
+    $wrappers = ['meta', 'revision_information'];
+    foreach (Element::children($form) as $key) {
+      if ($key === 'advanced' || $key === 'gin_sidebar') {
+        continue;
+      }
+      $element = $form[$key];
+      if (!is_array($element) || !Element::isVisibleElement($element)) {
+        continue;
+      }
+      // Follow the #group chain to see whether it ends in the sidebar.
+      $group = $element['#group'] ?? NULL;
+      $depth = 0;
+      while ($group && $group !== 'advanced' && $depth++ < 10) {
+        $group = $form[$group]['#group'] ?? NULL;
+      }
+      if ($group !== 'advanced') {
+        continue;
+      }
+      // Wrappers only count if they have visible children of their own.
+      if (in_array($key, $wrappers, TRUE) && !Element::getVisibleChildren($element)) {
+        continue;
+      }
+      return TRUE;
+    }
+    return FALSE;
   }
 
   /**
@@ -355,6 +418,7 @@ class GinContentFormHelper implements ContainerInjectionInterface {
       strpos($form_id, '_preview_form') !== FALSE ||
       strpos($form_id, '_delete_form') !== FALSE ||
       strpos($form_id, '_confirm_form') !== FALSE ||
+      str_ends_with($form_id, '_confirm') ||
       strpos($form_id, 'views_ui_add_') !== FALSE ||
       strpos($form_id, 'views_ui_config_') !== FALSE ||
       strpos($form_id, 'views_ui_edit_') !== FALSE ||
@@ -435,6 +499,13 @@ class GinContentFormHelper implements ContainerInjectionInterface {
       ($route_name === 'entity.group_relationship.create_form' && substr($this->routeMatch->getParameter('plugin_id'), 0, 11) === "group_node:")
     ) {
       $is_content_form = TRUE;
+    }
+
+    // On a content form route, only the entity form is the content form, not
+    // other forms on the page, e.g. a block form.
+    // @see https://www.drupal.org/project/gin/issues/3546700
+    if ($is_content_form && $form_state && !$form_state->getFormObject() instanceof EntityFormInterface) {
+      return FALSE;
     }
 
     return $is_content_form;

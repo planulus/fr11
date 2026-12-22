@@ -20,11 +20,14 @@ class ReRankOutput implements OutputInterface {
    *   The ID of the request.
    * @param array $meta
    *   Additional metadata about the response.
+   * @param mixed $rawOutput
+   *   The response of the provider as it came, before normalizing.
    */
   public function __construct(
     public readonly array $results,
     public readonly string $id,
     public readonly array $meta,
+    public readonly mixed $rawOutput = NULL,
   ) {
   }
 
@@ -36,10 +39,15 @@ class ReRankOutput implements OutputInterface {
   }
 
   /**
-   * {@inheritdoc}
+   * Gets the response of the provider as it came.
+   *
+   * Providers that do not pass the raw response get the results, as before.
+   *
+   * @return mixed
+   *   The raw output, or the results.
    */
   public function getRawOutput() {
-    return $this->results;
+    return $this->rawOutput ?? $this->results;
   }
 
   /**

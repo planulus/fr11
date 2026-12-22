@@ -3,7 +3,6 @@
 namespace Drupal\entity\Controller;
 
 use Drupal\Component\Utility\Xss;
-use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Datetime\DateFormatterInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
@@ -159,9 +158,9 @@ class RevisionOverviewController extends ControllerBase {
    * {@inheritdoc}
    */
   protected function hasRevertRevisionAccess(EntityInterface $entity) {
-    return AccessResult::allowedIfHasPermission($this->currentUser(), "revert all {$entity->getEntityTypeId()} revisions")->orIf(
-      AccessResult::allowedIfHasPermission($this->currentUser(), "revert {$entity->bundle()} {$entity->getEntityTypeId()} revisions")
-    );
+    $account = $this->currentUser();
+    return $account->hasPermission("revert all {$entity->getEntityTypeId()} revisions")
+      || $account->hasPermission("revert {$entity->bundle()} {$entity->getEntityTypeId()} revisions");
   }
 
 }

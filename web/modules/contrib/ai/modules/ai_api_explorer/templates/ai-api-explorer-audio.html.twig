@@ -1,0 +1,42 @@
+{#
+/**
+ * @file
+ * An audio player with a waveform, speed and download.
+ *
+ * Available variables:
+ * - id: The element ID.
+ * - url: The audio URL.
+ * - mime: The MIME type.
+ * - filename: The file name for downloads.
+ * - label: What the audio is, for the play button.
+ * - playable: Whether browsers can play the format.
+ *
+ * @ingroup themeable
+ */
+#}
+{% if playable %}
+  <div class="aie-player" id="{{ id }}" data-aie-player>
+    <button type="button" class="aie-player__play" data-aie-play aria-label="{{ 'Play @label'|t({'@label': label}) }}" data-label-play="{{ 'Play @label'|t({'@label': label}) }}" data-label-pause="{{ 'Pause @label'|t({'@label': label}) }}">
+      <span class="aie-player__icon-play">{{ icon('ai_api_explorer', 'play', {size: 18}) }}</span>
+      <span class="aie-player__icon-pause" hidden>{{ icon('ai_api_explorer', 'pause', {size: 18}) }}</span>
+    </button>
+    <div class="aie-player__wave">
+      <canvas data-aie-wave aria-hidden="true"></canvas>
+      <input type="range" min="0" max="1000" value="0" step="1" data-aie-seek aria-label="{{ 'Seek in @label'|t({'@label': label}) }}">
+    </div>
+    <p class="aie-player__note" data-aie-player-error data-message="{{ 'The audio could not be played.'|t }}" role="status" hidden></p>
+    <span class="aie-player__time" data-aie-time>0:00</span>
+    <button type="button" class="aie-player__rate" data-aie-rate aria-label="{{ 'Playback speed @rate'|t({'@rate': '1×'}) }}">1×</button>
+    <a class="aie-icon-btn" href="{{ url }}" download="{{ filename }}" aria-label="{{ 'Download @file'|t({'@file': filename}) }}" title="{{ 'Download'|t }}">{{ icon('ai_api_explorer', 'download', {size: 15}) }}</a>
+    {# The script loads the file once for the waveform and the player. #}
+    <audio preload="none" src="{{ url }}" data-aie-audio>
+      <source src="{{ url }}" type="{{ mime }}">
+    </audio>
+  </div>
+{% else %}
+  <div class="aie-player aie-player--unplayable" id="{{ id }}">
+    <span class="aie-player__play" aria-hidden="true">{{ icon('ai_api_explorer', 'audio', {size: 18}) }}</span>
+    <p class="aie-player__note">{{ 'Browsers cannot play @mime audio. Download the file to listen to it.'|t({'@mime': mime}) }}</p>
+    <a class="aie-btn aie-btn--sm" href="{{ url }}" download="{{ filename }}">{{ icon('ai_api_explorer', 'download', {size: 15}) }}<span>{{ 'Download'|t }}</span></a>
+  </div>
+{% endif %}

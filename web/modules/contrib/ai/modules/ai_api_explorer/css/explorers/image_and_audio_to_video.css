@@ -1,0 +1,124 @@
+/**
+ * @file
+ * Styles of the image and audio to video explorer.
+ */
+
+/* What the video will be, before running. */
+.aie-image-and-audio-to-video__out {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--aie-layer2);
+  font-size: 13px;
+}
+
+.aie-image-and-audio-to-video__out-line {
+  margin: 0;
+}
+
+/* On layer 2, where Gin's dark muted text is below 4.5:1. */
+.aie-image-and-audio-to-video__out-line span {
+  display: inline-block;
+  min-width: 56px;
+  color: var(--aie-muted-strong);
+}
+
+.aie-image-and-audio-to-video__out-line b {
+  color: var(--aie-title);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The hint is shared, see explorer-ui.css. */
+
+/* A run: the video next to what it was made from. What it was made from
+   goes below the video when the audio player has no room next to it, as
+   with a wide video on a narrow card. */
+.aie-image-and-audio-to-video__run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.aie-image-and-audio-to-video__videos {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* What it was made from: the image and a player of the audio. The basis is
+   the width the controls of the shared audio player need, about 330px with
+   the widest speed (1.25×). */
+.aie-image-and-audio-to-video__inputs {
+  display: flex;
+  flex: 1 1 340px;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.aie-image-and-audio-to-video__input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--aie-muted);
+  font-size: 12.5px;
+}
+
+.aie-image-and-audio-to-video__input--image .aie-image {
+  width: 100%;
+  max-width: 240px;
+  margin: 0;
+}
+
+.aie-image-and-audio-to-video__input .aie-player {
+  flex: 1;
+  min-width: 0;
+}
+
+.aie-image-and-audio-to-video__icon {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--aie-muted);
+  border-radius: 8px;
+  background: var(--aie-layer2);
+  object-fit: cover;
+  place-items: center;
+}
+
+.aie-image-and-audio-to-video__input-text {
+  min-width: 0;
+}
+
+.aie-image-and-audio-to-video__input-text b,
+.aie-image-and-audio-to-video__input-text span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aie-image-and-audio-to-video__input-text b {
+  color: var(--aie-title);
+  font-weight: 600;
+}
+
+@container (max-width: 640px) {
+  .aie-image-and-audio-to-video__run {
+    gap: 12px;
+  }
+
+  .aie-image-and-audio-to-video__videos,
+  .aie-image-and-audio-to-video__inputs {
+    flex-basis: 100%;
+  }
+}

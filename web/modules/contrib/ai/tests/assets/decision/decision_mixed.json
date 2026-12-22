@@ -1,0 +1,38 @@
+{
+  "model": "decision-test-model",
+  "answers": {
+    "refund": {
+      "type": "noul",
+      "noul": 0.93
+    },
+    "team": {
+      "type": "choice",
+      "choice": "billing",
+      "probabilities": {
+        "billing": 0.88,
+        "support": 0.09,
+        "sales": 0.03
+      },
+      "confidence": 0.86
+    },
+    "urgency": {
+      "type": "score",
+      "score": 1.35,
+      "legend": {
+        "0": "Low",
+        "1": "Medium",
+        "2": "High"
+      },
+      "probabilities": {
+        "0": 0.1,
+        "1": 0.45,
+        "2": 0.45
+      },
+      "confidence": 0.41
+    }
+  },
+  "usage": {
+    "input_tokens": 312,
+    "output_tokens": 48
+  }
+}

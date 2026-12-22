@@ -459,7 +459,127 @@ class DropAiProvider extends AiProviderClientBase implements ChatInterface {
 
 Finally you will need to define some API defaults, which reflect the parameters that your provider supports — for example the temperature, or topN, that most AI providers have. But you need to follow the documentation of the AI service, you are building the provider for. [Here](https://git.drupalcode.org/project/ai/-/tree/1.0.x/docs/examples/dropai_provider/definitions/api_defaults.yml) you can check the example for this.
 
+#### Select options
+A configuration value can be limited to a set of allowed values with `constraints.options`, which renders as a select element and is validated against those values. The options can be given in two formats:
+
+- A list, where each value is both the stored value and the label shown to the editor:
+
+```yaml
+voice:
+  label: 'Voice'
+  type: 'string'
+  default: 'alloy'
+  constraints:
+    options:
+      - alloy
+      - ash
+```
+
+- A keyed array, where the keys are the stored values and the values are the labels. Use this when the API expects an opaque ID, so the stored value does not change when the label changes:
+
+```php
+$configuration['voice']['constraints']['options'] = [
+  'edmund_32' => 'Edmund (British, warm)',
+  'nova_07' => 'Nova (American, bright)',
+];
+```
+
+The `default` value must be one of the stored values (the keys, for a keyed array).
+
 After all of this, you will be able to see your newly implemented provider in the AI Explorer of the AI module and use it like other providers.
+
+### Step 4: Implement Streaming Support (Optional)
+
+If your provider supports streaming, you should implement the `ChatInterface` but instead of returning a simple `ChatOutput`, you return one that contains a `StreamedChatMessageIteratorInterface`.
+
+From version 1.2.x onwards, you should use the `doIterate()` method in your iterator class to implement the streaming logic. The older `getIterator()` method is deprecated and should not be used for implementing logic anymore.
+
+#### Creating the Iterator
+
+You should create an iterator class that extends `StreamedChatMessageIterator`.
+
+```php
+<?php
+
+namespace Drupal\dropai_provider\OperationType\Chat;
+
+use Drupal\ai\OperationType\Chat\StreamedChatMessageIterator;
+
+/**
+ * DropAI Streamed Chat Message Iterator.
+ */
+class DropAiStreamedChatMessageIterator extends StreamedChatMessageIterator {
+
+  /**
+   * {@inheritdoc}
+   */
+  public function doIterate(): \Generator {
+    foreach ($this->iterator->getIterator() as $data) {
+      // Logic to parse the chunk and create a message.
+      $message = $this->createStreamedChatMessage(
+        'assistant',
+        $data['content'] ?? '',
+        $data['metadata'] ?? [],
+        $data['tool_calls'] ?? NULL,
+        $data,
+      );
+      yield $message;
+    }
+  }
+
+}
+```
+
+#### Using helper for OpenAI compatible providers
+
+If your provider is OpenAI compatible and you don't need any custom logic for parsing the stream, you can use the `OpenAiTypeStreamedChatMessageIterator` directly.
+
+```php
+use Drupal\ai\OperationType\Chat\OpenAiTypeStreamedChatMessageIterator;
+
+// In your chat() method:
+return new ChatOutput(new OpenAiTypeStreamedChatMessageIterator($response), $response, []);
+```
+
+#### Declaring streaming support
+
+Streaming is only routed to your iterator if your provider declares the `StreamChatOutput` capability. `AiProviderClientBase::getSupportedCapabilities()` returns an empty array by default, so without this override the streaming branch in your `chat()` method is never reached, even if you implement the check for it.
+
+```php
+  /**
+   * {@inheritdoc}
+   */
+  public function getSupportedCapabilities(): array {
+    return [
+      AiProviderCapability::StreamChatOutput,
+    ];
+  }
+```
+
+#### Updating the chat() method for streaming
+
+In your provider class, you should check for the `stream` parameter in the input and return a `ChatOutput` with the iterator if it's set.
+
+```php
+  /**
+   * {@inheritdoc}
+   */
+  public function chat(array|string|ChatInput $input, string $model_id, array $tags = []): ChatOutput {
+    $this->loadClient();
+
+    // ... handle input ...
+
+    if ($input instanceof ChatInput && $input->isStreamedOutput()) {
+      $response = $this->client->model($model_id)->generateStream($input);
+      $iterator = new DropAiStreamedChatMessageIterator($response);
+      return new ChatOutput($iterator, $response, []);
+    }
+
+    $response = $this->client->model($model_id)->generate($input);
+    $message = new ChatMessage('assistant', $response);
+    return new ChatOutput($message, $response, []);
+  }
+```
 
 ### Reporting token usage
 If your provider's API reports token usage, set it on the `ChatOutput` object returned by `chat()` using `setTokenUsage()`, passing a `Drupal\ai\Dto\TokenUsageDto`. See [Token usage](call_chat.md#token-usage) for the full property reference.

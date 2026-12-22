@@ -1,0 +1,8 @@
+ai_json_schema_test.form:
+  path: '/ai-json-schema-test'
+  defaults:
+    _form: '\Drupal\ai_json_schema_test\Form\SchemaForm'
+    _title: 'JSON schema field'
+  requirements:
+    # A test form without side effects; the generator route checks access.
+    _access: 'TRUE'

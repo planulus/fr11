@@ -9,6 +9,11 @@ use Drupal\search_api\Query\Query;
 use Drupal\search_api\Query\QueryInterface;
 use Drupal\ai\AiVdbProviderInterface;
 use Drupal\ai_search\Plugin\search_api\backend\SearchApiAiSearchBackend;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests the isolated methods of the AI Search backend plugin.
@@ -16,6 +21,13 @@ use Drupal\ai_search\Plugin\search_api\backend\SearchApiAiSearchBackend;
  * @coversDefaultClass \Drupal\ai_search\Plugin\search_api\backend\SearchApiAiSearchBackend
  * @group ai_search
  */
+#[Group('ai_search')]
+#[CoversMethod(\Drupal\ai_search\Plugin\search_api\backend\SearchApiAiSearchBackend::class, 'getSearchVectorInput')]
+#[CoversMethod(\Drupal\ai_search\Plugin\search_api\backend\SearchApiAiSearchBackend::class, 'doSearchWithIteration')]
+#[RunTestsInSeparateProcesses]
+#[CoversMethod(\Drupal\ai_search\Plugin\search_api\backend\SearchApiAiSearchBackend::class, 'removeUnsupportedAccessConditions')]
+#[CoversMethod(\Drupal\ai_search\Plugin\search_api\backend\SearchApiAiSearchBackend::class, 'getRoleAccessFieldIds')]
+#[AllowMockObjectsWithoutExpectations]
 class SearchApiAiSearchBackendTest extends UnitTestCase {
 
   /**
@@ -41,7 +53,6 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
     $reflection = new \ReflectionClass(SearchApiAiSearchBackend::class);
     $this->backend = $reflection->newInstanceWithoutConstructor();
     $this->getSearchVectorInputMethod = $reflection->getMethod('getSearchVectorInput');
-    $this->getSearchVectorInputMethod->setAccessible(TRUE);
   }
 
   /**
@@ -61,7 +72,6 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
    */
   private function setVdbClient(AiVdbProviderInterface $vdb_client): void {
     $property = new \ReflectionProperty(SearchApiAiSearchBackend::class, 'vdbClient');
-    $property->setAccessible(TRUE);
     $property->setValue($this->backend, $vdb_client);
   }
 
@@ -78,7 +88,6 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
     array $excluded_entity_ids = [],
   ): array {
     $method = new \ReflectionMethod(SearchApiAiSearchBackend::class, 'doSearchWithIteration');
-    $method->setAccessible(TRUE);
     $args = [
       $query, $params, $bypass_access, FALSE, FALSE, &$results,
       $start_limit, $start_offset, 0, $excluded_entity_ids,
@@ -91,6 +100,7 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
    *
    * @covers ::getSearchVectorInput
    */
+  #[Test]
   public function testVectorInputViaParamsBypassesGeneration(): void {
     $expected_vector = [0.1, 0.2, 0.3];
     $params = ['vector_input' => $expected_vector];
@@ -110,6 +120,7 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
    *
    * @covers ::getSearchVectorInput
    */
+  #[Test]
   public function testVectorInputViaQueryOptionBypassesGeneration(): void {
     $expected_vector = [0.4, 0.5, 0.6];
     $params = [];
@@ -132,6 +143,7 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
    *
    * @covers ::getSearchVectorInput
    */
+  #[Test]
   public function testVectorInputReturnsEmptyWhenNoKeysProvided(): void {
     $params = [];
 
@@ -162,6 +174,7 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
    *
    * @covers ::doSearchWithIteration
    */
+  #[Test]
   public function testBypassAccessAdvancesOffsetWithoutDoublingBatchSize(): void {
     $start_limit = 2;
     $start_offset = 0;
@@ -235,6 +248,7 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
    *
    * @covers ::doSearchWithIteration
    */
+  #[Test]
   public function testAccessCheckSearchDoublesBatchAndAdvancesOffset(): void {
     $start_limit = 2;
     $start_offset = 0;
@@ -296,6 +310,7 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
    *
    * @covers ::doSearchWithIteration
    */
+  #[Test]
   public function testZeroMaxAccessRetriesStopsAfterFirstFetch(): void {
     $start_limit = 5;
 
@@ -320,7 +335,6 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
 
     // Simulate what ::search() does when the query option is explicitly 0.
     $max_access_retries_property = new \ReflectionProperty(SearchApiAiSearchBackend::class, 'maxAccessRetries');
-    $max_access_retries_property->setAccessible(TRUE);
     $max_access_retries_property->setValue($this->backend, 0);
 
     $query = $this->mockQueryWithoutVectorInput();
@@ -340,8 +354,9 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
    *
    * @covers ::removeUnsupportedAccessConditions
    */
+  #[Test]
   public function testUnsupportedAccessConditionsAreRemoved(): void {
-    $index = $this->createMock(IndexInterface::class);
+    $index = $this->createStub(IndexInterface::class);
     $index->method('id')->willReturn('test_index');
     $index->method('status')->willReturn(TRUE);
     $query = new Query($index);
@@ -375,6 +390,7 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
    *
    * @covers ::getRoleAccessFieldIds
    */
+  #[Test]
   public function testGetRoleAccessFieldIds(): void {
     $build_field = function (?string $datasource_id, string $property_path): FieldInterface {
       $field = $this->createMock(FieldInterface::class);
@@ -382,7 +398,7 @@ class SearchApiAiSearchBackendTest extends UnitTestCase {
       $field->method('getPropertyPath')->willReturn($property_path);
       return $field;
     };
-    $index = $this->createMock(IndexInterface::class);
+    $index = $this->createStub(IndexInterface::class);
     $index->method('getFields')->willReturn([
       'renamed_role_access' => $build_field(NULL, 'search_api_role_access'),
       'title' => $build_field('entity:node', 'title'),

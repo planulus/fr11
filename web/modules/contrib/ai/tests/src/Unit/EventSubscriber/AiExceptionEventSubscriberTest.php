@@ -15,6 +15,8 @@ use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientExceptionInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests AiExceptionEventSubscriber.
@@ -22,6 +24,8 @@ use Psr\Http\Client\ClientExceptionInterface;
  * @group ai
  * @covers \Drupal\ai\EventSubscriber\AiExceptionEventSubscriber
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\EventSubscriber\AiExceptionEventSubscriber::class)]
 class AiExceptionEventSubscriberTest extends TestCase {
 
   /**

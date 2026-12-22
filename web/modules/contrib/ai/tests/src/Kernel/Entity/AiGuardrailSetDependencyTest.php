@@ -6,6 +6,9 @@ namespace Drupal\Tests\ai\Kernel\Entity;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\Entity\AiGuardrailSet;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests dependency calculation for guardrail set config entities.
@@ -13,6 +16,9 @@ use Drupal\ai\Entity\AiGuardrailSet;
  * @group ai
  * @covers \Drupal\ai\Entity\AiGuardrailSet::calculateDependencies
  */
+#[Group('ai')]
+#[CoversMethod(\Drupal\ai\Entity\AiGuardrailSet::class, 'calculateDependencies')]
+#[RunTestsInSeparateProcesses]
 final class AiGuardrailSetDependencyTest extends KernelTestBase {
 
   /**

@@ -40,7 +40,6 @@ class TestVectorTable extends VectorTable {
     // we use reflection to call it on the current object instance ($this).
     $reflectionClass = new \ReflectionClass(VectorTable::class);
     $normalizeMethod = $reflectionClass->getMethod('normalize');
-    $normalizeMethod->setAccessible(true);
     $normalizedVector = $normalizeMethod->invoke($this, $vector);
 
     // We can now use this object's properties and methods directly.

@@ -71,7 +71,7 @@ class AutomatorPluginBase extends FunctionCallBase implements StructuredExecutab
   /**
    * {@inheritdoc}
    */
-  public function execute() {
+  public function execute(?object $object = NULL) {
     // Load the automator tool.
     try {
       /** @var \Drupal\ai_automators\Entity\AutomatorsTool $tool */

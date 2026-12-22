@@ -4,12 +4,16 @@ namespace Drupal\Tests\ai\Functional\Controller;
 
 use Drupal\ai\AiToolsLibraryState;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the tools library controller.
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 class ToolsLibraryTest extends BrowserTestBase {
 
   /**

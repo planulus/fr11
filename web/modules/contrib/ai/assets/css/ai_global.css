@@ -272,22 +272,22 @@ select.ai-select--wide {
 }
 
 .ai-pill.light {
-  color: var(--gin-status-text, white);
+  color: var(--gin-status-text, #000);
   background: var(--gin-status-bg, var(--color-gray-400));
 }
 
 .ai-pill.success {
-  color: var(--gin-status-success-text, var(--messages-fg-color));
+  color: var(--gin-status-success-text, #000);
   background-color: var(--gin-status-success-bg, var(--messages--status-color));
 }
 
 .ai-pill.danger {
-  color: var(--gin-status-danger-text, var(--messages-fg-color));
+  color: var(--gin-status-danger-text, #000);
   background: var(--gin-status-danger-bg, var(--messages--error-color));
 }
 
 .ai-pill.warning {
-  color: var(--gin-status-warning-text, var(--messages-fg-color));
+  color: var(--gin-status-warning-text, #000);
   background: var(--gin-status-warning-bg, var(--messages--warning-color));
 }
 

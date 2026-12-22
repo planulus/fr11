@@ -1,0 +1,24 @@
+ai_api_explorer:
+  label: "AI API Explorer"
+  description: "Icons of the AI API Explorers, from Lucide."
+  links:
+    - https://lucide.dev
+  version: 1.73.0
+  license:
+    name: ISC
+    url: https://github.com/lucide-icons/lucide/blob/main/LICENSE
+    gpl-compatible: true
+  extractor: svg
+  config:
+    sources:
+      - icons/*.svg
+  settings:
+    size:
+      title: "Size"
+      description: "The width and height in pixels."
+      type: "integer"
+      default: 16
+  # The stroke and fill come from the aie-icon class, so the file's own
+  # attributes are not used.
+  template: >-
+    <svg class="aie-icon" width="{{ size|default(16) }}" height="{{ size|default(16) }}" viewBox="0 0 24 24" aria-hidden="true">{{ content }}</svg>

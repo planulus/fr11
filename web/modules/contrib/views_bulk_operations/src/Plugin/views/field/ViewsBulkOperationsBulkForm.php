@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\views_bulk_operations\Plugin\views\field;
 
+use Drupal\Core\Access\CsrfTokenGenerator;
 use Drupal\Core\Cache\CacheableDependencyInterface;
 use Drupal\Core\Cache\UncacheableDependencyTrait;
 use Drupal\Core\DependencyInjection\DependencySerializationTrait;
@@ -98,6 +99,7 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
     protected readonly PrivateTempStoreFactory $tempStoreFactory,
     protected readonly AccountInterface $currentUser,
     protected readonly RequestStack $requestStack,
+    protected readonly CsrfTokenGenerator $csrfToken,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
   }
@@ -115,7 +117,8 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
       $container->get('views_bulk_operations.processor'),
       $container->get('tempstore.private'),
       $container->get('current_user'),
-      $container->get('request_stack')
+      $container->get('request_stack'),
+      $container->get(CsrfTokenGenerator::class)
     );
   }
 
@@ -130,8 +133,14 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
       return;
     }
 
-    // Set this property to always have the total rows information.
-    $this->view->get_total_rows = TRUE;
+    // Set this property to always have the total rows information, unless
+    // the "select all results" checkbox is configured to never be shown, in
+    // which case the total row count is never needed and can be skipped to
+    // avoid the cost of a potentially expensive count query. See
+    // https://www.drupal.org/node/3244368.
+    if ($this->options['show_select_all'] !== 'always_hide') {
+      $this->view->get_total_rows = TRUE;
+    }
 
     // Initialize VBO View Data object.
     $this->viewData->init($view, $display, $this->options['relationship']);
@@ -160,31 +169,27 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
    * query has been built. Also, no point doing this on the view
    * admin page.
    *
-   * @param array|null $view_entity_data
-   *   See ViewsBulkOperationsViewDataInterface::getViewEntityData().
+   * The tempstore is only written when data needed before submission
+   * changes, as every write competes for a lock shared by all VBO views of
+   * the user. The remaining data is persisted by the submit handler.
    */
-  private function updateTempstoreData(?array $view_entity_data = NULL): void {
+  private function updateTempstoreData(): void {
     // Initialize tempstore object and get data if available.
     $this->tempStoreData = $this->getTempstoreData($this->view->id(), $this->view->current_display);
 
     // Parameters subject to change (either by an admin or user action).
     $this->viewData->init($this->view, $this->displayHandler, $this->options['relationship']);
     $variable = [
-      'batch' => $this->options['batch'],
-      'batch_size' => $this->options['batch'] ? $this->options['batch_size'] : 0,
-      'total_results' => $this->viewData->getTotalResults($this->options['clear_on_exposed']),
+      // Only run the (potentially expensive) total results count query when
+      // the "select all results" checkbox can actually be shown, since it's
+      // the only thing that needs the total across all pages.
+      'total_results' => $this->options['show_select_all'] !== 'always_hide'
+        ? $this->viewData->getTotalResults($this->options['clear_on_exposed'])
+        : 0,
       'relationship_id' => $this->options['relationship'],
       'arguments' => $this->view->args,
       'exposed_input' => $this->getExposedInput(),
     ];
-
-    // Add bulk form keys when the form is displayed.
-    if ($view_entity_data !== NULL) {
-      $variable['bulk_form_keys'] = [];
-      foreach ($view_entity_data as $row_index => $item) {
-        $variable['bulk_form_keys'][$row_index] = $item[0];
-      }
-    }
 
     // Set redirect URL taking destination into account.
     $request = $this->requestStack->getCurrentRequest();
@@ -195,36 +200,29 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
       if (\strpos($destination, '/') !== 0) {
         $destination = '/' . $destination;
       }
-      $variable['redirect_url'] = Url::fromUserInput($destination, []);
+      $redirect_url = Url::fromUserInput($destination, []);
     }
     else {
-      $variable['redirect_url'] = Url::createFromRequest(clone $this->requestStack->getCurrentRequest());
+      $redirect_url = Url::createFromRequest(clone $this->requestStack->getCurrentRequest());
     }
 
     // Set exposed filters values to be kept after action execution.
-    $query = $variable['redirect_url']->getOption('query');
+    $query = $redirect_url->getOption('query');
     if ($query === NULL) {
       $query = [];
     }
     $query += $variable['exposed_input'];
-    $variable['redirect_url']->setOption('query', $query);
+    $redirect_url->setOption('query', $query);
 
     // Create tempstore data object if it doesn't exist.
     if (!\is_array($this->tempStoreData)) {
-      $this->tempStoreData = [];
-
-      // Add initial values.
-      $this->tempStoreData += [
+      $this->tempStoreData = [
         'view_id' => $this->view->id(),
         'display_id' => $this->view->current_display,
         'list' => [],
         'exclude_mode' => FALSE,
-      ];
-
-      // Add variable parameters.
-      $this->tempStoreData += $variable;
-
-      $this->setTempstoreData($this->tempStoreData);
+      ] + $variable;
+      $update = TRUE;
     }
 
     // Update some of the tempstore data parameters if required.
@@ -241,13 +239,9 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
 
       foreach ($clear_triggers as $trigger) {
         if ($variable[$trigger] !== $this->tempStoreData[$trigger]) {
-          $this->tempStoreData[$trigger] = $variable[$trigger];
           $this->tempStoreData['list'] = [];
           $this->tempStoreData['exclude_mode'] = FALSE;
-          continue;
         }
-        unset($variable[$trigger]);
-        $update = TRUE;
       }
 
       foreach ($variable as $param => $value) {
@@ -256,12 +250,15 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
           $this->tempStoreData[$param] = $value;
         }
       }
-
-      if ($update) {
-        $this->setTempstoreData($this->tempStoreData);
-      }
     }
 
+    if ($update) {
+      $this->setTempstoreData($this->tempStoreData);
+    }
+
+    $this->tempStoreData['batch'] = $this->options['batch'];
+    $this->tempStoreData['batch_size'] = $this->options['batch'] ? $this->options['batch_size'] : 0;
+    $this->tempStoreData['redirect_url'] = $redirect_url;
   }
 
   /**
@@ -389,23 +386,16 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
 
     // Update and fetch tempstore data to be available from this point
     // as it's needed for proper functioning of further logic.
-    // Update tempstore data with bulk form keys only when the form is
-    // displayed, but not when the form is being built before submission
-    // (data is subject to change - new entities added or deleted after
-    // the form display). TODO: consider using $form_state->set() instead.
-    if (!\array_key_exists('op', $form_state->getUserInput())) {
-      $this->updateTempstoreData($entity_data);
-    }
-    else {
-      $this->updateTempstoreData();
-    }
+    $this->updateTempstoreData();
 
     $form[$this->options['id']]['#tree'] = TRUE;
 
     // Render checkboxes for all rows.
     $page_selected = [];
+    $bulk_form_keys = [];
     foreach ($entity_data as $row_index => $entity_data_item) {
       [$bulk_form_key, $entity_label] = $entity_data_item;
+      $bulk_form_keys[] = $bulk_form_key;
       $checked = \array_key_exists($bulk_form_key, $this->tempStoreData['list']);
       if ($this->tempStoreData['exclude_mode']) {
         $checked = !$checked;
@@ -423,6 +413,13 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
         '#attributes' => ['class' => ['js-vbo-checkbox']],
       ];
     }
+
+    // The submit handler reconciles the selection with the rows the user
+    // saw, which may differ from the rebuilt view if the results changed.
+    $form[$this->options['id'] . '_keys'] = [
+      '#type' => 'hidden',
+      '#value' => \implode(',', $bulk_form_keys),
+    ];
 
     // Ensure a consistent container for filters/operations
     // in the view header.
@@ -491,6 +488,10 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
     // Optionally show a details element with a list of the selected items.
     if ($this->shouldShowMultipageSelectionBox()) {
       $count = !$this->tempStoreData['exclude_mode'] ? \count($this->tempStoreData['list']) : $this->tempStoreData['total_results'] - \count($this->tempStoreData['list']);
+      $ajax_url = Url::fromRoute('views_bulk_operations.update_selection', [
+        'view_id' => $this->tempStoreData['view_id'],
+        'display_id' => $this->tempStoreData['display_id'],
+      ])->toString(TRUE);
       $form['header'][$this->options['id']]['multipage'] = [
         '#type' => 'details',
         '#open' => FALSE,
@@ -499,13 +500,17 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
           'Selected @count items'
         ),
         '#attributes' => [
-          // Add view_id and display_id to be available for
-          // js multipage selector functionality.
+          // Add view_id, display_id and the selection update URL to be
+          // available for js multipage selector functionality.
           'data-view-id' => $this->tempStoreData['view_id'],
           'data-display-id' => $this->tempStoreData['display_id'],
+          'data-ajax-url' => $ajax_url->getGeneratedUrl(),
           'class' => ['vbo-multipage-selector'],
         ],
       ];
+      // Keep the token placeholder on the element, so it is still replaced
+      // when the form is served from the form cache.
+      $ajax_url->applyTo($form['header'][$this->options['id']]['multipage']);
       $form['#attached']['drupalSettings']['vbo_selected_count'][$this->tempStoreData['view_id']][$this->tempStoreData['display_id']] = $count;
 
       // Get selection info elements.
@@ -633,12 +638,17 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
     // Update exclude mode setting.
     $this->tempStoreData['exclude_mode'] = (bool) $form_state->getValue('select_all');
 
-    foreach ($this->tempStoreData['bulk_form_keys'] as $bulk_form_key) {
+    $bulk_form_keys = \explode(',', $form_state->getUserInput()[$this->options['id'] . '_keys'] ?? '');
+    foreach ($bulk_form_keys as $bulk_form_key) {
+      $list_item = $this->getListItem($bulk_form_key);
+      if ($list_item === NULL) {
+        continue;
+      }
       if (
         (\array_key_exists($bulk_form_key, $selected_keys) && !$this->tempStoreData['exclude_mode']) ||
         (!\array_key_exists($bulk_form_key, $selected_keys) && $this->tempStoreData['exclude_mode'])
       ) {
-        $this->tempStoreData['list'][$bulk_form_key] = $this->getListItem($bulk_form_key);
+        $this->tempStoreData['list'][$bulk_form_key] = $list_item;
       }
       else {
         unset($this->tempStoreData['list'][$bulk_form_key]);
@@ -646,20 +656,24 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
     }
 
     // Redirect to the next step.
-    if ($this->options['form_step'] && $this->isActionConfigurable($action)) {
-      $redirect_route = 'views_bulk_operations.execute_configurable';
-    }
-    elseif ($this->tempStoreData['confirm_route'] !== '') {
-      $redirect_route = $this->tempStoreData['confirm_route'];
-    }
-    else {
-      $redirect_route = 'views_bulk_operations.execute_batch';
-    }
-    $this->setTempstoreData($this->tempStoreData);
-    $form_state->setRedirect($redirect_route, [
+    $route_parameters = [
       'view_id' => $this->view->id(),
       'display_id' => $this->view->current_display,
-    ]);
+    ];
+    $execute_url = Url::fromRoute('views_bulk_operations.execute_batch', $route_parameters);
+    // Url::fromRoute() adds a token placeholder that redirects don't replace.
+    $this->tempStoreData['execute_url'] = $execute_url->setOption('query', ['token' => $this->csrfToken->get($execute_url->getInternalPath())]);
+    if ($this->options['form_step'] && $this->isActionConfigurable($action)) {
+      $redirect_url = Url::fromRoute('views_bulk_operations.execute_configurable', $route_parameters);
+    }
+    elseif ($this->tempStoreData['confirm_route'] !== '') {
+      $redirect_url = Url::fromRoute($this->tempStoreData['confirm_route'], $route_parameters);
+    }
+    else {
+      $redirect_url = $this->tempStoreData['execute_url'];
+    }
+    $this->setTempstoreData($this->tempStoreData);
+    $form_state->setRedirectUrl($redirect_url);
   }
 
   /**
@@ -671,8 +685,7 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
    *   The current state of the form.
    */
   public function clearSelection(array &$form, FormStateInterface $form_state): void {
-    $form_data = $this->getTempstoreData();
-    $form_state->setRedirectUrl($form_data['redirect_url']);
+    $form_state->setRedirectUrl($this->tempStoreData['redirect_url']);
     $this->deleteTempstoreData();
   }
 
@@ -706,10 +719,6 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
     }
 
     if (!(bool) $form_state->getValue('select_all')) {
-      // Update tempstore data to make sure we have also
-      // results selected in other requests and validate if
-      // anything is selected.
-      $this->tempStoreData = $this->getTempstoreData();
       $values = $form_state->getValue($this->options['id']) ?? [];
       $selected = \array_filter($values, static fn ($value) => $value !== 0);
       if (\count($this->tempStoreData['list']) === 0 && \count($selected) === 0) {
@@ -730,18 +739,6 @@ class ViewsBulkOperationsBulkForm extends FieldPluginBase implements CacheableDe
         $actionObject = $this->actionManager->createInstance($action_id);
         $actionObject->validateConfigurationForm($form_configuration, $form_state);
       }
-    }
-
-    // Update bulk form key list if the form has errors, as data might have
-    // changed before validation took place.
-    if (\count($form_state->getErrors()) !== 0) {
-      $bulk_form_keys = [];
-      foreach ($form[$this->options['id']] as $row_index => $element) {
-        if (\is_numeric($row_index) && \array_key_exists('#return_value', $element)) {
-          $bulk_form_keys[$row_index] = $element['#return_value'];
-        }
-      }
-      $this->updateTempstoreData($bulk_form_keys);
     }
   }
 

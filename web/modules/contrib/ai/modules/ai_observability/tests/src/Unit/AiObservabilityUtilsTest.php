@@ -9,17 +9,26 @@ use Drupal\ai_observability\AiObservabilityUtils;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\ChatOutput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * @coversDefaultClass \Drupal\ai_observability\AiObservabilityUtils
  *
  * @group ai_observability
  */
+#[Group('ai_observability')]
+#[CoversMethod(\Drupal\ai_observability\AiObservabilityUtils::class, 'aiInputToString')]
+#[CoversMethod(\Drupal\ai_observability\AiObservabilityUtils::class, 'aiOutputToString')]
+#[CoversMethod(\Drupal\ai_observability\AiObservabilityUtils::class, 'chatMessageToString')]
+#[CoversMethod(\Drupal\ai_observability\AiObservabilityUtils::class, 'summarizeAiPayloadData')]
 class AiObservabilityUtilsTest extends TestCase {
 
   /**
    * @covers ::aiInputToString
    */
+  #[Test]
   public function testAiInputToStringUsesStructuredPayload(): void {
     $input = new ChatInput([
       new ChatMessage('system', 'Hello'),
@@ -36,6 +45,7 @@ class AiObservabilityUtilsTest extends TestCase {
   /**
    * @covers ::aiInputToString
    */
+  #[Test]
   public function testAiInputToStringLegacyPath(): void {
     $input = new ChatInput([
       new ChatMessage('system', 'Hello'),
@@ -50,6 +60,7 @@ class AiObservabilityUtilsTest extends TestCase {
   /**
    * @covers ::aiOutputToString
    */
+  #[Test]
   public function testAiOutputToStringWithChatOutputAndChatMessage(): void {
     $message = new ChatMessage('user', 'Hello!');
     $output = new ChatOutput($message, ['id' => 'abc'], []);
@@ -64,6 +75,7 @@ class AiObservabilityUtilsTest extends TestCase {
   /**
    * @covers ::aiOutputToString
    */
+  #[Test]
   public function testAiOutputToStringLegacyChatOutput(): void {
     $message = new ChatMessage('user', 'Hello!');
     $output = new ChatOutput($message, ['id' => 'abc'], []);
@@ -76,6 +88,7 @@ class AiObservabilityUtilsTest extends TestCase {
   /**
    * @covers ::aiOutputToString
    */
+  #[Test]
   public function testAiOutputToStringWithUnsupportedOutput(): void {
     $output = new class () {};
     $result = AiObservabilityUtils::aiOutputToString($output);
@@ -85,6 +98,7 @@ class AiObservabilityUtilsTest extends TestCase {
   /**
    * @covers ::chatMessageToString
    */
+  #[Test]
   public function testChatMessageToStringWithFiles(): void {
     // Use a stub class with getFileName() method for file mocks.
     $fileStub1 = new class {
@@ -114,7 +128,7 @@ class AiObservabilityUtilsTest extends TestCase {
 
     };
 
-    $message = $this->createMock(ChatMessage::class);
+    $message = $this->createStub(ChatMessage::class);
     $message->method('getRole')->willReturn('assistant');
     $message->method('getText')->willReturn('Here are your files.');
     $message->method('getFiles')->willReturn([$fileStub1, $fileStub2]);
@@ -126,8 +140,9 @@ class AiObservabilityUtilsTest extends TestCase {
   /**
    * @covers ::chatMessageToString
    */
+  #[Test]
   public function testChatMessageToStringWithoutFiles(): void {
-    $message = $this->createMock(ChatMessage::class);
+    $message = $this->createStub(ChatMessage::class);
     $message->method('getRole')->willReturn('system');
     $message->method('getText')->willReturn('System message.');
     $message->method('getFiles')->willReturn([]);
@@ -139,6 +154,7 @@ class AiObservabilityUtilsTest extends TestCase {
   /**
    * @covers ::summarizeAiPayloadData
    */
+  #[Test]
   public function testSummarizeAiPayloadDataNoTruncation(): void {
     $payload = 'Short payload.';
     $result = AiObservabilityUtils::summarizeAiPayloadData($payload, 100);
@@ -148,6 +164,7 @@ class AiObservabilityUtilsTest extends TestCase {
   /**
    * @covers ::summarizeAiPayloadData
    */
+  #[Test]
   public function testSummarizeAiPayloadDataWithTruncation(): void {
     $payload = str_repeat('A', 200);
     $maxLength = 50;
@@ -159,6 +176,7 @@ class AiObservabilityUtilsTest extends TestCase {
   /**
    * @covers ::summarizeAiPayloadData
    */
+  #[Test]
   public function testSummarizeAiPayloadDataWithStructuredJson(): void {
     $payload = json_encode([
       'messages' => array_fill(0, 10, [
@@ -181,6 +199,7 @@ class AiObservabilityUtilsTest extends TestCase {
   /**
    * @covers ::summarizeAiPayloadData
    */
+  #[Test]
   public function testSummarizeAiPayloadDataWithSummarizeDisabled(): void {
     $payload = json_encode([
       'messages' => array_fill(0, 10, [
@@ -199,6 +218,7 @@ class AiObservabilityUtilsTest extends TestCase {
   /**
    * @covers ::summarizeAiPayloadData
    */
+  #[Test]
   public function testSummarizeAiPayloadDataWithCustomLimits(): void {
     $payload = json_encode([
       'messages' => array_fill(0, 8, [

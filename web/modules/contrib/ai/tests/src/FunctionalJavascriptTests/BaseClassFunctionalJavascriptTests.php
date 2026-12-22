@@ -14,7 +14,7 @@ abstract class BaseClassFunctionalJavascriptTests extends WebDriverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $defaultTheme = 'claro';
+  protected $defaultTheme = 'default_admin';
 
   /**
    * We need to fix the automators schema.
@@ -133,7 +133,7 @@ abstract class BaseClassFunctionalJavascriptTests extends WebDriverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function getMinkDriverArgs(): bool|string {
+  protected function getMinkDriverArgs(): string|false {
     $json = parent::getMinkDriverArgs();
     if ($this->videoRecording && $json) {
       $args = json_decode($json, TRUE, 512, JSON_THROW_ON_ERROR);

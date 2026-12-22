@@ -7,6 +7,7 @@ namespace Drupal\Tests\ai\FunctionalJavascript;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
 use Drupal\user\UserInterface;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests ai_provider_configuration value handling across nesting modes.
@@ -15,6 +16,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3583705
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai')]
+#[Group('3583705')]
 class AiProviderConfigurationElementNestingTest extends BaseClassFunctionalJavascriptTests {
 
   /**

@@ -16,6 +16,8 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the automator chain field widget action plugins.
@@ -40,6 +42,8 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
  *
  * @group ai_automators
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class AutomatorChainActionTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -328,7 +332,6 @@ class AutomatorChainActionTest extends KernelTestBase {
       ->getFieldDefinitions('node', 'article');
 
     $method = new \ReflectionMethod($plugin, 'massageValuesForField');
-    $method->setAccessible(TRUE);
     $values = $method->invoke($plugin, [
       ['value' => 'first', 'format' => 'basic_html'],
       ['value' => 'second'],
@@ -358,7 +361,6 @@ class AutomatorChainActionTest extends KernelTestBase {
 
     $plugin = $this->plugin();
     $method = new \ReflectionMethod($plugin, 'buildChainInputs');
-    $method->setAccessible(TRUE);
     $inputs = $method->invoke($plugin, $node, 'string_chain', ['field_string_input' => 'field_rich']);
 
     $this->assertSame([['value' => 'rich text']], $inputs['field_string_input']);
@@ -394,7 +396,7 @@ class AutomatorChainActionTest extends KernelTestBase {
     // A form object that is not a content entity form — buildEntity()
     // returns NULL.
     $form_state = new FormState();
-    $form_state->setFormObject($this->createMock(FormInterface::class));
+    $form_state->setFormObject($this->createStub(FormInterface::class));
     $form_state->setUserInput(['sentinel' => 'unchanged']);
     $form = [
       '#parents' => [],
@@ -428,7 +430,6 @@ class AutomatorChainActionTest extends KernelTestBase {
     // The privileged user from setUp() gets the button.
     $plugin = $this->plugin($this->chainConfiguration());
     $method = new \ReflectionMethod($plugin, 'actionButton');
-    $method->setAccessible(TRUE);
     $form = [];
     $method->invokeArgs($plugin, [&$form, new FormState(), $context]);
     $this->assertArrayHasKey('test-uuid-123', $form);

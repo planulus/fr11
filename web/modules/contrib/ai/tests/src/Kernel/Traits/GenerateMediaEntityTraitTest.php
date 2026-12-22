@@ -11,12 +11,16 @@ use Drupal\ai\OperationType\GenericType\AbstractFileBase;
 use Drupal\file\Entity\File;
 use Drupal\media\Entity\Media;
 use Drupal\media\Entity\MediaType;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests for the GenerateMediaEntityTrait class.
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 final class GenerateMediaEntityTraitTest extends KernelTestBase {
 
   use MediaTypeCreationTrait;
@@ -118,7 +122,6 @@ final class GenerateMediaEntityTraitTest extends KernelTestBase {
 
     // Testing a private method use Reflection API.
     $method = new \ReflectionMethod($trait, 'getBaseMediaFieldDefinition');
-    $method->setAccessible(TRUE);
     $base_field_definition = $method->invoke($trait, $this->testMediaType
       ->get('id')
     );
@@ -129,7 +132,6 @@ final class GenerateMediaEntityTraitTest extends KernelTestBase {
       'file_directory' => '',
     ]);
     $method = new \ReflectionMethod($trait, 'getMediaFilePath');
-    $method->setAccessible(TRUE);
     $file_path = $method->invoke($trait, $base_field_definition, 'file.ext');
 
     $this->assertNotEmpty($file_path);
@@ -147,7 +149,6 @@ final class GenerateMediaEntityTraitTest extends KernelTestBase {
 
     // Testing a private method use Reflection API.
     $method = new \ReflectionMethod($trait, 'getBaseMediaField');
-    $method->setAccessible(TRUE);
     $base_media_field = $method->invoke($trait, $this->testMediaType
       ->get('id')
     );

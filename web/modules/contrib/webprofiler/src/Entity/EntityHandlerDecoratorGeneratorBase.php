@@ -173,7 +173,7 @@ abstract class EntityHandlerDecoratorGeneratorBase implements DecoratorGenerator
       try {
         $class = $this->getClass($this->getClassPath($handler_class));
 
-        if ($class !== NULL) {
+        if ($class !== NULL && $this->canOverrideMethods($handler_class)) {
           \assert($class->namespacedName !== NULL && $class->name !== NULL);
           $namespace_name = $class->namespacedName->slice(0, -1);
           \assert($namespace_name !== NULL);
@@ -264,6 +264,108 @@ abstract class EntityHandlerDecoratorGeneratorBase implements DecoratorGenerator
       !$node->isAbstract() &&
       $node->extends !== NULL &&
       $node->extends->getParts()[0] === $this->getHandlerBaseClass();
+  }
+
+  /**
+   * Return TRUE if the decorator trait can override the methods of a class.
+   *
+   * PHP stops with a fatal error when it loads a class with a method whose
+   * signature the method it overrides does not allow, so a handler class that
+   * the trait cannot override keeps its own class.
+   *
+   * @param string $class
+   *   The handler class.
+   *
+   * @return bool
+   *   TRUE if every method of the decorator trait can override the method of
+   *   the same name in the class.
+   */
+  private function canOverrideMethods(string $class): bool {
+    $trait = $this->getDecoratorTrait();
+    if (!\class_exists($class) || !\trait_exists($trait)) {
+      return FALSE;
+    }
+
+    $handler = new \ReflectionClass($class);
+    foreach ((new \ReflectionClass($trait))->getMethods() as $method) {
+      if ($handler->hasMethod($method->getName()) && !$this->canOverride($method, $handler->getMethod($method->getName()))) {
+        return FALSE;
+      }
+    }
+
+    return TRUE;
+  }
+
+  /**
+   * Return TRUE if a method of the decorator trait can override a method.
+   *
+   * The check accepts only signatures that are compatible for sure: each type
+   * of the overridden method is missing, the same in both methods, or mixed
+   * where the trait method declares a type.
+   *
+   * @param \ReflectionMethod $method
+   *   The method of the decorator trait.
+   * @param \ReflectionMethod $overridden
+   *   The method of the handler class with the same name.
+   *
+   * @return bool
+   *   TRUE if PHP accepts the trait method as an override.
+   */
+  private function canOverride(\ReflectionMethod $method, \ReflectionMethod $overridden): bool {
+    if ($overridden->isFinal() || $overridden->isPrivate() || $method->isStatic() !== $overridden->isStatic()) {
+      return FALSE;
+    }
+
+    if (!$this->canReplaceType($method->getReturnType(), $overridden->getReturnType())) {
+      return FALSE;
+    }
+
+    $parameters = $method->getParameters();
+    $overridden_parameters = $overridden->getParameters();
+    if (\count($parameters) < \count($overridden_parameters) ||
+      $method->getNumberOfRequiredParameters() > $overridden->getNumberOfRequiredParameters()) {
+      return FALSE;
+    }
+
+    foreach ($overridden_parameters as $position => $overridden_parameter) {
+      $parameter = $parameters[$position];
+      if ($parameter->isVariadic() || $overridden_parameter->isVariadic() ||
+        $parameter->isPassedByReference() !== $overridden_parameter->isPassedByReference()) {
+        return FALSE;
+      }
+
+      // A parameter of the trait method must accept every value the
+      // overridden parameter accepts, so the roles of the types swap.
+      if (!$this->canReplaceType($overridden_parameter->getType(), $parameter->getType())) {
+        return FALSE;
+      }
+    }
+
+    return TRUE;
+  }
+
+  /**
+   * Return TRUE if a declared type can replace the type it overrides.
+   *
+   * @param \ReflectionType|null $type
+   *   The type declared by the overriding method.
+   * @param \ReflectionType|null $overridden
+   *   The type declared by the overridden method.
+   *
+   * @return bool
+   *   TRUE if the overridden type is missing, if both types are the same, or
+   *   if the overridden type is mixed and the overriding method declares one.
+   */
+  private function canReplaceType(?\ReflectionType $type, ?\ReflectionType $overridden): bool {
+    if ($overridden === NULL) {
+      return TRUE;
+    }
+
+    if ($type === NULL) {
+      return FALSE;
+    }
+
+    return (string) $overridden === 'mixed' || (string) $type === (string) $overridden;
   }
 
   /**

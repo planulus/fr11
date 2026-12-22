@@ -10,6 +10,8 @@ use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the runtime automator config built by entityHasConfig().
@@ -24,6 +26,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @see \Drupal\ai_automators\AiAutomatorEntityModifier::entityHasConfig()
  */
+#[Group('ai_automators')]
+#[RunTestsInSeparateProcesses]
 class AiAutomatorEntityHasConfigTest extends KernelTestBase {
 
   /**

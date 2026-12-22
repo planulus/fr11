@@ -2,6 +2,8 @@
 
 namespace Drupal\ai\Base;
 
+use Drupal\ai\Exception\AiQuotaException;
+use Drupal\ai\Exception\AiRateLimitException;
 use Drupal\ai\Exception\AiUnsafePromptException;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
@@ -21,6 +23,7 @@ use Drupal\key\KeyRepositoryInterface;
 use Drupal\search_api\IndexInterface;
 use Drupal\search_api\Item\FieldInterface;
 use Drupal\search_api\ServerInterface;
+use Drupal\search_api\Tracker\TrackerPluginBase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
@@ -290,6 +293,49 @@ abstract class AiVdbProviderClientBase implements AiVdbProviderInterface, AiVdbP
   }
 
   /**
+   * Gets the number of items in a row that may fail to embed in one run.
+   *
+   * When this many items in a row fail, the embeddings provider is most likely
+   * unavailable, so indexing stops instead of trying every remaining item.
+   *
+   * @return int
+   *   The number of consecutive failed items that stops the run.
+   */
+  protected function getMaximumConsecutiveEmbeddingFailures(): int {
+    return 3;
+  }
+
+  /**
+   * Moves an unindexed item to the end of the indexing queue.
+   *
+   * The item stays unindexed, so it is retried, but Search API picks the other
+   * unindexed items first. Search API indexes the item with the oldest change
+   * first, or the newest with the "LIFO" indexing order, so the item gets the
+   * current time or the oldest possible time.
+   *
+   * @param \Drupal\search_api\IndexInterface $index
+   *   The index.
+   * @param string $item_id
+   *   The item ID.
+   */
+  protected function moveToEndOfQueue(IndexInterface $index, string $item_id): void {
+    $tracker = $index->getTrackerInstance();
+    // Only trackers based on TrackerPluginBase order items by the changed time
+    // in the search_api_item table.
+    if (!$tracker instanceof TrackerPluginBase) {
+      return;
+    }
+    $lifo = ($tracker->getConfiguration()['indexing_order'] ?? 'fifo') === 'lifo';
+    $tracker->getDatabaseConnection()->update('search_api_item')
+      ->fields([
+        'changed' => $lifo ? 0 : $tracker->getTimeService()->getRequestTime(),
+      ])
+      ->condition('index_id', $index->id())
+      ->condition('item_id', $item_id)
+      ->execute();
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function indexItems(
@@ -299,6 +345,8 @@ abstract class AiVdbProviderClientBase implements AiVdbProviderInterface, AiVdbP
     EmbeddingStrategyInterface $embedding_strategy,
   ): array {
     $successfulItemIds = [];
+    $failedItemCount = 0;
+    $consecutiveEmbeddingFailures = 0;
     $itemBase = [
       'metadata' => [
         'server_id' => $index->getServerId(),
@@ -337,8 +385,51 @@ abstract class AiVdbProviderClientBase implements AiVdbProviderInterface, AiVdbP
           '@id' => $item_id,
           '@message' => $e->getMessage(),
         ]);
+        // The provider answered, so it is available.
+        $consecutiveEmbeddingFailures = 0;
         continue;
       }
+      catch (EmbeddingStrategyException $e) {
+        // More requests only make a rate limit or an exceeded quota worse.
+        $cause = $e->getPrevious();
+        if ($cause instanceof AiRateLimitException || $cause instanceof AiQuotaException) {
+          throw $e;
+        }
+        // Retry the item after the other queued items. An item that can never
+        // be embedded would otherwise be picked first on every run, and once
+        // such items fill a batch, nothing after them is indexed.
+        $this->moveToEndOfQueue($index, $item_id);
+        $failedItemCount++;
+        $consecutiveEmbeddingFailures++;
+        // Several items in a row failing means the provider is most likely
+        // down, so stop instead of sending a request for every remaining item.
+        $maximumFailures = $this->getMaximumConsecutiveEmbeddingFailures();
+        if ($consecutiveEmbeddingFailures >= $maximumFailures) {
+          $message = sprintf('Stopped after %d items in a row failed to embed. Last error: %s', $maximumFailures, $e->getMessage());
+          // An exception would make Search API discard the items indexed
+          // earlier in this batch, so return them and leave the rest queued.
+          if ($successfulItemIds) {
+            $this->getLogger('ai_search')->error($message);
+            break;
+          }
+          throw new EmbeddingStrategyException($message, 0, $e);
+        }
+        // When every item failed, nothing was indexed, so leave the failure to
+        // the caller. The chunk-slicing backend indexes one item at a time and
+        // relies on the exception to keep the item's chunk progress unchanged.
+        if ($failedItemCount === count($items)) {
+          throw $e;
+        }
+        // Skip the item. It is not returned as indexed, so Search API leaves it
+        // in the queue and retries it on a later run, and it no longer blocks
+        // the other items in this batch.
+        $this->getLogger('ai_search')->error('Failed to embed item @id: @message', [
+          '@id' => $item_id,
+          '@message' => $e->getMessage(),
+        ]);
+        continue;
+      }
+      $consecutiveEmbeddingFailures = 0;
       $batch = [];
       foreach ($embeddings as $embedding) {
         // Ensure consistent embedding structure as per

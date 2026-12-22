@@ -7,6 +7,7 @@ use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\ai_automators\Traits\HtmlDecodeTrait;
 use Drupal\field_widget_actions\Ajax\FillSimpleFieldCommand;
 use Drupal\field_widget_actions\Attribute\FieldWidgetAction;
 
@@ -21,6 +22,8 @@ use Drupal\field_widget_actions\Attribute\FieldWidgetAction;
   multiple: FALSE,
 )]
 class ListString extends AutomatorRefinableBaseAction {
+
+  use HtmlDecodeTrait;
 
   /**
    * {@inheritdoc}
@@ -122,14 +125,14 @@ class ListString extends AutomatorRefinableBaseAction {
    */
   private function labelToKey(string $value): ?string {
     $allowed = $this->getAllowedValues();
-    $decoded = html_entity_decode(trim($value), ENT_QUOTES | ENT_HTML5);
+    $decoded = $this->decodeLabel(trim($value));
 
     if (isset($allowed[$decoded])) {
       return $decoded;
     }
 
     foreach ($allowed as $optKey => $optLabel) {
-      $decodedLabel = html_entity_decode($optLabel, ENT_QUOTES | ENT_HTML5);
+      $decodedLabel = $this->decodeLabel($optLabel);
       if ($decodedLabel === $decoded || strcasecmp($decodedLabel, $decoded) === 0) {
         return $optKey;
       }

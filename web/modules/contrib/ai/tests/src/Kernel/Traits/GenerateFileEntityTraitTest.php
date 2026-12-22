@@ -8,12 +8,16 @@ use Drupal\Core\File\FileSystemInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\ai\OperationType\GenericType\AbstractFileBase;
 use Drupal\file\Entity\File;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests for the GenerateFileEntityTrait class.
  *
  * @group ai
  */
+#[Group('ai')]
+#[RunTestsInSeparateProcesses]
 final class GenerateFileEntityTraitTest extends KernelTestBase {
 
   /**

@@ -6,6 +6,8 @@ use Drupal\ai\OperationType\GenericType\AudioFile;
 use Drupal\ai\OperationType\GenericType\ImageFile;
 use Drupal\ai\OperationType\ImageAndAudioToVideo\ImageAndAudioToVideoInput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the input functions function works.
@@ -13,6 +15,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\ImageAndAudioToVideo\ImageAndAudioToVideoInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\ImageAndAudioToVideo\ImageAndAudioToVideoInput::class)]
 class ImageAndAudioToVideoInputTest extends TestCase {
 
   /**

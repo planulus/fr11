@@ -4,6 +4,8 @@ namespace Drupal\Tests\ai\Unit\OperationType\TextToSpeech;
 
 use Drupal\ai\OperationType\TextToSpeech\TextToSpeechInput;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the input functions function works.
@@ -11,6 +13,8 @@ use PHPUnit\Framework\TestCase;
  * @group ai
  * @covers \Drupal\ai\OperationType\TextToSpeech\TextToSpeechInput
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\OperationType\TextToSpeech\TextToSpeechInput::class)]
 class TextToSpeechInputTest extends TestCase {
 
   /**

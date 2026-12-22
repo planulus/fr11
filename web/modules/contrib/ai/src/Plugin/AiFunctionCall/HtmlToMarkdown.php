@@ -48,7 +48,7 @@ class HtmlToMarkdown extends FunctionCallBase implements ExecutableFunctionCallI
   /**
    * {@inheritdoc}
    */
-  public function execute() {
+  public function execute(?object $object = NULL) {
     $content = $this->getContextValue('content');
     $content = $this->htmlToMarkdownConverter->convert($content);
     $this->setOutput($content);

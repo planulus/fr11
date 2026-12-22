@@ -183,7 +183,7 @@ class AiSearchIndexingBatchHelper extends IndexingBatchHelper {
         ->condition('processed_chunks', 0, '>')
         ->where('sai.processed_chunks < sai.total_chunks');
       $query->addExpression(
-        'SUM(sai.processed_chunks / sai.total_chunks)',
+        'SUM(1.0 * sai.processed_chunks / sai.total_chunks)',
         'total_partial_progress'
       );
       $partial_progress_sum = $query->execute()->fetchField();

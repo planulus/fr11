@@ -15,15 +15,19 @@ use Drupal\ai\OperationType\Chat\StreamedChatMessageIteratorInterface;
 use Drupal\ai_agents\PluginBase\AiAgentEntityWrapper;
 use Drupal\ai_agents\PluginInterfaces\ConfigAiAgentInterface;
 use Drupal\ai_assistant_api\Service\AgentRunner;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 // If the optional ai_agents module is not loaded during standalone unit runs,
 // define the interface and wrapper stubs so instanceof and typing checks pass.
-// phpcs:disable Drupal.Classes.InterfaceName, Drupal.Classes.ClassFileName, Drupal.Commenting
+// phpcs:disable Drupal.Classes.ClassFileName, Drupal.Commenting
 if (!interface_exists(ConfigAiAgentInterface::class)) {
-  interface ConfigAiAgentInterfaceStub {
+  interface ConfigAiAgentStubInterface {
   }
-  class_alias(ConfigAiAgentInterfaceStub::class, ConfigAiAgentInterface::class);
+  class_alias(ConfigAiAgentStubInterface::class, ConfigAiAgentInterface::class);
 }
 
 if (!class_exists(AiAgentEntityWrapper::class)) {
@@ -77,6 +81,10 @@ if (!class_exists(AiAgentEntityWrapper::class)) {
  * @group ai_assistant_api
  * @group 3578168
  */
+#[Group('ai_assistant_api')]
+#[Group('3578168')]
+#[CoversMethod(\Drupal\ai_assistant_api\Service\AgentRunner::class, 'runAsAgent')]
+#[AllowMockObjectsWithoutExpectations]
 class AgentRunnerStreamingTest extends UnitTestCase {
 
   /**
@@ -84,6 +92,7 @@ class AgentRunnerStreamingTest extends UnitTestCase {
    *
    * @covers ::runAsAgent
    */
+  #[Test]
   public function testStreamingSetsInputFlagAndReturnsIterator(): void {
     $streamedIterator = $this->createMock(StreamedChatMessageIteratorInterface::class);
 
@@ -98,22 +107,22 @@ class AgentRunnerStreamingTest extends UnitTestCase {
     $agent->method('solve')->willReturn($streamedIterator);
 
     $aiAgentPluginManager = $this->createMock(PluginManagerInterface::class);
-    $aiAgentPluginManager->method('createInstance')
+    $aiAgentPluginManager->expects($this->atLeastOnce())->method('createInstance')
       ->with('streaming_agent')
       ->willReturn($agent);
 
     $tempStore = $this->createMock(PrivateTempStore::class);
     $tempStore->method('get')->with('job-streaming-1')->willReturn(NULL);
     $tempStoreFactory = $this->createMock(PrivateTempStoreFactory::class);
-    $tempStoreFactory->method('get')->with('ai_assistant_threads')->willReturn($tempStore);
+    $tempStoreFactory->expects($this->atLeastOnce())->method('get')->with('ai_assistant_threads')->willReturn($tempStore);
 
-    $aiProvider = $this->createMock(PluginManagerInterface::class);
+    $aiProvider = $this->createStub(PluginManagerInterface::class);
     $aiProvider->method('createInstance')->willReturn(new \stdClass());
 
     $runner = new AgentRunner(
       $aiProvider,
       $tempStoreFactory,
-      $this->createMock(EventDispatcherInterface::class),
+      $this->createStub(EventDispatcherInterface::class),
       $aiAgentPluginManager,
     );
 
@@ -139,6 +148,7 @@ class AgentRunnerStreamingTest extends UnitTestCase {
    *
    * @covers ::runAsAgent
    */
+  #[Test]
   public function testStreamingCleansUpAgentStateAfterIteratorCompletes(): void {
     $streamedIterator = $this->createMock(StreamedChatMessageIteratorInterface::class);
     $completionCallback = NULL;
@@ -155,7 +165,7 @@ class AgentRunnerStreamingTest extends UnitTestCase {
     $agent->method('solve')->willReturn($streamedIterator);
 
     $aiAgentPluginManager = $this->createMock(PluginManagerInterface::class);
-    $aiAgentPluginManager->method('createInstance')
+    $aiAgentPluginManager->expects($this->atLeastOnce())->method('createInstance')
       ->with('streaming_agent')
       ->willReturn($agent);
 
@@ -166,15 +176,15 @@ class AgentRunnerStreamingTest extends UnitTestCase {
       ->with('job-streaming-2');
     $tempStore->expects($this->never())->method('set');
     $tempStoreFactory = $this->createMock(PrivateTempStoreFactory::class);
-    $tempStoreFactory->method('get')->with('ai_assistant_threads')->willReturn($tempStore);
+    $tempStoreFactory->expects($this->atLeastOnce())->method('get')->with('ai_assistant_threads')->willReturn($tempStore);
 
-    $aiProvider = $this->createMock(PluginManagerInterface::class);
+    $aiProvider = $this->createStub(PluginManagerInterface::class);
     $aiProvider->method('createInstance')->willReturn(new \stdClass());
 
     $runner = new AgentRunner(
       $aiProvider,
       $tempStoreFactory,
-      $this->createMock(EventDispatcherInterface::class),
+      $this->createStub(EventDispatcherInterface::class),
       $aiAgentPluginManager,
     );
 
@@ -199,6 +209,7 @@ class AgentRunnerStreamingTest extends UnitTestCase {
    *
    * @covers ::runAsAgent
    */
+  #[Test]
   public function testNonStreamingLeavesInputFlagFalseAndReturnsMessage(): void {
     $capturedInput = NULL;
     $agent = $this->createMock(AiAgentEntityWrapper::class);
@@ -212,22 +223,22 @@ class AgentRunnerStreamingTest extends UnitTestCase {
     $agent->method('getChatHistory')->willReturn([]);
 
     $aiAgentPluginManager = $this->createMock(PluginManagerInterface::class);
-    $aiAgentPluginManager->method('createInstance')
+    $aiAgentPluginManager->expects($this->atLeastOnce())->method('createInstance')
       ->with('non_streaming_agent')
       ->willReturn($agent);
 
     $tempStore = $this->createMock(PrivateTempStore::class);
     $tempStore->method('get')->with('job-non-streaming-1')->willReturn(NULL);
     $tempStoreFactory = $this->createMock(PrivateTempStoreFactory::class);
-    $tempStoreFactory->method('get')->with('ai_assistant_threads')->willReturn($tempStore);
+    $tempStoreFactory->expects($this->atLeastOnce())->method('get')->with('ai_assistant_threads')->willReturn($tempStore);
 
-    $aiProvider = $this->createMock(PluginManagerInterface::class);
+    $aiProvider = $this->createStub(PluginManagerInterface::class);
     $aiProvider->method('createInstance')->willReturn(new \stdClass());
 
     $runner = new AgentRunner(
       $aiProvider,
       $tempStoreFactory,
-      $this->createMock(EventDispatcherInterface::class),
+      $this->createStub(EventDispatcherInterface::class),
       $aiAgentPluginManager,
     );
 

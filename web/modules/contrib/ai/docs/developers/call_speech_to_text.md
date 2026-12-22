@@ -13,10 +13,10 @@ use Drupal\ai\OperationType\GenericType\AudioFile;
 use Drupal\ai\OperationType\SpeechToText\SpeechToTextInput;
 
 $audio_binary = file_get_contents('hello_there.mp3');
-$normalized_file = new AudioFile($audio_binary, 'audio/mp3', 'hello_there.mp3');
+$normalized_file = new AudioFile($audio_binary, 'audio/mpeg', 'hello_there.mp3');
 $input = new SpeechToTextInput($normalized_file);
-/** @var \Drupal\ai\OperationType\SpeechToText\SpeechToTextOutput $return_text */
-$return_objet =  \Drupal::service('ai.provider')->createInstance('deepgram')->speechToText($input, 'nova-2', ['my-custom-call']);
+/** @var \Drupal\ai\OperationType\SpeechToText\SpeechToTextOutput $return_object */
+$return_object = \Drupal::service('ai.provider')->createInstance('deepgram')->speechToText($input, 'nova-2', ['my-custom-call']);
 echo $return_object->getNormalized();
 // Will output "Hello there"
 ```
@@ -30,4 +30,4 @@ The following files define the methods available when doing a speech-to-text cal
 * [SpeechToTextOutput.php](https://git.drupalcode.org/project/ai/-/blob/1.0.x/src/OperationType/SpeechToText/SpeechToTextOutput.php?ref_type=heads)
 
 ### Speech-To-Text Explorer
-If you install the AI API Explorer, you can go `configuration > AI > AI API Explorer > Speech-To-Text Generation Explorer` under `/admin/config/ai/explorers/ai-speech-to-text` to test out different calls and see the code that you need for it.
+If you install the AI API Explorer, you can go to `Configuration > AI > AI API Explorers > Speech to Text Explorer` at `/admin/config/ai/explorers/speech_to_text_generator` to try out calls and copy the code for them.

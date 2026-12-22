@@ -613,6 +613,8 @@ trait AutomatorFieldWidgetActionTrait {
     // Unsetting it restores it to "uninitialized", so the next isset()
     // check in getOptions() is false again and it recomputes.
     \Closure::bind(function (): void {
+      // Core does not define property hooks on $options.
+      // @phpstan-ignore unset.possiblyHookedProperty
       unset($this->options);
     }, $widget, OptionsWidgetBase::class)();
   }

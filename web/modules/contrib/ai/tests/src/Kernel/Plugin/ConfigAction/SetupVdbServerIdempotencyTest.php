@@ -16,6 +16,10 @@ use Psr\Log\AbstractLogger;
 
 /**
  * Kernel tests for idempotent SetupVdbServer config actions.
+ *
+ * @covers \Drupal\ai\Plugin\ConfigAction\SetupVdbServer
+ * @group ai
+ * @runTestsInSeparateProcesses
  */
 #[CoversClass(SetupVdbServer::class)]
 #[Group('ai')]

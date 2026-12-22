@@ -71,7 +71,7 @@ final class AiGuardrailSetForm extends EntityForm {
       '#type' => 'number',
       '#title' => $this->t('Stop Threshold'),
       '#description' => $this->t(
-        'The score threshold above which the guardrail will stop processing. Value should be between 0 and 1.'
+        'The accumulated score at or above which the guardrail set stops execution. Each guardrail that triggers a "Stop" adds its severity score to the total. Built-in guardrails default to a score of 1.0, but custom plugins can contribute fractional or larger scores. Setting this to 0 will stop execution on the first triggered guardrail.'
       ),
       '#default_value' => $this->entity->get('stop_threshold') ?? 0.8,
       '#min' => 0,

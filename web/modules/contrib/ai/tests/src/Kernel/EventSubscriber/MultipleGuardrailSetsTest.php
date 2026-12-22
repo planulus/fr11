@@ -10,6 +10,9 @@ use Drupal\ai\OperationType\Chat\ChatInput;
 use Drupal\ai\OperationType\Chat\ChatMessage;
 use Drupal\ai\OperationType\Chat\ChatOutput;
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests multiple guardrail sets attached to a single input.
@@ -24,6 +27,10 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @see https://www.drupal.org/project/ai/issues/3584849
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\EventSubscriber\GuardrailsEventSubscriber::class)]
+#[CoversClass(\Drupal\ai\OperationType\InputBase::class)]
+#[RunTestsInSeparateProcesses]
 class MultipleGuardrailSetsTest extends KernelTestBase {
 
   /**

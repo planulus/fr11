@@ -6,6 +6,9 @@ namespace Drupal\Tests\ai\Functional\Plugin\AiGuardrail;
 
 use Drupal\ai\Entity\AiGuardrail;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the RestrictToTopic guardrail admin form.
@@ -17,6 +20,9 @@ use Drupal\Tests\BrowserTestBase;
  * @group ai
  * @covers \Drupal\ai\Plugin\AiGuardrail\RestrictToTopic
  */
+#[Group('ai')]
+#[CoversClass(\Drupal\ai\Plugin\AiGuardrail\RestrictToTopic::class)]
+#[RunTestsInSeparateProcesses]
 class RestrictToTopicFormTest extends BrowserTestBase {
 
   /**
@@ -153,6 +159,39 @@ class RestrictToTopicFormTest extends BrowserTestBase {
 
     $threshold = $this->assertSession()->fieldExists('guardrail_settings[similarity_threshold]');
     $this->assertSame('0.6', $threshold->getValue());
+  }
+
+  /**
+   * The logging checkbox is off by default and is saved from the form.
+   */
+  public function testLogFlaggedTopicsCheckbox(): void {
+    AiGuardrail::create([
+      'id' => 'test_restrict_logging',
+      'label' => 'Test Restrict to Topic Logging',
+      'description' => 'Logging checkbox test.',
+      'guardrail' => 'restrict_to_topic',
+      'guardrail_settings' => [
+        'valid_topics' => 'engineering',
+        'llm_provider' => 'echoai',
+        'llm_model' => 'gpt-test',
+        'llm_config' => [],
+      ],
+    ])->save();
+    $path = '/admin/config/ai/guardrails/test_restrict_logging';
+
+    // A guardrail that does not have the setting yet.
+    $this->drupalGet($path);
+    $this->assertSession()->checkboxNotChecked('guardrail_settings[log_flagged_topics]');
+
+    $this->submitForm(['guardrail_settings[log_flagged_topics]' => TRUE], 'Save');
+    $this->assertTrue($this->config('ai.ai_guardrail.test_restrict_logging')->get('guardrail_settings.log_flagged_topics'));
+    $this->drupalGet($path);
+    $this->assertSession()->checkboxChecked('guardrail_settings[log_flagged_topics]');
+
+    $this->submitForm(['guardrail_settings[log_flagged_topics]' => FALSE], 'Save');
+    $this->assertFalse($this->config('ai.ai_guardrail.test_restrict_logging')->get('guardrail_settings.log_flagged_topics'));
+    $this->drupalGet($path);
+    $this->assertSession()->checkboxNotChecked('guardrail_settings[log_flagged_topics]');
   }
 
 }

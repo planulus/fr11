@@ -1,6 +1,9 @@
 automator_ckeditor:
   js:
     js/ckeditor_update.js: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
 
 field_widget:
   css:

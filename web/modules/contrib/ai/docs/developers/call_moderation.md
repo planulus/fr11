@@ -35,4 +35,4 @@ The following files define the methods available when doing a moderation call as
 * [ModerationOutput.php](https://git.drupalcode.org/project/ai/-/blob/1.0.x/src/OperationType/Moderation/ModerationOutput.php?ref_type=heads)
 
 ### Moderation Explorer
-If you install the AI API Explorer, you can go `configuration > AI > AI API Explorer > Moderation Generation Explorer` under `/admin/config/ai/explorers/ai-moderation` to test out different calls and see the code that you need for it.
+If you install the AI API Explorer, you can go to `Configuration > AI > AI API Explorers > Moderation Explorer` at `/admin/config/ai/explorers/moderation_generator` to try out calls and copy the code for them.

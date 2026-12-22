@@ -6,7 +6,9 @@ namespace Drupal\ai\Plugin\Validation\Constraint;
 
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Validation\Attribute\Constraint;
+use Symfony\Component\Validator\Attribute\HasNamedArguments;
 use Symfony\Component\Validator\Constraint as SymfonyConstraint;
+use Symfony\Component\Validator\Exception\InvalidOptionsException;
 
 /**
  * Validates a structured output schema.
@@ -37,16 +39,22 @@ class ValidStructuredOutputSchema extends SymfonyConstraint {
   /**
    * {@inheritdoc}
    */
+  #[HasNamedArguments]
   public function __construct(
-    mixed $options = NULL,
+    ?array $options = NULL,
     ?string $message = NULL,
     ?bool $checkAiConstraints = NULL,
     ?array $groups = NULL,
     mixed $payload = NULL,
   ) {
-    parent::__construct($options, $groups, $payload);
-    $this->message = $message ?? $this->message;
-    $this->checkAiConstraints = $checkAiConstraints ?? $this->checkAiConstraints;
+    $options ??= [];
+    $invalid_options = array_diff(array_keys($options), ['message', 'checkAiConstraints', 'groups', 'payload']);
+    if ($invalid_options) {
+      throw new InvalidOptionsException('Unknown constraint options.', $invalid_options);
+    }
+    parent::__construct(NULL, $groups ?? $options['groups'] ?? NULL, $payload ?? $options['payload'] ?? NULL);
+    $this->message = $message ?? $options['message'] ?? $this->message;
+    $this->checkAiConstraints = $checkAiConstraints ?? $options['checkAiConstraints'] ?? $this->checkAiConstraints;
   }
 
 }

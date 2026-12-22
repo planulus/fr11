@@ -7,6 +7,7 @@ namespace Drupal\Tests\ai_chatbot\FunctionalJavascriptTests;
 use Drupal\Tests\ai\FunctionalJavascriptTests\BaseClassFunctionalJavascriptTests;
 use Drupal\ai_assistant_api\Entity\AiAssistant;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests that the DeepChat block's message history follows the ChatMemory.
@@ -29,6 +30,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group 3586539
  */
 #[RunTestsInSeparateProcesses]
+#[Group('ai_chatbot')]
+#[Group('3586539')]
 class DeepChatChatMemoryPersistenceTest extends BaseClassFunctionalJavascriptTests {
 
   use DeepChatTestTrait;
@@ -57,6 +60,18 @@ class DeepChatChatMemoryPersistenceTest extends BaseClassFunctionalJavascriptTes
    * {@inheritdoc}
    */
   protected bool $videoRecording = TRUE;
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp(): void {
+    // Drupal 12 removed the Toolbar module from core. It is a contrib project
+    // now, so skip when it is not in the codebase.
+    if (!class_exists('Drupal\\toolbar\\Element\\Toolbar')) {
+      $this->markTestSkipped('This test needs the Toolbar module.');
+    }
+    parent::setUp();
+  }
 
   /**
    * Tests that private_tempstore_pool does not remember messages on reload.
