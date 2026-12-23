@@ -2,6 +2,7 @@
 
 namespace Drupal\gin;
 
+use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Ajax\AjaxHelperTrait;
 use Drupal\Core\DependencyInjection\ClassResolverInterface;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
@@ -161,6 +162,25 @@ class GinContentFormHelper implements ContainerInjectionInterface {
         if ($widget_type === 'checkbox') {
           $form['status']['#group'] = 'status';
         }
+
+        if (isset($form['moderation_state']['widget'][0])) {
+          $form['#attached']['library'][] = 'gin/content_moderation';
+
+          // Move the moderation state into the status container.
+          $form['moderation_state']['#group'] = 'status';
+
+          // The sticky bar renders outside the form, so link every input of
+          // the widget back to it.
+          $form['moderation_state']['#gin_form_html_id'] = $form['#id'];
+          $form['moderation_state']['#after_build'][] = [self::class, 'moderationStateAfterBuild'];
+
+          $form['moderation_state']['widget'][0]['#attributes']['class'][] = 'gin--moderation-state';
+
+          // Keep the select label for screen readers only.
+          if (isset($form['moderation_state']['widget'][0]['state'])) {
+            $form['moderation_state']['widget'][0]['state']['#title_display'] = 'invisible';
+          }
+        }
       }
 
       // Helper item to move focus to sticky header.
@@ -213,6 +233,9 @@ class GinContentFormHelper implements ContainerInjectionInterface {
       ];
       $form['#attached']['library'][] = 'gin/sidebar';
 
+      // Tell formAfterBuild() that this form has the Gin sidebar.
+      $form['#gin_has_sidebar'] = TRUE;
+
       // Create gin_sidebar group.
       $form['gin_sidebar'] = [
         '#group' => 'meta',
@@ -261,6 +284,39 @@ class GinContentFormHelper implements ContainerInjectionInterface {
   }
 
   /**
+   * Links moderation state inputs to the form they were moved out of.
+   *
+   * @param array $element
+   *   The moderation state element.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
+   *
+   * @return array
+   *   The element.
+   */
+  public static function moderationStateAfterBuild(array $element, FormStateInterface $form_state): array {
+    self::setFormAttribute($element, $element['#gin_form_html_id']);
+    return $element;
+  }
+
+  /**
+   * Sets the form attribute on an element's inputs, recursively.
+   *
+   * @param array $element
+   *   The built element.
+   * @param string $form_id
+   *   The HTML ID of the form.
+   */
+  protected static function setFormAttribute(array &$element, string $form_id): void {
+    if (!empty($element['#input'])) {
+      $element['#attributes']['form'] = $form_id;
+    }
+    foreach (Element::children($element) as $key) {
+      self::setFormAttribute($element[$key], $form_id);
+    }
+  }
+
+  /**
    * Helper function to remember the form actions after form has been built.
    */
   public static function formAfterBuild(array $form, FormStateInterface $form_state): array {
@@ -274,8 +330,10 @@ class GinContentFormHelper implements ContainerInjectionInterface {
 
     // Hide the sidebar and its toggle when nothing visible ends up in it,
     // e.g. forms added via hook_gin_content_form_routes() or users without
-    // access to any of the sidebar fields.
-    if (isset($form['advanced']) && !self::sidebarHasVisibleContent($form)) {
+    // access to any of the sidebar fields. Only content forms that got the
+    // Gin sidebar in formAlter() qualify: other forms may own an unrelated
+    // 'advanced' element.
+    if (!empty($form['#gin_has_sidebar']) && isset($form['advanced']) && !self::sidebarHasVisibleContent($form, $form_state)) {
       $form['#gin_sidebar_empty'] = TRUE;
       $form['advanced']['#access'] = FALSE;
       $form['gin_sidebar']['#access'] = FALSE;
@@ -343,40 +401,91 @@ class GinContentFormHelper implements ContainerInjectionInterface {
   /**
    * Checks whether the content form sidebar has any visible content.
    *
-   * Elements are placed into the sidebar with #group, either directly into
-   * 'advanced' or via groups nested in it (e.g. 'meta' or
-   * 'revision_information'). Gin's own wrappers don't count as content.
+   * The sidebar is the 'advanced' element. It renders its own children and
+   * the members of its form group, i.e. the elements anywhere in the form
+   * whose #group is 'advanced', such as the delta element of the path widget.
+   * Members can be groups themselves, e.g. 'meta' or 'revision_information'.
+   * The walk follows the form groups that were collected while the form was
+   * built, see \Drupal\Core\Render\Element\RenderElementBase::processGroup().
    *
    * @param array $form
    *   The built form.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
    *
    * @return bool
-   *   TRUE if at least one visible element is rendered in the sidebar.
+   *   TRUE if at least one element in the sidebar renders content.
+   *
+   * @see self::rendersContent()
    */
-  protected static function sidebarHasVisibleContent(array $form): bool {
-    $wrappers = ['meta', 'revision_information'];
-    foreach (Element::children($form) as $key) {
-      if ($key === 'advanced' || $key === 'gin_sidebar') {
-        continue;
-      }
-      $element = $form[$key];
-      if (!is_array($element) || !Element::isVisibleElement($element)) {
-        continue;
-      }
-      // Follow the #group chain to see whether it ends in the sidebar.
-      $group = $element['#group'] ?? NULL;
-      $depth = 0;
-      while ($group && $group !== 'advanced' && $depth++ < 10) {
-        $group = $form[$group]['#group'] ?? NULL;
-      }
-      if ($group !== 'advanced') {
-        continue;
-      }
-      // Wrappers only count if they have visible children of their own.
-      if (in_array($key, $wrappers, TRUE) && !Element::getVisibleChildren($element)) {
-        continue;
-      }
+  protected static function sidebarHasVisibleContent(array $form, FormStateInterface $form_state): bool {
+    $visited = [];
+    return self::rendersContent($form['advanced'], $form_state->getGroups(), $visited);
+  }
+
+  /**
+   * Checks whether a built form element renders any content.
+   *
+   * - Elements without access, value elements and Gin's own 'gin_sidebar'
+   *   render nothing.
+   * - Wrappers (container, details, fieldset and vertical tabs, or elements
+   *   without a type that only hold children) render content only if one of
+   *   their children or one of the members of their own form group does.
+   *   Children that are rendered by another form group are skipped here, they
+   *   count where that group renders.
+   * - Every other element renders content, including hidden inputs, so that
+   *   hiding the sidebar never drops a submitted value.
+   *
+   * @param array $element
+   *   The built form element.
+   * @param array $groups
+   *   The form groups, keyed by the #parents of the group element.
+   * @param array $visited
+   *   The keys of the groups whose members were checked already, to stop on
+   *   cyclic group references.
+   *
+   * @return bool
+   *   TRUE if the element renders content.
+   */
+  protected static function rendersContent(array $element, array $groups, array &$visited): bool {
+    $access = $element['#access'] ?? TRUE;
+    if ($access === FALSE || ($access instanceof AccessResultInterface && !$access->isAllowed())) {
+      return FALSE;
+    }
+    $type = $element['#type'] ?? NULL;
+    if ($type === 'value' || ($element['#array_parents'] ?? NULL) === ['gin_sidebar']) {
+      return FALSE;
+    }
+    $children = Element::children($element);
+    $is_wrapper = in_array($type, ['container', 'details', 'fieldset', 'vertical_tabs'], TRUE)
+      || ($type === NULL && $children && !isset($element['#markup']) && !isset($element['#plain_text']));
+    if (!$is_wrapper) {
       return TRUE;
+    }
+
+    $group = isset($element['#parents']) ? implode('][', $element['#parents']) : NULL;
+    foreach ($children as $key) {
+      $child = $element[$key];
+      // A child registered as member of another existing group is rendered
+      // by that group instead.
+      // @see \Drupal\Core\Render\Element\RenderElementBase::preRenderGroup()
+      $child_group = $child['#group'] ?? NULL;
+      if ($child_group !== NULL && $child_group !== $group && isset($child['#groups']) && !empty($groups[$child_group]['#group_exists'])) {
+        continue;
+      }
+      if (self::rendersContent($child, $groups, $visited)) {
+        return TRUE;
+      }
+    }
+
+    if ($group === NULL || empty($groups[$group]['#group_exists']) || isset($visited[$group])) {
+      return FALSE;
+    }
+    $visited[$group] = TRUE;
+    foreach (Element::children($groups[$group]) as $key) {
+      if (self::rendersContent($groups[$group][$key], $groups, $visited)) {
+        return TRUE;
+      }
     }
     return FALSE;
   }
