@@ -1,0 +1,27 @@
+# This file contains patterns to be ignored while testing for use of
+# deprecated code.
+# See https://www.drupal.org/node/3285162 for more details.
+
+# Search API deprecations
+%^The deprecated (alter )?hook hook_search_api_%
+%^\\Drupal\\search_api\\Entity\\TaskStorageSchema is deprecated%
+%^\\Drupal\\search_api\\Plugin\\search_api\\datasource\\EntityDatasourceInterface is deprecated%
+
+# Temporary fix for new deprecations.
+%^Providing template_preprocess_search_api_%
+%^The "cache.static" service is deprecated%
+# @todo Remove once we depend on Drupal 11.5+ or #3614295 gets fixed.
+%^Using the SYMFONY_DEPRECATIONS_HELPER environment variable to configure test runs is deprecated%
+
+# Deprecations in other contrib modules used in tests.
+%^Using @EntityType annotation for plugin with ID search_api_autocomplete_search is deprecated%
+%^Not supporting attribute discovery in Drupal\\search_api_autocomplete\\%
+%^Not supporting attribute discovery in Drupal\\Core\\Plugin\\DefaultPluginManager is deprecated%
+%^\w+(?<!search_api|search_api_db|search_api_db_defaults)_requirements without a #\[LegacyRequirementsHook\] attribute is deprecated%
+
+# Temporary fix since adding the property fails schema validation in older
+# Drupal versions.
+# @todo Once we depend on Drupal 11.2, remove this and add
+#   display.default.display_options.style.options.class: ''
+#   to views.view.search_api_test_bulk_form.yml.
+%^The update to add a default table CSS class for view "search_api_test_bulk_form" is deprecated%

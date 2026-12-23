@@ -1,0 +1,16 @@
+type: module
+name: 'Search API'
+description: 'Provides a generic framework for modules offering search capabilities.'
+package: Search
+core_version_requirement: ^10.3 || ^11 || ^12
+lifecycle: stable
+configure: search_api.overview
+test_dependencies:
+  - config_readonly:config_readonly
+  - language_fallback_fix:language_fallback_fix
+  - search_api_autocomplete:search_api_autocomplete
+
+# Information added by Drupal.org packaging script on 2026-12-08
+version: '8.x-1.44'
+project: 'search_api'
+datestamp: 1796753482
